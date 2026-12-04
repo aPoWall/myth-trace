@@ -16,23 +16,24 @@ import { createDemoAccompaniment } from './demo-accompaniment.js';
 import { createHeldFingerRanges } from './finger-score.js';
 import { rehearsalCurls } from './performance-etching.js';
 import { createShaperDemoScore, aftervoiceAnswer } from './shaper-demo-score.js';
-import { bindClips } from './clips.js';
+import { bindClips } from './clips.js?v=beacon-1';
 import { createStoryPractice } from './story-practice.js';
 import { createSacredPattern } from './sacred-pattern.js';
 import { createVersionLibrary } from './experiment-versions.js';
 import { createLiveLab } from './live-lab.js';
 import { createRoomGeometry } from './room-geometry.js';
 import { createObjectFocus } from './object-focus.js';
-import { CONFIG, MODES, PALETTES, clamp } from './config.js';
+import { CONFIG, MODES, PALETTES, clamp } from './config.js?v=beacon-1';
 import { createTrackingEngine } from './tracking.js';
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
-import { createRenderer } from './renderer.js';
+import { createRenderer } from './renderer.js?v=beacon-1';
 import { createOverlay } from './overlay.js';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
-import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js';
-import { createSectorDeck, createSectorInput } from './kosmodrom.js';
+import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=beacon-1';
+import { bindStageLink } from './stage-link.js?v=beacon-1';
+import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
@@ -1863,6 +1864,20 @@ for (const {name, start, size} of CONFIG.kosmodrom.banks) {
   CONFIG.kosmodrom.slots.slice(start, start + size).forEach((slot, i) => group.append(new Option(slot.name, start + i)));
   sectorSelect.append(group);
 }
+function selectOpeningTransmission() {
+  sectorSelect.value = String(CONFIG.kosmodrom.slots.findIndex(slot => slot.name === CONFIG.kosmodrom.openingSample));
+  sectorDeck.select(Number(sectorSelect.value));
+}
+selectOpeningTransmission();
+const sectorMic = $('[data-sector-mic]');
+const sectorVoice = $('[data-sector-voice]');
+sectorMic.onclick = async () => {
+  sectorMic.disabled = true;
+  try {
+    await toggleStageMic();
+    if (!audioMidi.getFrame().micActive && audioMidi.getFrame().error) sectorStatus.value = 'Mic unavailable · check browser permissions';
+  } finally { sectorMic.disabled = false; }
+};
 sectorSelect.onchange = () => sectorDeck.select(Number(sectorSelect.value));
 const radioPadKeys = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN'];
 sectorPanel.addEventListener('keydown', event => {
@@ -1891,9 +1906,14 @@ function updateSector(time, dt, trackingFrame) {
     const radio = stageArrangement.radioSignal();
     const pad = sectorDeck.signal();
     sectorInput.sample({time, dt, hands: !shaperDemo && score?.sources?.hands !== false ? trackingFrame.hands : [],
-      mic: audioFrame?.micActive ? audioFrame.rms : 0, midi: audioFrame?.midiActive ? audioFrame.midiEnergy : 0,
+      mic: audioFrame?.micActive ? audioFrame.rms : 0, bass: audioFrame?.bass, mid: audioFrame?.mid, high: audioFrame?.high,
+      midi: audioFrame?.midiActive ? audioFrame.midiEnergy : 0,
       sampleLevel: Math.max(pad, radio), site: radio > pad ? stageArrangement.site : sectorDeck.site, bank: sectorDeck.bank,
       pads: sectorDeck.armed, onPad: (slot, velocity) => void sectorDeck.play(slot, velocity)});
+    const listening = Boolean(audioFrame?.micActive);
+    const micText = !listening ? 'Mic off' : sectorInput.voice[0] < CONFIG.kosmodrom.quiet ? 'Listening' : sectorInput.voice[1] > sectorInput.voice[0] * .5 ? 'Bright voice' : 'Low voice';
+    if (sectorVoice.value !== micText) sectorVoice.value = micText;
+    if (sectorMic.getAttribute('aria-pressed') !== String(listening)) sectorMic.setAttribute('aria-pressed', String(listening));
     if (sectorPanel.dataset.source !== sectorInput.source) sectorPanel.dataset.source = sectorInput.source;
   } else if (sectorSampling) {
     sectorSampling = false;
@@ -5084,11 +5104,12 @@ function frame(time) {
     }
     updateFrameSoundEvents();
     sampleAudio(time, visibleTracking);
+    updateSector(time, dt, visibleTracking);
     if (stageArrangement.id) {
       const hand = visibleTracking.hands.find(hand => !hand.stale && hand.handedness === 'Right');
-      stageArrangement.setLift(hand ? 1 - hand.palm.y : 0);
+      const vocalLift = stageArrangement.id === 'kosmodrom' ? sectorInput.voice[1] : 0;
+      stageArrangement.setLift(Math.max(hand ? 1 - hand.palm.y : 0, vocalLift));
     }
-    updateSector(time, dt, visibleTracking);
     updatePresence(time, audioMidi.getFrame());
     wagnerScore.conduct(time, visibleTracking.hands);
     orchestra.update(visibleTracking.hands, degree => retainGestureNote(degree, time));
@@ -5243,6 +5264,7 @@ function toggleStageCamera() {
     ++cameraSelectionRequest;
     cameraPending = false;
     tracking.stopCamera();
+    if (sectorDeck.active && !clips.isLocal()) void clips.showFile(CONFIG.kosmodrom.portraitFilm, 'DSCF4882 · rehearsal portrait');
     objectFocus.clear();
     controls.objectFocus = null;
     renderStageTracking(tracking.getFrame());
@@ -5282,6 +5304,7 @@ async function enableCamera(deviceId = preferredCameraDeviceId) {
     }
     await tracking.startCamera(source);
     if (request !== cameraSelectionRequest) return;
+    if (clips.isPlaying(CONFIG.kosmodrom.portraitFilm)) clips.close();
     controls.mirrored = tracking.getFrame().camera.mirrored;
     setStatus('Live · ' + (tracking.getFrame().camera.label || 'camera'));
   } catch (error) {
@@ -5884,6 +5907,7 @@ function enterSystem({ camera = false, mic = false } = {}) {
   running = true;
   document.body.dataset.stopped = 'false';
   entry.dataset.hidden = 'true';
+  updateStageTitle();
   if (standbyTimer !== null) {
     clearTimeout(standbyTimer);
     standbyTimer = null;
@@ -6274,7 +6298,7 @@ function handleKey(event) {
     return;
   }
   if (event.key === 'Enter' && entry.dataset.hidden !== 'true'
-    && ![enterHandsButton, $('#enter-demo')].includes(event.target) && !event.target.closest?.('[data-entry-study], [data-open-cameras], #camera-sources')) {
+    && !event.target.closest?.('#enter-kosmodrom, #enter-hands, #enter-demo') && !event.target.closest?.('[data-entry-study], [data-open-cameras], #camera-sources')) {
     event.preventDefault();
     enterSystem();
     return;
@@ -6577,7 +6601,8 @@ window.addEventListener('keyup', (event) => {
 });
 window.addEventListener('resize', () => { resizeQueued = true; }, { passive: true });
 entry.addEventListener('mythtrace:enter', event => {
-  if (event.detail === 'demo' || event.detail?.startsWith('demo:')) toggleShaperDemo(event.detail.slice(5));
+  if (event.detail === 'kosmodrom') { enterSystem(); performStory('kosmodrom'); }
+  else if (event.detail === 'demo' || event.detail?.startsWith('demo:')) toggleShaperDemo(event.detail.slice(5));
   else if (event.detail?.startsWith('story:')) openStoryLink(event.detail.slice(6));
   else enterSystem();
 });
@@ -7125,10 +7150,19 @@ focusControls.addEventListener('click', event => {
   renderFocusControls();
 });
 
+function updateStageTitle() {
+  if (entry.dataset.hidden !== 'true') return;
+  const id = currentStory();
+  const name = shaperDemo?.chapter?.name || presets.stories[id]?.name || presets.looks[id]?.name || 'Shaper Field';
+  document.title = name + ' · Myth Trace / Alex Named';
+}
+
 function renderWorkflow() {
+  updateStageTitle();
   if (stageArrangement.id && stageArrangement.id !== arrangementId()) stopStageArrangement();
   renderArrangement(stageArrangement.state);
   sectorDeck.setActive(!shaperDemo && currentStory() === 'kosmodrom');
+  if (!sectorDeck.active && clips.isPlaying(CONFIG.kosmodrom.portraitFilm)) clips.close();
   sectorPanel.hidden = !sectorDeck.active;
   sectorArm.setAttribute('aria-pressed', String(sectorDeck.armed));
   if (!sectorDeck.active) sectorStatus.value = 'Standby';
@@ -7703,6 +7737,7 @@ function applyWorkflowSettings(next, previous) {
 
 function performStory(next) {
   if (cueArchived(storyRecipe(next)) || cueArchived(storySettings(next))) { setStatus('Restore this template in Visual → Versions'); return; }
+  if (next !== 'kosmodrom' && clips.isPlaying(CONFIG.kosmodrom.portraitFilm)) clips.close();
   if (presets.cues[next]) { applyPerformanceCue(next); return; }
   if (!presets.workflows[next]) { toggleShaperDemo(next); return; }
   stopShaperDemo();
@@ -7714,9 +7749,13 @@ function performStory(next) {
   applyWorkflowSettings(next, previous);
   writeLocal(modePreference, String(controls.mode));
   if (next === 'kosmodrom') {
+    selectOpeningTransmission();
     closeInstrumentPanels();
     closeSetupPanel();
-    setStatus('Night Relay · arm pads to add a transmission');
+    if (!controls.clipActive && !tracking.getFrame().camera.active && !cameraPending) {
+      void clips.showFile(CONFIG.kosmodrom.portraitFilm, 'DSCF4882 · rehearsal portrait');
+    }
+    setStatus('Distant Beacon · Voice input opens the rings · C brings in your camera');
   } else if (next === 'focus') {
     closeInstrumentPanels();
     closeSetupPanel();
@@ -8469,6 +8508,22 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
+const publicBuild = 'kosmodrom-beacon-20261204.1';
+let checkingPublishedBuild = false;
+async function checkPublishedBuild() {
+  if (document.hidden || checkingPublishedBuild) return;
+  checkingPublishedBuild = true;
+  try {
+    const response = await fetch(CONFIG.liveReload.healthPath, {cache:'no-store'});
+    if (response.ok) {
+      const edition = await response.json();
+      if (edition.ok && edition.stamp && edition.stamp !== publicBuild) queueBuildUpdate(edition.stamp);
+    }
+  } catch { /* Offline performances can continue. */ }
+  finally { checkingPublishedBuild = false; }
+}
+document.addEventListener('visibilitychange', checkPublishedBuild);
+setInterval(checkPublishedBuild, 120000);
 requestAnimationFrame(frame);
 
 // Device enumeration is permissionless. Camera, mic and MIDI remain explicit controls.
@@ -8559,11 +8614,16 @@ if (restoredPerformance?.frameArmed) {
   if (box?.committed && [box.x, box.y, box.w, box.h].every(Number.isFinite)) manualFrame = box;
 }
 if (restoredPerformance?.panel) restorePanel(restoredPerformance.panel);
-if (entry.dataset.earlyEnter === 'demo' || entry.dataset.earlyEnter?.startsWith('demo:')) {
+if (entry.dataset.earlyEnter === 'kosmodrom') { enterSystem(); performStory('kosmodrom'); }
+else if (entry.dataset.earlyEnter === 'demo' || entry.dataset.earlyEnter?.startsWith('demo:')) {
   toggleShaperDemo(entry.dataset.earlyEnter.slice(5));
 }
 else if (entry.dataset.earlyEnter?.startsWith('story:')) openStoryLink(entry.dataset.earlyEnter.slice(6));
 else if (entry.dataset.earlyEnter === 'pointer') enterSystem();
+window.mythTraceStage = bindStageLink($('#stage-link'), () => ({
+  scene: currentStory(), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
+  strength: controls.lightScore.strength,
+}), strength => configureLightScore({strength}));
 entry.dataset.stageReady = 'true';
 if (new URLSearchParams(location.search).get('rap') === '1') location.replace('./rap.html');
 renderStageTracking(tracking.getFrame());

@@ -255,14 +255,16 @@ body[data-hud="false"] #node-inspector,
 .entry__score header { border-bottom: 1px solid rgba(255,255,255,.16); color: #dbe0e4; }
 .entry__field-preview {
   height: clamp(88px, 15vh, 158px);
-  background: linear-gradient(0deg, rgba(4,6,9,.45), transparent), url('./mythtrace-shaper-cover.png') 77% 42% / 172% auto;
+  background: linear-gradient(0deg, rgba(4,6,9,.45), transparent), url('./assets/story-kosmodrom.jpg') center 43% / cover;
   border-bottom: 1px solid rgba(181,208,227,.24);
 }
 .entry__score li b { display: flex; align-items: center; gap: 8px; }
 .entry__score li b::before { content: ''; width: 4px; height: 4px; background: #9bbbd2; }
 .entry__score li:nth-child(2) b::before { background: #be997e; }
 .entry__score li:nth-child(3) b::before { background: #d7dce0; }
-.entry__score footer { border-top: 1px solid rgba(255,255,255,.12); }
+.entry__score footer button { color: #d3e2ec; background: transparent; font: inherit; text-transform: uppercase; border: 0; cursor: pointer; }
+.entry__score footer button:focus-visible { outline: 1px solid currentColor; }
+.entry__score footer { align-items: center; border-top: 1px solid rgba(255,255,255,.12); }
 .entry__score ol { margin: 0; padding: 0; list-style: none; }
 .entry__score li { border-bottom: 1px solid rgba(255,255,255,.1); }
 .entry__score li:last-child { border-bottom: 0; }
@@ -2173,3 +2175,7 @@ body[data-stage-mode="3"]:not([data-clip="local"]):not([data-point-lattice="true
 .edition-link{color:inherit;text-decoration:none}.edition-link:hover,.edition-link:focus-visible{text-decoration:underline}
 
 .room-score-link { color: #b6d2de; text-underline-offset: .24em; }
+
+#stage-link {position:absolute;z-index:16;right:16px;bottom:15%;max-width:calc(100% - 32px);display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 9px;background:#0b141ce8;border:1px solid #59707e;color:#b9d1da;font:11px/1.4 ui-monospace,monospace}
+#stage-link button {background:#13202a;color:inherit;border:1px solid #516672;font:inherit;cursor:pointer}
+#stage-link[hidden], #stage-link [hidden], body[data-hud="false"] #stage-link {display:none}

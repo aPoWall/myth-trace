@@ -49,6 +49,9 @@ export const CONFIG = Object.freeze({
     },
   }),
   kosmodrom: {
+    openingSample: 'distant-beacon',
+    portraitFilm: './assets/room-portrait.mp4',
+    voiceGain: 4, brightnessWeight: 2, voiceSmoothingMs: 120,
     slots: [
       { note: 48, name: "liftoff", file: "./assets/nasa-pocket/artemis-ii-liftoff.mp3", corner: 0, offset: 3.8, duration: 2.7, rate: 0.88 },
       { note: 50, name: "full", file: "./assets/nasa-pocket/artemis-ii-full-send.mp3", corner: 1, offset: 0.4, duration: 2.4, rate: 0.94 },
@@ -113,12 +116,12 @@ export const CONFIG = Object.freeze({
       ],
     },
     kosmodrom: {
-      title: 'Night Relay', bpm: 68, parts: 'Low carrier · bowed fifths · beacon replies · archive radio',
+      title: 'Distant Beacon', bpm: 68, parts: 'Low carrier · bowed fifths · beacon replies · archive radio',
       profile: {color: .30, bed: .48, attack: .145, pace: .72},
       roots: [0,0,-5,-5,-2,-2,-5,0],
       chords: [[0,7,12],[0,7,14],[-5,2,10],[-5,2,7],[-2,5,12],[-2,5,10],[-5,2,7],[0,7,12]],
       sections: [
-        {name:'Carrier', bass:[0,12], lead:[3,11], pulse:[0,6,14], answer:[7]},
+        {name:'Slow Station Pulse', bass:[0,12], lead:[3,11], pulse:[0,6,14], answer:[7]},
         {name:'Uplink', bass:[0,7,12], lead:[2,7,14], pulse:[0,3,8,13], answer:[5,15]},
         {name:'Interference', bass:[0,5,10,14], lead:[1,5,9,13], pulse:[0,2,7,8,11,14], answer:[4,12]},
         {name:'Last signal', bass:[0,10], lead:[3,12], pulse:[0,8], answer:[7]},
@@ -129,7 +132,7 @@ export const CONFIG = Object.freeze({
   },
   performancePresets: {
     workflows: {
-      kosmodrom: { look: 'classic', geometry: 'kosmodrom', strength: .82, frame: 'crop', music: 'dusk', sacred: 'off' },
+      kosmodrom: { look: 'blue', geometry: 'kosmodrom', strength: .82, frame: 'crop', music: 'dusk', sacred: 'off' },
       focus:   { look: 'contour', geometry: 'point-lattice', strength: .78, frame: 'crop', music: 'glass', sacred: 'off' },
       face:    { look: 'blue', geometry: 'smile-prism', strength: .54, frame: 'crop', music: 'strings', sacred: 'off' },
       objects: { look: 'contour', geometry: 'measured-mesh', strength: .70, frame: 'crop', music: 'glass', sacred: 'off' },
@@ -142,10 +145,10 @@ export const CONFIG = Object.freeze({
     stories: {
       kosmodrom: {
         name: 'Kosmodrom',
-        move: 'Listen for the first radio call. Arm the pads and add a transmission.',
-        line: 'Broken scan lines open around the signal inside eleven orbital rings.',
-        rule: 'Night Relay schedules archived transmissions over eight bars. Their signal drives the scan.',
-        input: 'Local sample deck. Use a pad without a camera.',
+        move: 'Listen for the distant beacon. Enable Voice input and hold a vowel, then whisper an “s”.',
+        line: 'Your voice expands eleven pale blue rings. A brighter sound draws a copper edge and opens the score’s filter.',
+        rule: 'The microphone measures level and frequency bands. A tracked hand pulls the scan toward the palm.',
+        input: 'Start with the performance film. C brings in your camera. J pauses the score.',
         gestureFilm: './assets/story-kosmodrom-take.mp4',
         phrase: [1,5,2,1], bpm: 68
       },

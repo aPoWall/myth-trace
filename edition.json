@@ -1,8 +1,8 @@
 {
   "ok": true,
-  "stamp": "objects-copper-1",
-  "stage": "Shaper Field",
-  "sourceDate": "2026-11-21",
+  "stamp": "kosmodrom-beacon-20261204.1",
+  "stage": "Shaper Field / Kosmodrom",
+  "sourceDate": "2026-12-04",
   "studioCue": {
     "target": "objects",
     "geometry": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "d7288dcd6266155b410add45a34abc42f342e72740f6ae722dce7b8e0c62aa02",
+  "mainSourceSha256": "b016ce4cc1ce37c094fd98637c7af6d54f17961756b502079f0dc51a69c245cb",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

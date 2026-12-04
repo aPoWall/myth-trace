@@ -1,6 +1,6 @@
-import { CONFIG, clamp } from './config.js';
+import { CONFIG, clamp } from './config.js?v=beacon-1';
 import { ORCHESTRA_KEYS, orchestraNote } from './particles-orchestra.js';
-import { loadSectorBuffer } from './kosmodrom.js';
+import { loadSectorBuffer } from './kosmodrom.js?v=beacon-1';
 
 const hz = note => 440 * 2 ** ((note - 69) / 12);
 

@@ -17,6 +17,7 @@ function enter(view) {
     document.getElementById('entry-status').textContent = 'Opening Shaper Field…';
   }
 }
+document.getElementById('enter-kosmodrom')?.addEventListener('click', () => enter('kosmodrom'));
 button?.addEventListener('click', () => enter('pointer'));
 demo?.addEventListener('click', () => enter('demo'));
 entry?.querySelector('.entry__score')?.addEventListener('click', event => {

@@ -1,4 +1,4 @@
-import { sectorGLSL } from './kosmodrom-shader.js';
+import { sectorGLSL } from './kosmodrom-shader.js?v=beacon-1';
 import { PALETTES } from './config.js';
 import { measuredFaceAnchors } from './lattice.js';
 const EMPTY_LIVE = new Float32Array(4);
@@ -458,6 +458,7 @@ uniform float uFaceReveal;
 uniform float uPortraitMix;
 uniform vec4 uSector;
 uniform vec4 uSectorCenters;
+uniform vec2 uSectorVoice;
 ${sectorGLSL}
 uniform vec4 uLiveWarp;
 uniform vec4 uLiveCenter;
@@ -704,7 +705,8 @@ void main() {
   if (uSector.x > 0.001) {
     vec2 aspect = vec2(uResolution.x / uResolution.y, 1.0);
     float ink = kosmodromSector(vUv, (vUv - 0.5) * aspect, uSector.x, luma(graded));
-    graded = mix(graded, vec3(0.78, 0.84, 0.85), clamp(ink, 0.0, 0.94));
+    vec3 signalInk = mix(vec3(0.57, 0.77, 0.92), vec3(1.0, 0.65, 0.40), uSectorVoice.y);
+    graded = mix(graded, signalInk, clamp(ink, 0.0, 0.94));
   }
   float outputRange = max(uWhitePoint - uBlackPoint, 0.001);
   vec3 boundedOutput = clamp((graded - vec3(uBlackPoint)) / outputRange, 0.0, 1.0);
@@ -982,9 +984,10 @@ function createFallbackRenderer({ canvas, video, config, onStatus, reason }) {
       const cx = ((.5 + (x - .5) * signal) * (1 - hand) + handX * hand) * width;
       const cy = (1 - ((.5 + (y - .5) * signal) * (1 - hand) + handY * hand)) * height;
       context.save();
-      context.strokeStyle = 'rgba(204,218,221,' + .76 * power + ')';
+      const warmth = sector.voice?.[1] || 0;
+      context.strokeStyle = `rgba(${146 + Math.round(109 * warmth)},${196 - Math.round(30 * warmth)},${235 - Math.round(133 * warmth)},${.76 * power})`;
       for (let i = 0; i < 11; i++) {
-        const radius = (.045 + i * .03 + (time * .00007 + i * .071) % .018) * height;
+        const radius = (.045 + (sector.voice?.[0] || 0) * (.012 + i * .005) + i * .03 + (time * .00007 + i * .071) % .018) * height;
         context.beginPath();
         context.arc(cx, cy, radius, 0, Math.PI * 2);
         context.stroke();
@@ -1224,7 +1227,7 @@ export function createRenderer({ canvas, video, config, onStatus }) {
       'uBloomGain', 'uAberration', 'uIntensity', 'uMode', 'uPaletteBg', 'uPaletteInk', 'uDemoFx', 'uDemoCenter',
       'uPaletteAccent', 'uAudio', 'uMetrics', 'uBlackPoint', 'uWhitePoint', 'uCalibrationActive',
       'uSceneTuning', 'uSceneLook', 'uBodyFrame', 'uBodyConfidence', 'uPatch', 'uPatchLook', 'uBodyMaterial',
-      'uLiveWarp', 'uLiveCenter', 'uFaceEyes', 'uFaceReveal', 'uPortraitMix', 'uSector', 'uSectorCenters',
+      'uLiveWarp', 'uLiveCenter', 'uFaceEyes', 'uFaceReveal', 'uPortraitMix', 'uSector', 'uSectorCenters', 'uSectorVoice',
     ]);
 
     cameraTexture = createTexture(gl, gl.LINEAR);
@@ -1496,6 +1499,7 @@ export function createRenderer({ canvas, video, config, onStatus }) {
     gl.uniform1f(finalUniforms.uBodyMaterial, values.bodyMaterial);
     const levels = values.sector?.levels || EMPTY_LIVE;
     gl.uniform4f(finalUniforms.uSector, levels[0] * values.sectorStrength, levels[1], levels[2], levels[3]);
+    gl.uniform2f(finalUniforms.uSectorVoice, values.sector?.voice?.[0] || 0, values.sector?.voice?.[1] || 0);
     gl.uniform4fv(finalUniforms.uSectorCenters, values.sector?.centers || EMPTY_LIVE);
     gl.uniform1f(finalUniforms.uFaceReveal, values.faceReveal);
     gl.uniform1f(finalUniforms.uPortraitMix, values.portraitMix);

@@ -1,4 +1,4 @@
-import { CONFIG, clamp } from './config.js';
+import { CONFIG, clamp } from './config.js?v=beacon-1';
 
 const settings = CONFIG.kosmodrom;
 const tracking = CONFIG.lightScore.studies;
@@ -8,9 +8,10 @@ export function createSectorInput() {
   const edges = new Map();
   const levels = new Float32Array(4);
   const centers = new Float32Array([.5, .5, .5, .5]);
+  const voice = new Float32Array(2);
   let source = 'standby';
 
-  function sample({time, dt, hands = [], mic = 0, midi = 0, sampleLevel = 0, site = 0,
+  function sample({time, dt, hands = [], mic = 0, bass = 0, mid = 0, high = 0, midi = 0, sampleLevel = 0, site = 0,
     bank = settings.banks[0], pads = false, onPad}) {
     let handLevel = 0;
     for (const hand of hands) {
@@ -44,6 +45,12 @@ export function createSectorInput() {
       if (time - edge.seen > settings.debounceMs) edges.delete(id);
     }
     const micLevel = mic > settings.quiet ? clamp(mic * 3) : 0;
+    const weight = 1 - Math.exp(-1000 * dt / settings.voiceSmoothingMs);
+    const energy = micLevel ? clamp(mic * settings.voiceGain) : 0;
+    const spectrum = bass + mid + high;
+    const bright = energy && spectrum > 0 ? clamp((mid + settings.brightnessWeight * high) / spectrum) : 0;
+    voice[0] += (energy - voice[0]) * weight;
+    voice[1] += (energy * bright - voice[1]) * weight;
     const signal = Math.max(micLevel, sampleLevel);
     const instant = Math.max(handLevel, midi, signal);
     const decay = Math.exp(-1000 * dt / settings.releaseMs);
@@ -62,9 +69,10 @@ export function createSectorInput() {
   function reset() {
     edges.clear();
     levels.fill(0);
+    voice.fill(0);
     source = 'standby';
   }
-  return {sample, reset, levels, centers, get source() { return source; }};
+  return {sample, reset, levels, centers, voice, get source() { return source; }};
 }
 
 const sampleCaches = new WeakMap();

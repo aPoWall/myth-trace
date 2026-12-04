@@ -90,5 +90,5 @@ export function bindClips({ panel, localVideo, session, useLocal, onShown, onEff
     void showFile(blobUrl, file.name);
     event.target.value = '';
   });
-  return { close, isLocal: () => Boolean(localSource) };
+  return { close, showFile, isLocal: () => Boolean(localSource), isPlaying: url => localSource === url };
 }

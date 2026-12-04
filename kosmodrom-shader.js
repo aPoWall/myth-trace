@@ -28,7 +28,7 @@ float kosmodromSector(vec2 uv, vec2 p, float drive, float field) {
 
   for (int i = 0; i < 11; i++) {
     float fi = float(i);
-    float r = 0.045 + fi * (0.030 + signal * 0.006) + fract(phase * 0.19 + fi * 0.071) * 0.018;
+    float r = 0.045 + uSectorVoice.x * (0.012 + fi * 0.005) + fi * (0.030 + signal * 0.006) + fract(phase * 0.19 + fi * 0.071) * 0.018;
     ink += sectorRing(d, r, 0.0013 + drive * 0.0019 + gate * 0.0010) * (0.48 + gate * 0.60) / (1.0 + fi * 0.22);
   }
 
