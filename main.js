@@ -8568,6 +8568,10 @@ entry.dataset.stageReady = 'true';
 if (new URLSearchParams(location.search).get('rap') === '1') location.replace('./rap.html');
 renderStageTracking(tracking.getFrame());
 renderMusicTransport();
+if (new URLSearchParams(location.search).get('panel') === 'capture') {
+  enterSystem();
+  setCaptureConsole(true);
+}
 if (new URLSearchParams(location.search).get('wagner') === '1') {
   enterSystem();
   $('#music-wagner').open = true;

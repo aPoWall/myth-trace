@@ -1,7 +1,8 @@
-import { CONFIG, clamp } from './config.js';
+import { CONFIG, clamp } from './config.js?v=20261204.3';
 import { createTrackingEngine } from './tracking.js';
-import { createRoomScore, measureRoom, sampleAt, roomPhrases } from './room-score.js';
-import { openRoomLibrary, createRoomRecorder } from './room-library.js';
+import { createRoomScore, measureRoom, sampleAt, roomPhrases } from './room-score.js?v=20261204.3';
+import { createGestureMemory, openGestureCounts } from './room-memory.js?v=20261204.3';
+import { openRoomLibrary, createRoomRecorder } from './room-library.js?v=20261204.3';
 
 const el = id => document.getElementById(id);
 const video = el('camera'), archive = el('archive'), canvas = el('marks'), ctx = canvas.getContext('2d');
@@ -14,7 +15,10 @@ const tracker = createTrackingEngine({video, config, onStatus(info) {
 const localStudy = './assets/room-portrait.mp4';
 const blank = {face:null,tips:[],line:[],scene:'field'};
 let library, recorder, catalog, studyURL = '', study = [], rows = [], clips = [], selected = 'study';
-let replay = null, mediaGeneration = 0;
+let replay = null, mediaGeneration = 0, counts;
+const memory = {pointer:createGestureMemory(), camera:createGestureMemory()};
+const cameraLock='mythtrace-room-camera';
+const trackingNow=()=>phase==='recording' || phase==='learning';
 let phase = 'idle', generation = 0, reviewGeneration = 0, objectURL = '', duration = 0;
 let roomScore = createRoomScore(), live = {...blank}, pointer = null, pointerScore = createRoomScore(), pointerMark = null;
 let pendingBuild = false, sseConnected = false, loadedStamp = '', releaseLock = null, cameraLabel = '';
@@ -26,11 +30,13 @@ const say = text => { el('status').textContent=text; };
 const sceneTitle = code => catalog?.scenes[code]?.title || code;
 function showButtons() {
   const active = phase !== 'idle';
-  el('record').disabled = active || !initReady; el('device').disabled = active;
+  el('learn').disabled = active || !initReady;
+  el('export-memory').disabled = !initReady;
+  el('record').disabled = !initReady || (active && phase!=='learning'); el('device').disabled = active;
   el('stop').disabled = !active || phase === 'stopping';
   el('apply').hidden = !pendingBuild; el('apply').disabled = active || Boolean(recorder?.busy());
   el('status').dataset.rec = String(phase === 'recording');
-  el('live').hidden = phase !== 'recording' || selected === 'live';
+  el('live').hidden = !trackingNow() || selected === 'live';
   el('build').textContent = (catalog?.edition || 'Studio')+' · '+(studio ? (sseConnected?'live updates':'connecting') : 'public edition')+(pendingBuild?' · build ready':'');
 }
 async function loadCatalog() {
@@ -46,13 +52,13 @@ async function loadCatalog() {
 }
 function updateLibraryView() {
   const options = [new Option('DSCF4882 · face study','study')];
-  if (phase === 'recording') options.push(new Option('Live room camera','live'));
+  if (trackingNow()) options.push(new Option('Live room camera','live'));
   rows.sort((a,b) => b.time-a.time);
   for (const take of rows) options.push(new Option(new Date(take.time).toLocaleTimeString()+' · '+clock(take.duration/1000),take.id));
   const select = el('takes'); select.replaceChildren(...options); select.value = selected;
   const archiveBytes = rows.reduce((total,take) => total + take.size, 0);
   el('library-size').textContent = rows.length + (rows.length === 1 ? ' take · ' : ' takes · ')
-    + (archiveBytes / 1024 ** 2).toFixed(1) + ' MiB of ' + cfg.libraryBytes / 1024 ** 3 + ' GiB';
+    + (archiveBytes / 1024 ** 2).toFixed(1) + ' MiB of ' + cfg.libraryBytes / 1024 ** 2 + ' MiB';
   const links = roomPhrases(rows).map(({key, count, parts}) => {
     const button = document.createElement('button');
     button.textContent = key.split(' / ').map(sceneTitle).join(' → ') + ' ×' + count;
@@ -62,6 +68,33 @@ function updateLibraryView() {
   });
   el('patterns').replaceChildren(...(links.length?links:['No three-scene phrase saved yet.']));
 }
+async function renderMemory() {
+  const values=await counts.all();
+  const best=values.sort((a,b)=>b.count-a.count);
+  const gestures=best.filter(item=>!item.key.includes(' / ')).slice(0,3);
+  const phrases=best.filter(item=>item.key.includes(' / ')).slice(0,2);
+  el('memory').replaceChildren(...[...gestures,...phrases].map(item=>{
+    const row=document.createElement('div');
+    row.textContent=item.key+' ×'+item.count;
+    return row;
+  }));
+  if (!values.length) el('memory').textContent='No gestures learned yet.';
+}
+function remember(source,scene,time) {
+  const keys=memory[source](scene,time);
+  if (keys.length && counts) void counts.add(source,keys).then(renderMemory).catch(()=>say('Gesture memory could not be saved.'));
+}
+el('export-memory').onclick=async()=>{
+  try {
+    const [learned,takes]=await Promise.all([counts.all(),library.list()]);
+    const recorded=roomPhrases(takes,Infinity).map(({key,count})=>({key,count}));
+    const summary={schema:'mythtrace.gesture-summary',version:1,learned,recorded};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(summary,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=url;link.download='myth-trace-gesture-summary.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  } catch(error) { say(error.message); }
+};
 async function refreshHistory() {
   if (!library) return;
   rows = await library.list(); updateLibraryView();
@@ -150,7 +183,7 @@ async function selectTake(id, phrase=null) {
     objectURL=URL.createObjectURL(new Blob(parts.map(p=>p.blob),{type:take.mime}));
     mediaGeneration=rev;archive.src=objectURL;archive.load();el('scrub').max=String(duration);el('scrub').value='0';
     el('download').href=objectURL;el('download').download='myth-trace-'+new Date(take.time).toISOString().replaceAll(':','-')+(take.mime.includes('mp4')?'.mp4':'.webm');
-    el('download').hidden=false;el('remove').hidden=recorder?.busy() || false;
+    el('download').hidden=false;el('remove').hidden=phase!=='idle';
     showEvents(take.events);
   }
   el('takes').value=id;showButtons();paint();
@@ -200,8 +233,20 @@ el('scrub').oninput=e=>{leavePhrase();setReviewTime(Number(e.target.value));};
 el('takes').onchange=e=>void selectTake(e.target.value);
 el('live').onclick=()=>void selectTake('live');
 el('remove').onclick=async()=>{
-  if (!rows.some(t=>t.id===selected) || recorder.busy() || !confirm('Remove this saved camera take from this browser?'))return;
-  await library.remove(selected);await selectTake('study');await refreshHistory();
+  const id=selected;
+  if (!rows.some(t=>t.id===id) || phase!=='idle') return;
+  const remove=async()=>{
+    if (!confirm('Remove this saved camera take from this browser?')) return;
+    await library.remove(id);
+    if (selected===id) await selectTake('study');
+    await refreshHistory();
+  };
+  if (navigator.locks) {
+    await navigator.locks.request(cameraLock,{ifAvailable:true},lock=>{
+      if (lock) return remove();
+      say('Stop room recording or tracking in the other tab before removing a take.');
+    });
+  } else await remove();
 };
 canvas.addEventListener('wheel',e=>{
   if(selected==='live')return;
@@ -224,7 +269,8 @@ function scheduleTick(delay=0) {
 }
 document.addEventListener('visibilitychange',()=>{
   clearTimeout(tickTimer);tickTimer=null;
-  if (phase==='recording' || pointer) scheduleTick();
+  if (document.hidden && phase!=='idle') void stopRoom('Camera off · tab hidden');
+  else if (trackingNow() || pointer) scheduleTick();
 });
 async function getDevices() {
   const devices=await navigator.mediaDevices?.enumerateDevices()||[];
@@ -236,52 +282,67 @@ async function getDevices() {
 function tick() {
   tickTimer=null;
   const now=performance.now();
-  if (phase==='recording') {
+  if (trackingNow()) {
     if (!video.srcObject?.getVideoTracks().some(t=>t.readyState==='live')) {void stopRoom('Camera disconnected');}
     else if (video.readyState>=2 && video.currentTime!==lastVideoTime) {
       lastVideoTime=video.currentTime;lastMeasured=now;
       const frame=tracker.sample(now),measure=measureRoom(frame,now);
       const result=roomScore.sample(measure,now);
       live={...result,face:measure.face,tips:measure.fingers.map(f=>f.tip)};
-      recorder.observe(result,measure,now);
+      remember('camera',result.scene,now);
+      if (phase==='recording') recorder.observe(result,measure,now);
     } else if(now-lastMeasured>cfg.maxReviewGapMs) {
       const result=roomScore.sample({face:null,fingers:[]},now);
       live={...blank,scene:'field'};
-      recorder.observe({...result,scene:'field'},{face:null,fingers:[]},now);
+      remember('camera','field',now);
+      if (phase==='recording') recorder.observe({...result,scene:'field'},{face:null,fingers:[]},now);
     }
   }
   if (pointer && !document.hidden) {
     if (pointer.expires && now>pointer.expires) {pointer=null;pointerMark=null;paint();}
     else {
       const p=pointerScore.sample({fingers:[pointer],face:null},now);
+      if (p.scene!=='field') remember('pointer',p.scene,now);
       pointerMark={...p,tips:[pointer.tip]};
     }
   }
-  if (!document.hidden && ((phase==='recording' && selected==='live') || pointer || pointerMark))paint();
-  if (phase==='recording' || (pointer && !document.hidden)) scheduleTick(document.hidden?cfg.hiddenSampleMs:cfg.sampleMs);
+  if (!document.hidden && ((trackingNow() && selected==='live') || pointer || pointerMark))paint();
+  if (trackingNow() || (pointer && !document.hidden)) scheduleTick(document.hidden?cfg.hiddenSampleMs:cfg.sampleMs);
 }
 function acquireLock() {
   if (!navigator.locks) return Promise.resolve();
   return new Promise((resolve,reject)=>{
-    navigator.locks.request('mythtrace-room-camera',{ifAvailable:true}, lock=>{
+    navigator.locks.request(cameraLock,{ifAvailable:true}, lock=>{
       if(!lock){reject(Error('Room camera is already recording in another tab.'));return;}
       return new Promise(unlock=>{releaseLock=unlock;resolve();});
     }).catch(reject);
   });
 }
-async function startRoom() {
-  if(phase!=='idle')return;
-  const token=++generation;phase='starting';showButtons();say('Opening camera…');
+async function startRoom(mode) {
+  const alreadyTracking=phase==='learning' && mode==='recording';
+  if (!alreadyTracking && phase!=='idle') return;
+  const token=++generation;
+  phase='starting';showButtons();
+  say(alreadyTracking?'Starting short clip…':'Opening camera…');
   try {
-    await acquireLock();if(token!==generation){releaseLock?.();releaseLock=null;return;}
-    const source=el('device').value;
-    const frame=await tracker.startCamera(source);if(token!==generation)return;
-    const track=video.srcObject?.getVideoTracks()?.[0];if(!track || track.readyState!=='live')throw Error('Camera has no live track.');
-    cameraLabel=frame.camera.label||track.label||'camera';
-    await recorder.start(video.srcObject);if(token!==generation){await recorder.stop();return;}
-    roomScore=createRoomScore();lastMeasured=performance.now();lastVideoTime=-1;live={...blank};
-    phase='recording';scheduleTick();updateLibraryView();await selectTake('live');
-    say('REC · '+cameraLabel+' · local video');void getDevices().catch(()=>{});
+    if (!alreadyTracking) {
+      await acquireLock();
+      if (token!==generation) {releaseLock?.();releaseLock=null;return;}
+      const frame=await tracker.startCamera(el('device').value);
+      if (token!==generation) return;
+      const track=video.srcObject?.getVideoTracks()?.[0];
+      if (!track || track.readyState!=='live') throw Error('Camera has no live track.');
+      cameraLabel=frame.camera.label||track.label||'camera';
+      roomScore=createRoomScore();memory.camera=createGestureMemory();
+      lastMeasured=performance.now();lastVideoTime=-1;live={...blank};
+    }
+    if (mode==='recording') {
+      await recorder.start(video.srcObject);
+      if (token!==generation) {await recorder.stop();return;}
+    }
+    phase=mode;scheduleTick();updateLibraryView();await selectTake('live');
+    say(mode==='recording'?'REC · '+cameraLabel+' · short clip':'Tracking · '+cameraLabel+' · gesture counts only');
+    void getDevices().catch(()=>{});
   } catch(e) {if(token===generation)await stopRoom(e.message);}
 }
 async function stopRoom(reason='Saved locally') {
@@ -297,7 +358,8 @@ async function stopRoom(reason='Saved locally') {
     if(recovery){const a=document.createElement('a');a.textContent='Download unsaved fragment';a.href=URL.createObjectURL(recovery.blob);a.download=recovery.name;el('status').append(' ',a);}
   }
 }
-el('record').onclick=startRoom;el('stop').onclick=()=>void stopRoom(phase==='starting'?'Camera request cancelled':'Saved locally');
+el('learn').onclick=()=>void startRoom('learning');
+el('record').onclick=()=>void startRoom('recording');el('stop').onclick=()=>void stopRoom(phase==='starting'?'Camera request cancelled':'Saved locally');
 el('apply').onclick=()=>{if(phase==='idle' && !recorder?.busy())location.reload();};
 window.addEventListener('beforeunload',event=>{
   if(phase!=='idle' || recorder?.busy()){event.preventDefault();event.returnValue='';}
@@ -307,9 +369,12 @@ async function boot() {
   const [,samples,film] = await Promise.all([loadCatalog(),fetch('./assets/room-face-study.json').then(r=>r.ok?r.json():[]),fetch(localStudy).then(r=>{if(!r.ok)throw Error('Study unavailable');return r.blob();})]);
   studyURL=URL.createObjectURL(film);
   study=samples;await selectTake('study');
-  library=await openRoomLibrary();recorder=createRoomRecorder(library,refreshHistory,error=>void stopRoom(error));
+  library=await openRoomLibrary();recorder=createRoomRecorder(library,
+    ()=>{if (phase==='recording') void stopRoom('Clip saved · camera off');},
+    error=>void stopRoom(error));
+  counts=await openGestureCounts();await renderMemory();
   await refreshHistory();initReady=true;void getDevices().catch(()=>{});
-  say('Camera ready · video and gestures stay in this browser.');showButtons();
+  say('Camera off · draw with the pointer to learn gestures.');showButtons();
 }
 if (studio) {
   const updates=new EventSource('/events');

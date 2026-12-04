@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=20261204.3';
 
 const settings = CONFIG.roomScore;
 const requestResult = request => new Promise((resolve, reject) => {
@@ -32,10 +32,10 @@ export async function openRoomLibrary() {
 
 // MediaRecorder receives the camera track directly. Encoding continues when a tab
 // is hidden and the browser suspends its animation frames.
-export function createRoomRecorder(library, onChange, onFailure) {
+export function createRoomRecorder(library, onLimit, onFailure) {
   let segment = null, stream = null, session = '', running = false, queue = Promise.resolve();
   let bytes = 0, pending = 0, timer = null, failure = '', stopping = null;
-  let previousState = '', recovery = null;
+  let limitReached = false, previousState = '', recovery = null;
   const mime = () => ['video/webm;codecs=vp8','video/mp4','video/webm'].find(t => MediaRecorder.isTypeSupported(t));
   function fail(error) {
     if (failure) return;
@@ -76,12 +76,15 @@ export function createRoomRecorder(library, onChange, onFailure) {
       if (segment === s) segment = null;
       resolveDone();
       if (running) {
-        try { beginSegment(); } catch (error) { fail(error); }
+        running=false;
+        void queue.then(() => {
+          if (!failure && limitReached) onLimit();
+          else if (!failure) onFailure('Camera recording ended');
+        });
       }
-      void queue.then(onChange);
     };
     encoder.start(settings.chunkMs);
-    timer = setTimeout(() => { if (encoder.state === 'recording') encoder.stop(); }, settings.segmentMs);
+    timer = setTimeout(() => { if (encoder.state === 'recording') { limitReached=true; encoder.stop(); } }, settings.segmentMs);
   }
   async function stop() {
     if (stopping) return stopping;
@@ -98,7 +101,7 @@ export function createRoomRecorder(library, onChange, onFailure) {
       bytes = (await library.list()).reduce((sum,t) => sum+t.size,0);
       if (bytes >= settings.libraryBytes) throw Error('Local library full.');
       stream = cameraStream; session = crypto.randomUUID(); failure = ''; recovery = null;
-      previousState = ''; running = true;
+      previousState = ''; limitReached=false; running = true;
       try { beginSegment(); } catch (error) { running = false; throw error; }
     },
     observe(result, measurement, now) {

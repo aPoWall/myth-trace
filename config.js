@@ -1162,11 +1162,11 @@ export const CONFIG = Object.freeze({
     step: 0.02,
   }),
   roomScore: Object.freeze({
-    width: 960, height: 540, frameRate: 20,
+    width: 640, height: 360, frameRate: 15,
     sampleMs: 125, hiddenSampleMs: 500, freshnessMs: 700, settleMs: 340,
     pinchOn: 0.83, pinchOff: 0.71, traceMs: 2600, minTrace: 0.045,
-    segmentMs: 30000, chunkMs: 2000, videoBitsPerSecond: 850000,
-    libraryBytes: 2 * 1024 ** 3, maxReviewGapMs: 1100,
+    segmentMs: 12000, chunkMs: 2000, videoBitsPerSecond: 420000,
+    libraryBytes: 256 * 1024 ** 2, maxReviewGapMs: 1100,
   }),
   performanceCapture: Object.freeze({
     frameRate: 30,

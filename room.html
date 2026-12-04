@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Room Score · Myth Trace</title><meta name="description" content="Alexander Povaliaev’s local camera journal. Draw a point, release the trace and review the measured gestures in your takes.">
+<title>Room Score · Myth Trace</title><meta name="description" content="Alexander Povaliaev’s gesture instrument. Learn patterns with the pointer, track hands on demand and record short camera clips.">
 <meta property="og:title" content="Alex Named / Myth Trace · Room Score"><meta property="og:type" content="website"><meta property="og:url" content="https://apowall.github.io/myth-trace/room.html">
-<meta property="og:description" content="A local video instrument for face, fingertips and gesture memory. Record a take and scrub its scenes with the pointer.">
+<meta property="og:description" content="A gesture instrument for face and fingertips. Save local pattern counts, export a gesture summary or record a short clip.">
 <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/room-score-cover.png?v=20261204"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named / Myth Trace · Room Score with a blue performance still from DSCF4882">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named / Myth Trace · Room Score"><meta name="twitter:description" content="Local gesture recording and face playback."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/room-score-cover.png?v=20261204"><meta name="twitter:image:alt" content="Alex Named / Myth Trace · Room Score with a blue performance still from DSCF4882"><link rel="canonical" href="https://apowall.github.io/myth-trace/room.html"><link rel="stylesheet" href="room.css"></head>
 <body><main>
@@ -10,14 +10,15 @@
 <div class="field" id="field"><video id="archive" muted playsinline preload="auto" poster="./assets/story-face.jpg"></video><video id="camera" muted playsinline hidden></video><canvas id="marks" aria-hidden="true"></canvas>
 <div class="caption"><small id="source">DSCF4882 / PERFORMANCE STUDY</small><h1 id="scene">Room Score</h1></div></div>
 <aside><section><h2>Room camera</h2><label>Source <select id="device"><option value="">Default camera</option></select></label>
-<button id="record" class="primary" disabled>Start room recording</button><button id="stop" disabled>Stop &amp; save</button>
+<button id="learn" class="primary" disabled>Track hands and face</button><button id="record" disabled>Record 12 s clip</button><button id="stop" disabled>Stop camera</button>
 <p id="status" role="status">Loading local library…</p><p id="signal"></p></section>
 <section><h2>Release the dot</h2><p>Pinch and draw a line. Open your fingers to release its echo. To rehearse with the pointer, drag across the frame and let go.</p></section>
 <section><h2>Take history</h2><p id="library-size"></p><select id="takes" aria-label="Select a take"><option value="study">DSCF4882 · face study</option></select>
 <label for="scrub" id="clock">Pointer playback</label><input id="scrub" type="range" min="0" max="1" step=".01" value="0">
 <p>Scroll over the image to scrub. A measured face opens the portrait lens.</p><div id="events"></div>
 <div class="actions"><button id="play" disabled>Play take</button><button id="live" hidden>Return to live</button><a id="download" hidden>Download video</a><button id="remove" hidden>Remove take</button></div></section>
-<section><h2>Gesture phrases</h2><div id="patterns">Record three scene changes to find a phrase.</div></section>
-<section><h2>Studio notebook</h2><p><a href="./case/" target="_blank" rel="noopener">Myth Trace · project and sound atlas ↗</a></p><p><a href="https://attention-room.lab.aimindset.org/#demo=hall" target="_blank" rel="noopener">F26 · Release the Dot ↗</a></p></section>
-<footer>Local video · silent recording · 2 GiB library</footer></aside>
-</main><script type="module" src="room.js"></script></body></html>
+<section><h2>Gesture memory</h2><p>Draw with the pointer or enable tracking. This saves gesture counts. Choose Record 12 s clip to save video.</p><div id="memory">No gestures learned yet.</div><button id="export-memory" disabled>Download gesture summary</button></section>
+<section><h2>Recorded phrases</h2><div id="patterns">Record three scene changes to find a phrase.</div></section>
+<section><h2>Studio notebook</h2><p><a href="./?panel=capture">Stage recorder · picture or score ↗</a></p><p><a href="./case/" target="_blank" rel="noopener">Myth Trace · project and sound atlas ↗</a></p><p><a href="https://attention-room.lab.aimindset.org/#demo=hall" target="_blank" rel="noopener">F26 · Release the Dot ↗</a></p></section>
+<footer>Silent clips · 256 MiB video library</footer></aside>
+</main><script type="module" src="room.js?v=20261204.3"></script></body></html>

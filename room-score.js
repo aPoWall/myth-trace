@@ -77,7 +77,7 @@ export function roomMotifs(events) {
   return motifs;
 }
 
-export function roomPhrases(takes) {
+export function roomPhrases(takes, limit = 3) {
   const ordered = [...takes].sort((a, b) => a.time - b.time);
   const phrases = new Map();
   let changes = [];
@@ -102,7 +102,7 @@ export function roomPhrases(takes) {
   }
   finishRun(ordered.length - 1);
   return [...phrases.values()].sort((a, b) => b.count - a.count)
-    .slice(0, 3).map(({key, count, start, end}) => {
+    .slice(0, limit).map(({key, count, start, end}) => {
       const parts = [];
       for (let i = start.index; i <= end.index; i++) {
         const from = i === start.index ? start.t : 0;
