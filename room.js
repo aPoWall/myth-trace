@@ -1,6 +1,6 @@
 import { CONFIG, clamp } from './config.js';
 import { createTrackingEngine } from './tracking.js';
-import { createRoomScore, measureRoom, sampleAt, roomMotifs } from './room-score.js';
+import { createRoomScore, measureRoom, sampleAt, roomPhrases } from './room-score.js';
 import { openRoomLibrary, createRoomRecorder } from './room-library.js';
 
 const el = id => document.getElementById(id);
@@ -14,6 +14,7 @@ const tracker = createTrackingEngine({video, config, onStatus(info) {
 const localStudy = './assets/room-portrait.mp4';
 const blank = {face:null,tips:[],line:[],scene:'field'};
 let library, recorder, catalog, studyURL = '', study = [], rows = [], clips = [], selected = 'study';
+let replay = null, mediaGeneration = 0;
 let phase = 'idle', generation = 0, reviewGeneration = 0, objectURL = '', duration = 0;
 let roomScore = createRoomScore(), live = {...blank}, pointer = null, pointerScore = createRoomScore(), pointerMark = null;
 let pendingBuild = false, sseConnected = false, loadedStamp = '', releaseLock = null, cameraLabel = '';
@@ -49,30 +50,14 @@ function updateLibraryView() {
   rows.sort((a,b) => b.time-a.time);
   for (const take of rows) options.push(new Option(new Date(take.time).toLocaleTimeString()+' · '+clock(take.duration/1000),take.id));
   const select = el('takes'); select.replaceChildren(...options); select.value = selected;
-  // A phrase may span two saved camera segments. A separate session starts a new phrase.
-  const sessions = new Map(), phrases = new Map();
-  for (const take of [...rows].reverse()) {
-    const path = sessions.get(take.session) || [];
-    for (const e of take.events) {
-      if (path.at(-1)?.scene !== e.scene) path.push({...e,take:take.id});
-    }
-    sessions.set(take.session,path);
-  }
-  for (const events of sessions.values()) {
-    for (let i=2;i<events.length;i++) {
-      const trio=events.slice(i-2,i+1);
-      const key=Object.keys(roomMotifs(trio))[0];
-      if (!key) continue;
-      const phrase=phrases.get(key)||{count:0};
-      phrase.count++; phrase.start=trio[0]; phrases.set(key,phrase);
-    }
-  }
-  const top=[...phrases].sort((a,b)=>b[1].count-a[1].count).slice(0,3);
-  const links=top.map(([seq,{count,start}])=>{
-    const button=document.createElement('button');
-    button.textContent=seq.split(' / ').map(sceneTitle).join(' → ')+' ×'+count;
-    button.title='Review the latest occurrence';
-    button.onclick=async()=>{await selectTake(start.take);setReviewTime(start.t/1000);};
+  const archiveBytes = rows.reduce((total,take) => total + take.size, 0);
+  el('library-size').textContent = rows.length + (rows.length === 1 ? ' take · ' : ' takes · ')
+    + (archiveBytes / 1024 ** 2).toFixed(1) + ' MiB of ' + cfg.libraryBytes / 1024 ** 3 + ' GiB';
+  const links = roomPhrases(rows).map(({key, count, parts}) => {
+    const button = document.createElement('button');
+    button.textContent = key.split(' / ').map(sceneTitle).join(' → ') + ' ×' + count;
+    button.title = 'Play the latest occurrence';
+    button.onclick = () => void selectTake(parts[0].id, {parts, index:0});
     return button;
   });
   el('patterns').replaceChildren(...(links.length?links:['No three-scene phrase saved yet.']));
@@ -133,28 +118,37 @@ function setReviewTime(time) {
 function showEvents(events) {
   const buttons = events.slice(0,35).map(e=>{
     const b=document.createElement('button');b.textContent=clock(e.t/1000)+' '+sceneTitle(e.scene);
-    b.onclick=()=>setReviewTime(e.t/1000);return b;
+    b.onclick=()=>{leavePhrase();setReviewTime(e.t/1000);};return b;
   });
   el('events').replaceChildren(...buttons);
 }
-async function selectTake(id) {
+function takeCaption() {
+  return replay ? 'GESTURE PHRASE / TAKE '+(replay.index+1)+' OF '+replay.parts.length : 'LOCAL TAKE / POINTER PLAYBACK';
+}
+function leavePhrase() {
+  if (!replay) return;
+  replay=null;
+  el('source').textContent=takeCaption();
+}
+async function selectTake(id, phrase=null) {
+  replay=phrase;
   const rev=++reviewGeneration;
   selected=id; pointerMark=null;pointer=null;
-  archive.pause();el('play').disabled=true;el('play').hidden=id==='live';reviewTime=0;
+  archive.pause();el('play').disabled=true;el('play').hidden=id==='live';reviewTime=phrase ? phrase.parts[phrase.index].from/1000 : 0;
   video.hidden = id!=='live';archive.hidden=id==='live';
   el('field').dataset.recorded=String(id!=='study');
   el('scrub').disabled=true;el('download').hidden=el('remove').hidden=true;
-  el('source').textContent=id==='live'?'LIVE / '+cameraLabel:id==='study'?'DSCF4882 / PERFORMANCE STUDY':'LOCAL TAKE / POINTER PLAYBACK';
+  el('source').textContent=id==='live'?'LIVE / '+cameraLabel:id==='study'?'DSCF4882 / PERFORMANCE STUDY':takeCaption();
   el('events').replaceChildren();clips=[];duration=0;
   if (objectURL) {URL.revokeObjectURL(objectURL);objectURL='';}
   if(id==='live') {el('clock').textContent='Camera time';el('scrub').value=0;archive.removeAttribute('src');archive.load();}
-  else if(id==='study') {clips=study;reviewTime=(study.find(s=>s.face)?.t||0)/1000;archive.src=studyURL || localStudy;archive.load();showEvents(study.length?[{t:study.find(s=>s.face)?.t||0,scene:'portrait'}]:[]);}
+  else if(id==='study') {mediaGeneration=rev;clips=study;reviewTime=(study.find(s=>s.face)?.t||0)/1000;archive.src=studyURL || localStudy;archive.load();showEvents(study.length?[{t:study.find(s=>s.face)?.t||0,scene:'portrait'}]:[]);}
   else {
     const take=rows.find(t=>t.id===id);if(!take) return selectTake('study');
     const parts=await library.parts(id);if(rev!==reviewGeneration)return;
     clips=parts.flatMap(p=>p.samples);duration=take.duration/1000;
     objectURL=URL.createObjectURL(new Blob(parts.map(p=>p.blob),{type:take.mime}));
-    archive.src=objectURL;archive.load();el('scrub').max=String(duration);el('scrub').value='0';
+    mediaGeneration=rev;archive.src=objectURL;archive.load();el('scrub').max=String(duration);el('scrub').value='0';
     el('download').href=objectURL;el('download').download='myth-trace-'+new Date(take.time).toISOString().replaceAll(':','-')+(take.mime.includes('mp4')?'.mp4':'.webm');
     el('download').hidden=false;el('remove').hidden=recorder?.busy() || false;
     showEvents(take.events);
@@ -167,21 +161,42 @@ archive.onloadedmetadata=()=>{
 };
 archive.onseeked=paint;
 archive.onloadeddata=()=>{
-  if(selected==='live')return;
+  if(mediaGeneration!==reviewGeneration || selected==='live' || !archive.currentSrc || archive.currentSrc!==archive.src || archive.readyState<2)return;
   el('play').disabled=false;el('scrub').disabled=false;setReviewTime(reviewTime);paint();
+  if (replay) void playArchive();
 };
+async function playArchive() {
+  const rev = reviewGeneration;
+  try { await archive.play(); }
+  catch (error) { if (rev===reviewGeneration && error.name!=='AbortError') say(error.message); }
+}
+function nextPhrasePart() {
+  const current=replay;
+  if (!current) return;
+  const next=current.index+1;
+  if (next < current.parts.length) {
+    void selectTake(current.parts[next].id,{parts:current.parts,index:next});
+  } else {
+    archive.pause();
+    const end=current.parts[current.index].to/1000;
+    leavePhrase();
+    setReviewTime(end);
+  }
+}
 archive.ontimeupdate=()=>{
-  if(selected==='live' || archive.paused)return;
+  if(mediaGeneration!==reviewGeneration || selected==='live' || archive.paused)return;
+  if (replay && archive.currentTime*1000>=replay.parts[replay.index].to) { nextPhrasePart();return; }
   el('scrub').value=String(archive.currentTime);el('clock').textContent=clock(archive.currentTime)+' / '+clock(duration);paint();
 };
 archive.onplay=()=>{el('play').textContent='Pause take';};
-archive.onpause=archive.onended=()=>{el('play').textContent='Play take';};
+archive.onpause=()=>{el('play').textContent='Play take';};
+archive.onended=()=>{if (mediaGeneration===reviewGeneration && archive.ended && replay) nextPhrasePart();};
 el('play').onclick=async()=>{
   if(!archive.paused){archive.pause();return;}
   if(archive.ended || archive.currentTime>=duration-.05)setReviewTime(0);
-  try{await archive.play();}catch(e){say(e.message);}
+  await playArchive();
 };
-el('scrub').oninput=e=>setReviewTime(Number(e.target.value));
+el('scrub').oninput=e=>{leavePhrase();setReviewTime(Number(e.target.value));};
 el('takes').onchange=e=>void selectTake(e.target.value);
 el('live').onclick=()=>void selectTake('live');
 el('remove').onclick=async()=>{
@@ -190,7 +205,7 @@ el('remove').onclick=async()=>{
 };
 canvas.addEventListener('wheel',e=>{
   if(selected==='live')return;
-  e.preventDefault();pointerMark=null;
+  e.preventDefault();leavePhrase();pointerMark=null;
   setReviewTime(Number(el('scrub').value)+Math.sign(e.deltaY)*Math.max(.09,duration/100));
 },{passive:false});
 function mouseTip(e) {

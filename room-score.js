@@ -62,16 +62,53 @@ export function sampleAt(samples, time) {
   return sample && time - sample.t <= settings.maxReviewGapMs ? sample : null;
 }
 
+// A measured phrase ends at the next change of scene. Field is a break in tracking.
+function phraseKey(events, i) {
+  const scenes = [events[i].scene, events[i + 1].scene, events[i + 2].scene];
+  return scenes.includes('field') ? null : scenes.join(' / ');
+}
+
 export function roomMotifs(events) {
-  const states = events.map(e => e.scene);
   const motifs = {};
-  for (let i = 2; i < states.length; i++) {
-    const seq = states.slice(i - 2, i + 1);
-    // Loss of measured input breaks a phrase.
-    if (!seq.includes('field')) {
-      const key = seq.join(' / ');
-      motifs[key] = (motifs[key] || 0) + 1;
-    }
+  for (let i = 0; i + 2 < events.length; i++) {
+    const key = phraseKey(events, i);
+    if (key) motifs[key] = (motifs[key] || 0) + 1;
   }
   return motifs;
+}
+
+export function roomPhrases(takes) {
+  const ordered = [...takes].sort((a, b) => a.time - b.time);
+  const phrases = new Map();
+  let changes = [];
+  function finishRun(lastIndex) {
+    for (let i = 0; i + 2 < changes.length; i++) {
+      const key = phraseKey(changes, i);
+      if (!key) continue;
+      const end = changes[i + 3] || {index: lastIndex, t: ordered[lastIndex].duration};
+      phrases.set(key, {key, count: (phrases.get(key)?.count || 0) + 1, start: changes[i], end});
+    }
+    changes = [];
+  }
+  for (const [index, take] of ordered.entries()) {
+    const previous = ordered[index - 1];
+    if (previous && (!take.session || take.session !== previous.session || !previous.events.length
+      || !take.events.length || Math.abs(take.time - previous.time - previous.duration) > settings.maxReviewGapMs)) {
+      finishRun(index - 1);
+    }
+    for (const event of take.events) {
+      if (changes.at(-1)?.scene !== event.scene) changes.push({...event, index});
+    }
+  }
+  finishRun(ordered.length - 1);
+  return [...phrases.values()].sort((a, b) => b.count - a.count)
+    .slice(0, 3).map(({key, count, start, end}) => {
+      const parts = [];
+      for (let i = start.index; i <= end.index; i++) {
+        const from = i === start.index ? start.t : 0;
+        const to = i === end.index ? end.t : ordered[i].duration;
+        if (to > from) parts.push({id: ordered[i].id, from, to});
+      }
+      return {key, count, parts};
+    }).filter(phrase => phrase.parts.length);
 }
