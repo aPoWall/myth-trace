@@ -9,6 +9,7 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
   let micStream = null;
   let micPromise = null;
   let micGeneration = 0;
+  let requestedMic = '';
   let outputDestination = null;
   let outputContext = null;
   let mixLimiter = null;
@@ -36,8 +37,10 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
     return audioContext;
   }
 
-  async function getMicStream() {
+  async function getMicStream(deviceId = '') {
     if (destroyed) throw new Error('sampler session destroyed');
+    if (deviceId !== requestedMic) releaseMicStream();
+    requestedMic = deviceId;
     const activeTrack = micStream?.getAudioTracks?.().find((track) => track.readyState !== 'ended');
     if (activeTrack) return micStream;
     if (micPromise) return micPromise;
@@ -46,14 +49,15 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
       throw new Error('microphone recording requires a supported localhost/HTTPS browser');
     }
     const generation = micGeneration;
-    micPromise = mediaDevices.getUserMedia({ audio: true, video: false }).then((stream) => {
+    const audio = deviceId ? { deviceId: { exact: deviceId } } : true;
+    micPromise = mediaDevices.getUserMedia({ audio, video: false }).then((stream) => {
       if (destroyed || generation !== micGeneration) {
         for (const track of stream.getTracks?.() || []) track.stop?.();
         throw new Error(destroyed ? 'sampler session destroyed' : 'microphone request cancelled');
       }
       micStream = stream;
       return stream;
-    }).finally(() => { micPromise = null; });
+    }).finally(() => { if (generation === micGeneration) micPromise = null; });
     return micPromise;
   }
 
@@ -179,6 +183,8 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
 
   function releaseMicStream() {
     micGeneration += 1;
+    micPromise = null;
+    requestedMic = '';
     for (const track of micStream?.getTracks?.() || []) track.stop?.();
     micStream = null;
   }

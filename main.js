@@ -23,7 +23,7 @@ import { createVersionLibrary } from './experiment-versions.js';
 import { createLiveLab } from './live-lab.js';
 import { createRoomGeometry } from './room-geometry.js';
 import { createObjectFocus } from './object-focus.js';
-import { CONFIG, MODES, PALETTES, clamp } from './config.js?v=strings-1';
+import { CONFIG, MODES, PALETTES, clamp } from './config.js?v=voice-loop-1';
 import { createTrackingEngine } from './tracking.js';
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
@@ -35,7 +35,8 @@ import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js
 import { bindStageLink } from './stage-link.js?v=beacon-1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
-import { createSamplerSession } from './sampler-session.js';
+import { createSamplerSession } from './sampler-session.js?v=voice-loop-1';
+import { bindVoiceLoopPanel } from './voice-loop-panel.js';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
@@ -717,6 +718,7 @@ const gestureMusicRuntime = {
 };
 let preferredCameraDeviceId = '';
 let preferredMicDeviceId = '';
+let voiceLoopPanel = null;
 let latestTrackingStatus = { status: 'idle' };
 let stageCheckPanicAt = 0;
 let stageCheckUpdatedAt = -Infinity;
@@ -1213,6 +1215,7 @@ function applyVenueProfile() {
     micSelect.value = profile.micDeviceId;
     preferredMicDeviceId = profile.micDeviceId;
   }
+  voiceLoopPanel?.syncDevices();
   selectMicMonitorPreset(profile.monitorPreset);
   controls.threshold = clamp(profile.projector.threshold);
   controls.intensity = clamp(profile.projector.intensity);
@@ -1299,18 +1302,14 @@ async function refreshCameraDevices() {
     defaultMicOption.value = '';
     defaultMicOption.textContent = 'default microphone';
     micSelect.append(defaultMicOption);
-    const micLabelsVisible = microphones.some((device) => String(device.label || '').trim());
-    if (micLabelsVisible) {
-      microphones.forEach((device, index) => {
-        const option = document.createElement('option');
-        option.value = String(device.deviceId || '');
-        option.textContent = String(device.label || `microphone ${index + 1}`);
-        micSelect.append(option);
-      });
+    microphones.filter(device => device.deviceId).forEach((device, index) => {
+      micSelect.add(new Option(device.label || `Microphone ${index + 1}`, device.deviceId));
+    });
+    if (currentMicDeviceId && ![...micSelect.options].some(option => option.value === currentMicDeviceId)) {
+      micSelect.add(new Option('Selected microphone · unavailable', currentMicDeviceId));
     }
-    if ([...micSelect.options].some((option) => option.value === currentMicDeviceId)) {
-      micSelect.value = currentMicDeviceId;
-    }
+    micSelect.value = currentMicDeviceId;
+    voiceLoopPanel?.syncDevices();
     if (!help.hidden) renderVenueProfile();
   } catch {
     cameraLabelNote.textContent = 'camera list unavailable · default camera may still work';
@@ -1507,7 +1506,7 @@ function captureInProgress() {
   const capture = performanceRecorder?.getState?.();
   const sample = sampler?.getState?.();
   return captureStartPending || capture?.active || capture?.pendingWrites || ['stopping', 'saving'].includes(capture?.status) || sample?.recording
-    || samplerStopPending || scoreRecorder?.getState?.().recording || geometryControls?.isRecording() || geometryControls?.isListening()
+    || voiceLoopPanel?.busy || samplerStopPending || scoreRecorder?.getState?.().recording || geometryControls?.isRecording() || geometryControls?.isListening()
     || presence.busy || audioMidi?.getFrame?.().voiceGame?.recording;
 }
 
@@ -1518,6 +1517,13 @@ function applyBuildUpdate() {
     updateNotice.hidden = false;
     updateStamp.textContent = 'update queued · recording continues';
     setStatus('Finish the take, then press Apply again · sound and settings retained');
+    return;
+  }
+  if (voiceLoopPanel?.hasUnsaved) {
+    applyAfterCapture = false;
+    updateNotice.hidden = false;
+    updateStamp.textContent = 'Keep the voice loop in My Sound or clear it before applying';
+    voiceLoopPanel.open();
     return;
   }
   if (performanceRecorder?.getState?.().persistenceFailed) {
@@ -1537,7 +1543,7 @@ function applyBuildUpdate() {
     updateStamp.textContent = shaperDemo ? 'Build pending · exit the live score, then Apply' : 'Build pending · stop window preview, then Apply';
     return;
   }
-  if (clips.isLocal()) {
+  if (clips.isLocal() && !clips.isPlaying(CONFIG.kosmodrom.portraitFilm)) {
     applyAfterCapture = false;
     updateNotice.hidden = false;
     updateStamp.textContent = 'build pending · stop the local clip before updating';
@@ -1892,7 +1898,7 @@ sectorMic.onclick = async () => {
 sectorSelect.onchange = () => sectorDeck.select(Number(sectorSelect.value));
 const radioPadKeys = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN'];
 sectorPanel.addEventListener('keydown', event => {
-  if (!sectorDeck.active || event.target.matches('input,select') ||
+  if (!sectorDeck.active || event.target.closest('[data-loop-open]') || event.target.matches('input,select') ||
       event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
   const index = radioPadKeys.indexOf(event.code);
   if (index < 0) return;
@@ -2148,7 +2154,7 @@ try {
     config: CONFIG,
     getAudioContext: samplerSession.getAudioContext,
     getOutputDestination: samplerSession.getOutputDestination,
-    getMicStream: samplerSession.getMicStream,
+    getMicStream: () => samplerSession.getMicStream(preferredMicDeviceId),
     IndexedDB: globalThis.indexedDB,
     MediaRecorder: globalThis.MediaRecorder,
     onStatus: handleSamplerStatus,
@@ -2157,6 +2163,21 @@ try {
   latestSamplerStatus = { state: 'unavailable', message: `sampler unavailable · ${error.message}` };
   sampler = createUnavailableSampler(error);
 }
+voiceLoopPanel = bindVoiceLoopPanel({
+  root: $('#voice-looper'), micSelect, session: samplerSession, config: CONFIG.voiceLooper,
+  refreshDevices: refreshCameraDevices,
+  async saveLoop(blob, state) {
+    const clips = sampler.listClips();
+    const used = clips.reduce((bytes, clip) => bytes + clip.size, 0);
+    if (clips.length >= CONFIG.sampler.maxClips || used + blob.size > CONFIG.sampler.maxBytes) {
+      throw new Error('My Sound is full · remove a clip to keep this loop');
+    }
+    const label = `Voice loop · ${state.layerCount}L · ${state.effect} · ${new Date().toLocaleTimeString().replace(/:/g, '-')}`;
+    const saved = await sampler.importClip(new File([blob], label + '.wav', { type: 'audio/wav' }), {license: 'CHECK TERMS', creator: 'Performer'});
+    if (!saved) throw new Error('Could not keep this loop in local storage');
+    renderSamplerSurface();
+  },
+});
 performanceMapper = createPerformanceMapper({ config: CONFIG });
 fingerCalibration = createFingerCalibration({
   config: CONFIG,
@@ -5034,7 +5055,9 @@ function frame(time) {
   if (resizeQueued) resize();
   if (applyAfterCapture && !captureInProgress()) {
     applyAfterCapture = false;
-    updateStamp.textContent = 'Take saved · Apply when ready · sound layers can be resumed';
+    updateStamp.textContent = voiceLoopPanel?.hasUnsaved
+      ? 'Keep the voice loop in My Sound or clear it before applying'
+      : 'Take saved · Apply when ready · sound layers can be resumed';
   }
   controls.wagner = wagnerScore.sample(time);
   if (time - wagnerUiAt >= CONFIG.wagner.uiIntervalMs) {
@@ -6183,6 +6206,7 @@ function toggleFullscreen() {
 }
 
 function panicOutputs() {
+  voiceLoopPanel?.panic();
   stringStage.panic();
   stopStageArrangement();
   auditionArrangement.stop();
@@ -6245,6 +6269,11 @@ function togglePause() {
 }
 
 function handleKey(event) {
+  if (event.code === 'KeyX' && event.target.closest?.('#voice-looper') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    event.preventDefault();
+    if (!event.repeat) panicOutputs();
+    return;
+  }
   if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
   const key = /^[а-яё]$/i.test(event.key) && /^Key[A-Z]$/.test(event.code)
     ? event.code.slice(-1).toLowerCase() : event.key.toLowerCase();
@@ -6668,6 +6697,7 @@ cameraSources.addEventListener('keydown', event => {
 });
 micSelect?.addEventListener('change', () => {
   preferredMicDeviceId = String(micSelect.value || '');
+  voiceLoopPanel?.syncDevices();
   micCalibrationMonitorRestore = false;
   micCalibration.cancel('mic changed · calibration cancelled');
   const calibration = micCalibration.selectDevice(preferredMicDeviceId || 'default');
@@ -8530,7 +8560,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'kosmodrom-strings-20261204.1';
+const publicBuild = 'kosmodrom-voice-loop-20261204.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -8623,6 +8653,7 @@ window.addEventListener('beforeunload', () => {
   orchestra.stop();
   demoBand.stop();
   demoOrchestra.stop();
+  voiceLoopPanel?.destroy();
   samplerSession.destroy();
   renderer.destroy?.();
   overlay.destroy();
@@ -8650,6 +8681,10 @@ entry.dataset.stageReady = 'true';
 if (new URLSearchParams(location.search).get('rap') === '1') location.replace('./rap.html');
 renderStageTracking(tracking.getFrame());
 renderMusicTransport();
+if (new URLSearchParams(location.search).get('panel') === 'voice-loop') {
+  enterSystem();
+  voiceLoopPanel.open();
+}
 if (new URLSearchParams(location.search).get('panel') === 'capture') {
   enterSystem();
   setCaptureConsole(true);

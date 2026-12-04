@@ -2193,3 +2193,30 @@ body[data-stage-mode="3"]:not([data-clip="local"]):not([data-point-lattice="true
 #stage-link {position:absolute;z-index:16;right:16px;bottom:15%;max-width:calc(100% - 32px);display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 9px;background:#0b141ce8;border:1px solid #59707e;color:#b9d1da;font:11px/1.4 ui-monospace,monospace}
 #stage-link button {background:#13202a;color:inherit;border:1px solid #516672;font:inherit;cursor:pointer}
 #stage-link[hidden], #stage-link [hidden], body[data-hud="false"] #stage-link {display:none}
+
+.voice-loop {
+  position: absolute; z-index: 20; right: 16px; top: max(72px, env(safe-area-inset-top));
+  width: min(390px, calc(100% - 32px)); max-height: calc(100dvh - 140px); overflow: auto;
+  background: #0a1116; color: #dce5e9; border: 1px solid #53616a; box-shadow: 0 12px 40px #02050880;
+}
+.voice-loop[hidden] { display: none; }
+.voice-loop header, .voice-loop label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.voice-loop header { border-bottom: 1px solid #334048; padding: 8px 12px 8px 16px; }
+.voice-loop h2 { font-size: 15px; margin: 0; font-weight: 600; }
+.voice-loop button, .voice-loop select { font: inherit; font-size: 12px; background: #111b22; color: inherit; border: 1px solid #46565e; padding: 8px 10px; cursor: pointer; }
+.voice-loop .voice-loop__body { display: grid; gap: 12px; padding: 14px 16px 16px; }
+.voice-loop label { color: #b6c8d0; font-size: 11px; }
+.voice-loop select { max-width: 70%; }
+.voice-loop [data-loop-record] { padding: 13px; text-align: left; background: #c4dbe2; color: #0b151a; font-weight: bold; touch-action: none; user-select: none; }
+.voice-loop[data-phase="recording"] [data-loop-record] { background: #dda67d; }
+.voice-loop p, .voice-loop output { margin: 0; font: inherit; font-size: 11px; line-height: 1.5; }
+.voice-loop p { color: #a7b9c3; }
+.voice-loop__score { display: flex; gap: 4px; }
+.voice-loop__score i { flex: 1; height: 3px; background: #2d3d45; }
+.voice-loop__score i[data-state="filled"] { background: #9dc6d5; }
+.voice-loop__score i[data-state="recording"] { background: #dda67d; }
+.voice-loop__controls { display: flex; gap: 5px; flex-wrap: wrap; }
+.voice-loop button:disabled { opacity: .43; cursor: default; }
+@media (max-width: 520px) {
+  .voice-loop { top: 8px; right: 8px; width: calc(100% - 16px); max-height: calc(100dvh - 74px); }
+}

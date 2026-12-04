@@ -22,14 +22,14 @@
 
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050609'/%3E%3Cpath d='M10 48V16h8l14 21 14-21h8v32h-8V29L32 50 18 29v19z' fill='%23e2e8f2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=strings-1">
+  <link rel="stylesheet" href="./styles.css?v=voice-loop-1">
 <title>Alex Named · Myth Trace / Kosmodrom</title>
-  <meta name="description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Each wire voices a note, a breath of Air and particle echoes.">
+  <meta name="description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Layer a microphone phrase, tape echoes and fingertip notes over the pulse.">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/">
   <meta property="og:type" content="website"><meta property="og:url" content="https://apowall.github.io/myth-trace/">
-  <meta property="og:title" content="Alex Named · Myth Trace / Kosmodrom"><meta property="og:description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Each wire voices a note, a breath of Air and particle echoes.">
+  <meta property="og:title" content="Alex Named · Myth Trace / Kosmodrom"><meta property="og:description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Layer a microphone phrase, tape echoes and fingertip notes over the pulse.">
   <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/beacon-strings-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace. A constellation of strings over the Kosmodrom performance portrait.">
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Kosmodrom"><meta name="twitter:description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Each wire voices a note, a breath of Air and particle echoes."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/beacon-strings-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace. A constellation of strings over the Kosmodrom performance portrait.">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Kosmodrom"><meta name="twitter:description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Layer a microphone phrase, tape echoes and fingertip notes over the pulse."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/beacon-strings-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace. A constellation of strings over the Kosmodrom performance portrait.">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
 </head>
 <body>
@@ -208,6 +208,7 @@
       </div>
       <label>Transmission <select data-sector-slot></select></label>
       <button type="button" data-sector-play title="With the deck focused, Z X C V B N play the six Artemis cuts">Play sample</button>
+      <button type="button" data-loop-open aria-controls="voice-looper">Voice loop</button>
       <button type="button" data-sector-mic aria-pressed="false">Voice input</button>
       <output data-sector-voice aria-label="Voice response">Mic off</output>
       <button type="button" data-sector-arm aria-pressed="false">Arm pads</button>
@@ -668,6 +669,7 @@
       </header>
       <div class="sampler__transport">
         <button type="button" data-sampler-arm>arm hand samples</button>
+        <button type="button" data-loop-open aria-controls="voice-looper">Voice loop</button>
         <button type="button" data-sampler-record>record mic / stop</button>
         <label class="sampler__import"><span>add my audio file</span><input type="file" accept="audio/wav,audio/x-wav,audio/mpeg,audio/mp4,audio/aac,audio/aiff,audio/x-aiff,audio/ogg,audio/opus,audio/flac,audio/webm,.wav,.mp3,.m4a,.aac,.aif,.aiff,.ogg,.opus,.flac,.webm" data-sampler-import></label>
         <button type="button" data-sampler-nasa>add nasa pocket set</button>
@@ -1019,6 +1021,7 @@
         <div data-mix-layer="orchestra"><button type="button" data-mix-toggle="orchestra" aria-pressed="false">Play · Particles</button><input type="range" min="0" max="1" step=".01" data-mix-level="orchestra" aria-label="Particles layer volume"><output data-mix-value="orchestra"></output><span data-mix-state="orchestra">off</span></div>
         <div data-mix-layer="atmosphere"><button type="button" data-mix-toggle="atmosphere" aria-pressed="false">Play · Air</button><input type="range" min="0" max="1" step=".01" data-mix-level="atmosphere" aria-label="Air layer volume"><output data-mix-value="atmosphere"></output><span data-mix-state="atmosphere">off</span></div>
       </section>
+      <div class="music-console__transport"><button type="button" data-loop-open aria-controls="voice-looper">Voice loop</button></div>
       <section class="music-console__transport" data-arrangement-panel hidden>
         <button type="button" data-arrangement-toggle aria-pressed="false">Play score</button>
         <output data-arrangement-status></output>
@@ -1317,6 +1320,23 @@
       </details>
     </aside>
 
+    <aside id="voice-looper" class="voice-loop" aria-label="Voice loop" hidden>
+      <header><h2>Voice loop</h2><button type="button" data-loop-close aria-label="Close voice loop">Close</button></header>
+      <div class="voice-loop__body">
+        <label>Microphone<select data-loop-device><option value="">Default microphone</option></select></label>
+        <button type="button" data-loop-record>Record phrase</button>
+        <p>Click to record, then click again to loop. Or hold while you speak and release to loop.</p>
+        <div class="voice-loop__score" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <output data-loop-status role="status">Ready</output>
+        <label>Loop effect<select data-loop-effect><option value="dry">Dry</option><option value="echo">Tape echo</option><option value="radio">Radio band</option></select></label>
+        <div class="voice-loop__controls">
+          <button type="button" data-loop-play disabled>Play</button>
+          <button type="button" data-loop-undo disabled>Undo layer</button>
+          <button type="button" data-loop-keep disabled>Keep in My Sound</button>
+          <button type="button" data-loop-clear disabled>Clear</button>
+        </div>
+      </div>
+    </aside>
     <aside id="capture-console" class="capture-console" aria-label="Local performance capture" hidden>
       <header class="capture-console__header">
         <div>
@@ -1461,7 +1481,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=beacon-1"></script>
-  <script type="module" src="./main.js?v=strings-1"></script>
+  <script type="module" src="./main.js?v=voice-loop-1"></script>
 
 </body>
 </html>

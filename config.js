@@ -899,6 +899,13 @@ export const CONFIG = Object.freeze({
     preset: 'rhodes',
     scale: 'minor-pentatonic',
   }),
+  voiceLooper: Object.freeze({
+    maxDuration: 12, maxLayers: 4, minDuration: .25,
+    edgeFadeSeconds: .006, startLeadSeconds: .025, parameterLagSeconds: .015,
+    maxCaptureGraceMs: 250, finishTimeoutMs: 1500, gain: .65, holdMs: 350,
+    echo: Object.freeze({ delay: .28, feedback: .28, wet: .34, warmupSeconds: 2.5 }),
+    radio: Object.freeze({ highpassHz: 350, lowpassHz: 2800 }),
+  }),
   sampler: Object.freeze({
     dbName: 'mythtrace-local-sampler',
     dbStore: 'clips',
