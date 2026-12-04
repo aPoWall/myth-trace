@@ -2171,3 +2171,5 @@ body[data-stage-mode="3"]:not([data-clip="local"]):not([data-point-lattice="true
 }
 
 .edition-link{color:inherit;text-decoration:none}.edition-link:hover,.edition-link:focus-visible{text-decoration:underline}
+
+.room-score-link { color: #b6d2de; text-underline-offset: .24em; }

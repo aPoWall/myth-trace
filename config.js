@@ -436,6 +436,7 @@ export const CONFIG = Object.freeze({
     allowCdnFallback: false,
   }),
   render: Object.freeze({
+    standbyIntervalMs: 200,
     maxDpr: 1.5,
     particleCount: 65536,
     feedback: 0.915,
@@ -1159,6 +1160,13 @@ export const CONFIG = Object.freeze({
     whitePointMin: 0.72,
     safeBloomMax: 0.82,
     step: 0.02,
+  }),
+  roomScore: Object.freeze({
+    width: 960, height: 540, frameRate: 20,
+    sampleMs: 125, hiddenSampleMs: 500, freshnessMs: 700, settleMs: 340,
+    pinchOn: 0.83, pinchOff: 0.71, traceMs: 2600, minTrace: 0.045,
+    segmentMs: 30000, chunkMs: 2000, videoBitsPerSecond: 850000,
+    libraryBytes: 2 * 1024 ** 3, maxReviewGapMs: 1100,
   }),
   performanceCapture: Object.freeze({
     frameRate: 30,

@@ -1,0 +1,12 @@
+{
+  "clientRevision": "20261204.1",
+  "edition": "F26 · 01",
+  "scenes": {
+    "field":   {"title": "Open field",      "color": "#83a8bc"},
+    "portrait":{"title": "Face register",   "color": "#bad9dc"},
+    "trace":   {"title": "Draw the point",  "color": "#91d4f4"},
+    "hold":    {"title": "Hold the point",  "color": "#e9ab78"},
+    "pair":    {"title": "Two-hand field",  "color": "#bbadee"},
+    "release": {"title": "Release the dot", "color": "#ffc18b"}
+  }
+}

@@ -4996,7 +4996,9 @@ function updateAdaptiveQuality(time) {
   }
 }
 
+let standbyTimer = null;
 function frame(time) {
+  standbyTimer = null;
   if (resizeQueued) resize();
   if (applyAfterCapture && !captureInProgress()) {
     applyAfterCapture = false;
@@ -5117,7 +5119,7 @@ function frame(time) {
     updateNarrativeStage(time, visibleTracking);
     if (!controls.paused) {
       renderer.render?.({ time, dt, tracking: visibleTracking, audio: audioFrame, controls, patch: patchVisualState });
-      updateAdaptiveQuality(time);
+      if (entry.dataset.hidden === 'true') updateAdaptiveQuality(time);
       overlay.render({
         time, tracking: visibleTracking, audio: audioFrame, controls,
         stats: renderer.getStats?.() || {}, gestureFrame: gestureFrameState,
@@ -5160,7 +5162,14 @@ function frame(time) {
     renderMicLevel(time);
     if (!help.hidden && time - stageCheckUpdatedAt > 280) updateStageCheck(stageCheckModelStates);
   }
-  requestAnimationFrame(frame);
+  if (entry.dataset.hidden !== 'true' && !captureInProgress()) {
+    standbyTimer = setTimeout(() => {
+      standbyTimer = null;
+      requestAnimationFrame(frame);
+    }, CONFIG.render.standbyIntervalMs);
+  } else {
+    requestAnimationFrame(frame);
+  }
 }
 
 function sampleObjectFocus(frame, pointer, time) {
@@ -5875,6 +5884,11 @@ function enterSystem({ camera = false, mic = false } = {}) {
   running = true;
   document.body.dataset.stopped = 'false';
   entry.dataset.hidden = 'true';
+  if (standbyTimer !== null) {
+    clearTimeout(standbyTimer);
+    standbyTimer = null;
+    requestAnimationFrame(frame);
+  }
   setStatus('pointer ready · C toggles camera');
   if (camera && !tracking.getFrame().camera.active && !cameraPending) void enableCamera(preferredCameraDeviceId);
   if (mic && !micRequested && readLocal('mythtrace.entry-mic.v1') !== 'false') {
