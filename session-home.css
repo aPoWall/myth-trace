@@ -1,4 +1,5 @@
 /* The running renderer and capture stay under the entry when the performer returns home. */
+#stage:has(> #entry:not([data-hidden="true"])),
 #stage:has(#entry[data-session-home="true"]) {
   position: relative;
   z-index: 2147483601;

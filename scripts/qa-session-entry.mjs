@@ -5,7 +5,7 @@ import { chromium } from './qa-browser.mjs';
 const origin = process.env.MYTHTRACE_TEST_ORIGIN || 'http://localhost:8000';
 const browser = await chromium.launch({channel: 'chrome', headless: true, args: ['--use-fake-device-for-media-stream', '--mute-audio']});
 try {
-  for (const route of ['default', 'enter', 'pointer', 'frame', 'update']) {
+  for (const route of ['default', 'enter', 'pointer', 'frame', 'beacon', 'update']) {
     const context = await browser.newContext({permissions: ['camera'], viewport: {width: 390, height: 610}});
     const page = await context.newPage();
     const errors = [];
@@ -21,7 +21,7 @@ try {
     if (route === 'update') {
       await page.route('**/edition.json*', intercept => intercept.fulfill({ json: {ok: true, stamp: 'qa-next'} }));
     }
-    const query = {default:'', enter:'?home=1', pointer:'?home=1', frame:'?panel=frame', update:'?panel=voice-loop'}[route];
+    const query = {default:'', enter:'?home=1', pointer:'?home=1', frame:'?panel=frame', beacon:'?home=1&beacon=1', update:'?panel=voice-loop'}[route];
     await page.goto(origin + '/' + query);
     await page.waitForSelector('#entry[data-stage-ready="true"]', {state:'attached'});
     if (route === 'enter') {
@@ -37,6 +37,12 @@ try {
         await page.waitForSelector('#entry[data-stage-ready="true"]', {state:'attached'});
         assert.deepEqual(await page.evaluate(() => window.mediaRequests), []);
       }
+    }
+    if (route === 'beacon') {
+      await page.locator('#mt-aside-beacon-live').waitFor({state: 'attached'});
+      await page.locator('[data-home-tool="voice-loop"]').click();
+      await page.locator('#voice-looper').waitFor();
+      assert.deepEqual(await page.evaluate(() => window.mediaRequests), []);
     }
     if (route === 'pointer') await page.locator('#enter').click();
     if (route === 'frame') await page.locator('#frame-console').waitFor();
