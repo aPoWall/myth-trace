@@ -22,14 +22,14 @@
 
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050609'/%3E%3Cpath d='M10 48V16h8l14 21 14-21h8v32h-8V29L32 50 18 29v19z' fill='%23e2e8f2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=beacon-1">
+  <link rel="stylesheet" href="./styles.css?v=strings-1">
 <title>Alex Named · Myth Trace / Kosmodrom</title>
-  <meta name="description" content="Play Distant Beacon over a performance portrait. Your voice opens eleven rings and your hands steer the scan. Live camera and stage capture are optional.">
+  <meta name="description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Each wire voices a note, a breath of Air and particle echoes.">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/">
   <meta property="og:type" content="website"><meta property="og:url" content="https://apowall.github.io/myth-trace/">
-  <meta property="og:title" content="Alex Named · Myth Trace / Kosmodrom"><meta property="og:description" content="Play Distant Beacon over a performance portrait. Your voice opens eleven rings and your hands steer the scan. Live camera and stage capture are optional.">
-  <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/kosmodrom-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace, Distant Beacon. Portrait in a blue scanning field.">
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Kosmodrom"><meta name="twitter:description" content="Play Distant Beacon over a performance portrait. Your voice opens eleven rings and your hands steer the scan. Live camera and stage capture are optional."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/kosmodrom-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace, Distant Beacon. Portrait in a blue scanning field.">
+  <meta property="og:title" content="Alex Named · Myth Trace / Kosmodrom"><meta property="og:description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Each wire voices a note, a breath of Air and particle echoes.">
+  <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/beacon-strings-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace. A constellation of strings over the Kosmodrom performance portrait.">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Kosmodrom"><meta name="twitter:description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Each wire voices a note, a breath of Air and particle echoes."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/beacon-strings-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace. A constellation of strings over the Kosmodrom performance portrait.">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
 </head>
 <body>
@@ -56,7 +56,7 @@
         <div class="entry__hero">
           <p class="eyebrow">camera · body · signal · memory</p>
           <h1>MYTH<br>TRACE</h1>
-          <p class="entry__copy">A distant beacon circles the portrait. Speak to open the rings. Move your hand to steer the signal.</p>
+          <p class="entry__copy">Pull a node across the portrait. Brush its strings to play over the slow pulse. Start with your pointer, or bring in your hands.</p>
           <div class="entry__actions">
             <button id="enter-kosmodrom" type="button" data-pointer-label="Kosmodrom · slow station pulse">Play Kosmodrom</button>
             <button id="enter" class="entry__hands" type="button" data-pointer-label="focus · pointer / hand / face / object">start pointer <kbd>↵</kbd></button>
@@ -187,6 +187,25 @@
     </aside>
 
     <section id="sector-deck" hidden aria-label="Kosmodrom sample deck">
+      <div class="beacon-instrument" role="group" aria-label="Kosmodrom string instrument">
+        <div class="beacon-switch" role="group" aria-label="Field geometry">
+          <button type="button" data-beacon-view="strings" aria-pressed="true">String Field</button>
+          <button type="button" data-beacon-view="scan" aria-pressed="false">Sector Scan</button>
+        </div>
+        <div class="beacon-mix" data-beacon-strings-mix>
+          <button type="button" data-beacon-draw aria-pressed="false" title="Drag or pinch between two points to add a wire">Draw wire</button>
+          <div class="beacon-switch" role="group" aria-label="String voices">
+            <button type="button" data-beacon-layer="hands" title="Pitched string" aria-pressed="true">Fingers</button>
+            <button type="button" data-beacon-layer="air" title="Filtered breath" aria-pressed="true">Air</button>
+            <button type="button" data-beacon-layer="particles" title="Three scattered harmonics" aria-pressed="true">Particles</button>
+          </div>
+          <div class="beacon-switch" role="group" aria-label="Tuning history">
+            <button type="button" data-beacon-undo disabled>Undo</button>
+            <button type="button" data-beacon-redo disabled>Redo</button>
+          </div>
+          <span class="beacon-source"><output data-beacon-source>Pointer · camera off</output> <output data-beacon-note aria-label="Last played note"></output></span>
+        </div>
+      </div>
       <label>Transmission <select data-sector-slot></select></label>
       <button type="button" data-sector-play title="With the deck focused, Z X C V B N play the six Artemis cuts">Play sample</button>
       <button type="button" data-sector-mic aria-pressed="false">Voice input</button>
@@ -1442,7 +1461,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=beacon-1"></script>
-  <script type="module" src="./main.js?v=beacon-1"></script>
+  <script type="module" src="./main.js?v=strings-1"></script>
 
 </body>
 </html>

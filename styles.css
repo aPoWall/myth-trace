@@ -2135,6 +2135,20 @@ body[data-stage-mode="3"]:not([data-clip="local"]):not([data-point-lattice="true
   display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: #b6c4ca;
   font: 11px/1.35 ui-monospace, monospace; border: 1px solid #49535a;
 }
+#sector-deck .beacon-instrument { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; padding-bottom: 5px; border-bottom: 1px solid #49535a; }
+.beacon-switch,.beacon-mix { display: flex; flex-wrap: wrap; align-items: center; }
+.beacon-mix { gap: 5px 12px; }
+.beacon-mix[hidden] { display: none; }
+.beacon-switch button+button { margin-left: -1px; }
+#sector-deck .beacon-source { color: #b7cbd4; }
+#sector-deck .beacon-source output { min-width: 0; padding: 0; }
+#sector-deck [data-beacon-note] { color: #e8b183; }
+#sector-deck .beacon-switch button:disabled { opacity: .43; }
+#stage[data-beacon-strings="true"] > :is(canvas,video) { touch-action: none; }
+@media (max-width: 650px) {
+  #sector-deck { max-height: 31vh; overflow-y: auto; overscroll-behavior: contain; }
+  #sector-deck .beacon-instrument,.beacon-mix { gap: 4px; }
+}
 #sector-deck label { display: flex; align-items: center; gap: 6px; padding: 0 4px; }
 #sector-deck :is(button,select) { font: inherit; color: inherit; background: #0c1115; padding: 6px; border: 1px solid #46515a; }
 #sector-deck button[aria-pressed="true"] { background: #dde4e8; color: #101417; }

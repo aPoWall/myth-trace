@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "kosmodrom-beacon-20261204.1",
+  "stamp": "kosmodrom-strings-20261204.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-04",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "b016ce4cc1ce37c094fd98637c7af6d54f17961756b502079f0dc51a69c245cb",
+  "mainSourceSha256": "07c4bb6b1d567bb2abd1d066e6796fc911d522c5db41277754eec2f9e507a180",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

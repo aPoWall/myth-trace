@@ -50,6 +50,12 @@ export const CONFIG = Object.freeze({
   }),
   kosmodrom: {
     openingSample: 'distant-beacon',
+    stringAudio: {
+      maxPlucks: 12, pan: .72, fingerBrightness: .14,
+      hands: {gain:.25, attack:.012, hold:.04, release:.32},
+      air: {gain:.13, attack:.045, hold:.07, release:.28, tailDelay:.12, filterQ:.85, filterRatio:3},
+      particles: {gain:.13, attack:.007, hold:.015, release:.23, spread:.26, interval:.085, ratios:[2,3,4]},
+    },
     portraitFilm: './assets/room-portrait.mp4',
     voiceGain: 4, brightnessWeight: 2, voiceSmoothingMs: 120,
     slots: [
@@ -145,10 +151,10 @@ export const CONFIG = Object.freeze({
     stories: {
       kosmodrom: {
         name: 'Kosmodrom',
-        move: 'Listen for the distant beacon. Enable Voice input and hold a vowel, then whisper an “s”.',
-        line: 'Your voice expands eleven pale blue rings. A brighter sound draws a copper edge and opens the score’s filter.',
-        rule: 'The microphone measures level and frequency bands. A tracked hand pulls the scan toward the palm.',
-        input: 'Start with the performance film. C brings in your camera. J pauses the score.',
+        move: 'Drag a node to retune its wires. Brush across them with the pointer or your fingertips.',
+        line: 'Each crossing plays a string, a breath of Air and a scatter of Particles over Slow Station Pulse.',
+        rule: 'Wire length sets pitch in C minor. Camera pinch moves a node. Voice input opens the underlying rings.',
+        input: 'Start with the pointer and portrait. C enables camera hands. Undo recalls the previous tuning.',
         gestureFilm: './assets/story-kosmodrom-take.mp4',
         phrase: [1,5,2,1], bpm: 68
       },
