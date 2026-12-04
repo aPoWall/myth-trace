@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "beacon-companion-20261204.1",
+  "stamp": "session-home-20261204.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-04",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "4e108dae18bfd90c5d828ffcf1ee29eaca3011f3db457cdfc788176cd9e4c294",
+  "mainSourceSha256": "3aa602d5a552835481d1728e41861d9316c64715ed6c334755632e71a1eebcd3",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

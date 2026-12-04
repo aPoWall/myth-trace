@@ -36,7 +36,7 @@ import { bindStageLink } from './stage-link.js?v=companion-1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=voice-loop-1';
-import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=beacon-2';
+import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=home-1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
@@ -5942,7 +5942,67 @@ try {
 } catch {}
 bodyMaterialInput.value = String(controls.bodyMaterial);
 
+const homeButton = $('[data-home-open]');
+const resumeButton = entry.querySelector('[data-home-resume]');
+
+function leaveSessionHome() {
+  delete entry.dataset.sessionHome;
+  entry.removeAttribute('role');
+  entry.removeAttribute('aria-modal');
+  homeButton.setAttribute('aria-expanded', 'false');
+  if (resumeButton) resumeButton.hidden = true;
+}
+
+function showSessionHome() {
+  if (entry.dataset.hidden !== 'true') return;
+  entry.dataset.sessionHome = 'true';
+  entry.setAttribute('role', 'dialog');
+  entry.setAttribute('aria-modal', 'true');
+  homeButton.setAttribute('aria-expanded', 'true');
+  if (resumeButton) {
+    resumeButton.hidden = false;
+    resumeButton.textContent = 'Resume · ' + document.title.split(' · ')[0];
+    resumeButton.focus({ preventScroll: true });
+  }
+  entry.scrollTop = 0;
+}
+
+function resumeFromHome() {
+  leaveSessionHome();
+  homeButton.focus({ preventScroll: true });
+}
+
+function openHomeTool(tool) {
+  if (!['voice-loop','capture','beacon','setup'].includes(tool)) return;
+  if (entry.dataset.hidden !== 'true') enterSystem();
+  else leaveSessionHome();
+  if (tool === 'voice-loop') {
+    closeSetupPanel();
+    closeInstrumentPanels();
+    voiceLoopPanel.open(homeButton);
+    return;
+  }
+  voiceLoopPanel.hideForNavigation();
+  if (tool === 'capture') {
+    setCaptureConsole(true);
+    capturePanel.querySelector('[data-capture-close]').focus({ preventScroll: true });
+    return;
+  }
+  setSetupConsole(true);
+  if (tool === 'beacon') {
+    const toggle = setupPanel.querySelector('[data-beacon-companion-toggle]');
+    if (toggle.getAttribute('aria-pressed') !== 'true') toggle.click();
+    toggle.focus({ preventScroll: true });
+  } else {
+    cameraSelect.focus({ preventScroll: true });
+  }
+}
+
+homeButton.addEventListener('click', showSessionHome);
+resumeButton?.addEventListener('click', resumeFromHome);
+
 function enterSystem({ camera = false, mic = false } = {}) {
+  leaveSessionHome();
   running = true;
   document.body.dataset.stopped = 'false';
   entry.dataset.hidden = 'true';
@@ -6270,6 +6330,25 @@ function togglePause() {
 }
 
 function handleKey(event) {
+  if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
+    const typing = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
+    if (event.key === 'Home' && !typing && entry.dataset.hidden === 'true') {
+      event.preventDefault();
+      showSessionHome();
+      return;
+    }
+    if (entry.dataset.sessionHome === 'true' && cameraSources.hidden) {
+      if (event.key === 'Tab') {
+        const items = [...entry.querySelectorAll('button:not(:disabled), a[href], select:not(:disabled)')]
+          .filter(item => item.getClientRects().length);
+        const first = items[0], last = items.at(-1);
+        if (event.shiftKey && event.target === first) { event.preventDefault(); last?.focus(); }
+        if (!event.shiftKey && event.target === last) { event.preventDefault(); first?.focus(); }
+      }
+      if (event.key === 'Escape') { event.preventDefault(); resumeFromHome(); }
+      if (event.key.toLowerCase() !== 'x') return;
+    }
+  }
   if (event.code === 'KeyX' && event.target.closest?.('#voice-looper') && !event.ctrlKey && !event.metaKey && !event.altKey) {
     event.preventDefault();
     if (!event.repeat) panicOutputs();
@@ -6344,7 +6423,7 @@ function handleKey(event) {
     return;
   }
   if (event.key === 'Enter' && entry.dataset.hidden !== 'true'
-    && !event.target.closest?.('#enter-kosmodrom, #enter-hands, #enter-demo') && !event.target.closest?.('[data-entry-study], [data-open-cameras], #camera-sources')) {
+    && !event.target.closest?.('#enter-kosmodrom, #enter-hands, #enter-demo') && !event.target.closest?.('button, a, [data-open-cameras], #camera-sources')) {
     event.preventDefault();
     enterSystem();
     return;
@@ -6651,6 +6730,13 @@ window.addEventListener('keyup', (event) => {
 });
 window.addEventListener('resize', () => { resizeQueued = true; }, { passive: true });
 entry.addEventListener('mythtrace:enter', event => {
+  if (entry.dataset.sessionHome === 'true' && !event.detail?.startsWith('tool:')) {
+    voiceLoopPanel.hideForNavigation();
+    closeSetupPanel();
+    closeInstrumentPanels();
+  }
+  leaveSessionHome();
+  if (event.detail?.startsWith('tool:')) { openHomeTool(event.detail.slice(5)); return; }
   if (event.detail === 'kosmodrom') { enterSystem(); performStory('kosmodrom'); }
   else if (event.detail === 'demo' || event.detail?.startsWith('demo:')) toggleShaperDemo(event.detail.slice(5));
   else if (event.detail?.startsWith('story:')) openStoryLink(event.detail.slice(6));
@@ -8099,6 +8185,7 @@ function showCardDeck(deck) {
 cardDeck.addEventListener('change', () => { closeStory(); showCardDeck(cardDeck.value); });
 memoryCard.addEventListener('click', () => { setSceneConsole(false); previewTemplate(memoryCard); });
 workflowRail.addEventListener('click', event => {
+  if (event.target.closest('[data-home-open]')) return;
   const button = event.target.closest('button');
   if (!button) return;
   if (button.getAttribute('aria-expanded') === 'true') closeStory(true);
@@ -8327,7 +8414,7 @@ function connectLiveCues({ preview = false } = {}) {
   setInterval(() => { void pull(); }, CONFIG.liveReload.cueIntervalMs);
 }
 
-const restoredPerformance = restorePerformanceState();
+const restoredPerformance = new URLSearchParams(location.search).get('home') === '1' ? null : restorePerformanceState();
 if (restoredPerformance?.sectorSample != null && CONFIG.kosmodrom.slots[restoredPerformance.sectorSample]) {
   sectorSelect.value = String(restoredPerformance.sectorSample);
   sectorDeck.select(Number(sectorSelect.value));
@@ -8562,7 +8649,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'beacon-companion-20261204.1';
+const publicBuild = 'session-home-20261204.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -8674,6 +8761,7 @@ else if (entry.dataset.earlyEnter === 'demo' || entry.dataset.earlyEnter?.starts
   toggleShaperDemo(entry.dataset.earlyEnter.slice(5));
 }
 else if (entry.dataset.earlyEnter?.startsWith('story:')) openStoryLink(entry.dataset.earlyEnter.slice(6));
+else if (entry.dataset.earlyEnter?.startsWith('tool:')) openHomeTool(entry.dataset.earlyEnter.slice(5));
 else if (entry.dataset.earlyEnter === 'pointer') enterSystem();
 window.mythTraceStage = bindStageLink($('#stage-link'), () => ({
   scene: currentStory(), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),

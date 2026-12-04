@@ -24,3 +24,8 @@ entry?.querySelector('.entry__score')?.addEventListener('click', event => {
   const choice = event.target.closest('[data-entry-study]');
   if (choice) enter('story:' + choice.dataset.entryStudy);
 });
+
+entry?.addEventListener('click', event => {
+  const button = event.target.closest('button[data-home-tool]');
+  if (button) enter('tool:' + button.dataset.homeTool);
+});

@@ -23,14 +23,15 @@
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050609'/%3E%3Cpath d='M10 48V16h8l14 21 14-21h8v32h-8V29L32 50 18 29v19z' fill='%23e2e8f2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css?v=voice-loop-1">
-<title>Alex Named · Myth Trace / Kosmodrom</title>
-  <meta name="description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Layer a microphone phrase, tape echoes and fingertip notes over the pulse.">
+<title>Alex Named · Myth Trace / Live Session</title>
+  <meta name="description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take.">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/">
   <meta property="og:type" content="website"><meta property="og:url" content="https://apowall.github.io/myth-trace/">
-  <meta property="og:title" content="Alex Named · Myth Trace / Kosmodrom"><meta property="og:description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Layer a microphone phrase, tape echoes and fingertip notes over the pulse.">
-  <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/beacon-strings-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace. A constellation of strings over the Kosmodrom performance portrait.">
-  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Kosmodrom"><meta name="twitter:description" content="Draw and tune a string field over Distant Beacon. Play it with a pointer or tracked fingertips. Layer a microphone phrase, tape echoes and fingertip notes over the pulse."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/beacon-strings-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace. A constellation of strings over the Kosmodrom performance portrait.">
+  <meta property="og:title" content="Alex Named · Myth Trace / Live Session"><meta property="og:description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take.">
+  <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Live Session"><meta name="twitter:description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
+  <link rel="stylesheet" href="./session-home.css?v=1">
 </head>
 <body>
   <main id="stage" aria-label="MYTH TRACE · live video art by Alexander Povaliaev">
@@ -41,7 +42,7 @@
     <canvas id="diffusion-layer" width="384" height="384" aria-hidden="true" hidden></canvas>
 
 
-    <section id="entry" class="entry">
+    <section id="entry" class="entry" aria-label="Session home">
       <div class="entry__trace" aria-hidden="true"></div>
       <div class="entry__scan"></div>
       <div id="entry-pointer" class="entry-pointer" data-active="false" data-ready="false" aria-hidden="true">
@@ -56,23 +57,48 @@
         <div class="entry__hero">
           <p class="eyebrow">camera · body · signal · memory</p>
           <h1>MYTH<br>TRACE</h1>
-          <p class="entry__copy">Pull a node across the portrait. Brush its strings to play over the slow pulse. Start with your pointer, or bring in your hands.</p>
+          <p class="entry__copy">Pull a node across the portrait. Brush its strings over Distant Beacon. Start with a pointer or bring in your hands.</p>
           <div class="entry__actions">
             <button id="enter-kosmodrom" type="button" data-pointer-label="Kosmodrom · slow station pulse">Play Kosmodrom</button>
-            <button id="enter" class="entry__hands" type="button" data-pointer-label="focus · pointer / hand / face / object">start pointer <kbd>↵</kbd></button>
-            <button id="enter-hands" class="entry__hands" type="button" data-pointer-label="camera · hands / orchestra">camera + hands</button>
+            <button id="enter" class="entry__hands" type="button" data-pointer-label="focus · pointer / hand / face / object">Start pointer <kbd>↵</kbd></button>
+            <button id="enter-hands" class="entry__hands" type="button" data-pointer-label="camera · hands / orchestra">Camera + hands</button>
+            <button type="button" class="entry__resume" data-home-resume data-pointer-label="return to the live stage" hidden>Resume stage <span aria-hidden="true">→</span></button>
           </div>
           <p id="entry-status" class="entry__status">pointer field online · inputs disarmed</p>
-          <p class="entry__privacy"><a class="room-score-link" href="./room.html" target="_blank" rel="noopener">Room Score ↗</a> · Learn with the pointer · <a class="room-score-link" href="./?panel=capture">Record the stage ↗</a> · <a class="room-score-link" href="./motion-lab/">Motion lab ↗</a></p>
-          <p class="entry__privacy">Camera and microphone access are managed by your browser.</p>
+          <nav class="entry__privacy" aria-label="Related instruments">
+            <a class="room-score-link" href="./room.html" target="_blank" rel="noopener">Room Score <span aria-hidden="true">↗</span></a>
+            <a class="room-score-link" href="./motion-lab/">Motion Lab <span aria-hidden="true">↗</span></a>
+          </nav>
         </div>
-        <section class="entry__score" aria-label="First performance score">
+        <section class="entry__score" aria-labelledby="entry-score-title">
           <div class="entry__field-preview" aria-hidden="true"></div>
-          <header><span>KOSMODROM · DISTANT BEACON</span></header>
-          <ol>
-            <li><button type="button" data-entry-study="wire-gloves" data-pointer-label="fingers · bass / strings"><b>WIRE GLOVES</b><span>Silk and grain follow ten finger voices over a half-time bass line.</span></button></li>
-            <li><button type="button" data-entry-study="aftervoice" data-pointer-label="mouth · voice / resonance"><b>AFTERVOICE</b><span>A copper etching opens around the mouth. A low voice returns between the notes.</span></button></li>
-          </ol>
+          <header><h2 id="entry-score-title">Session routes</h2><span>Kosmodrom · Distant Beacon</span></header>
+          <ul class="entry__studies">
+            <li>
+              <button type="button" data-entry-study="wire-gloves" data-pointer-label="fingers · bass / strings">
+                <b>Wire Gloves</b><span>Play ten finger voices over a slow bass line.</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" data-entry-study="aftervoice" data-pointer-label="mouth · voice / resonance">
+                <b>Aftervoice</b><span>Shape a copper etching and an echo with your mouth.</span>
+              </button>
+            </li>
+          </ul>
+          <div class="entry__tools" role="group" aria-label="Session tools">
+            <button type="button" data-home-tool="voice-loop" aria-labelledby="entry-voice-loop-title" aria-describedby="entry-voice-loop-detail" data-pointer-label="microphone · voice effects">
+              <b id="entry-voice-loop-title">Voice Loop</b><span id="entry-voice-loop-detail">Loop a mic phrase and colour it with tape echoes.</span>
+            </button>
+            <button type="button" data-home-tool="capture" aria-labelledby="entry-capture-title" aria-describedby="entry-capture-detail" data-pointer-label="local recording">
+              <b id="entry-capture-title">Local Capture</b><span id="entry-capture-detail">Record a take and save it on this device.</span>
+            </button>
+            <button type="button" data-home-tool="beacon" aria-labelledby="entry-beacon-title" aria-describedby="entry-beacon-detail" data-pointer-label="stage pulse · palm walk">
+              <b id="entry-beacon-title">Beacon Live</b><span id="entry-beacon-detail">Watch the pulse and step through Palm Walk geometry.</span>
+            </button>
+            <button type="button" data-home-tool="setup" aria-labelledby="entry-setup-title" aria-describedby="entry-setup-detail" data-pointer-label="camera · microphone · MIDI">
+              <b id="entry-setup-title">Sources</b><span id="entry-setup-detail">Choose a camera, mic or MIDI input in Setup.</span>
+            </button>
+          </div>
           <footer><button id="enter-demo" type="button">Wire Gloves demo <kbd>D</kbd></button><span>C camera · J sound</span></footer>
         </section>
       </div>
@@ -99,6 +125,7 @@
       <output></output><button type="button" data-link-apply hidden></button><button type="button" data-link-dismiss hidden>Dismiss</button><button type="button" data-link-hide aria-label="Hide agent observation">×</button>
     </aside>
     <nav id="stage-workflows" aria-label="Scene templates">
+      <button type="button" data-home-open aria-controls="entry" aria-expanded="false" title="Session home (Home)">Home</button>
       <select id="card-deck" aria-label="Card collection"><option value="live">Live scenes</option><option value="scores">Scored demos</option></select>
       <div data-card-set="live">
       <button type="button" data-workflow="face" aria-pressed="false" aria-expanded="false" aria-controls="story-preview"><img src="./assets/story-face.jpg" alt=""><span>Body</span></button>
@@ -1481,8 +1508,8 @@
 
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
-  <script src="./stage-entry.js?v=beacon-1"></script>
-  <script type="module" src="./main.js?v=companion-1"></script>
+  <script src="./stage-entry.js?v=home-1"></script>
+  <script type="module" src="./main.js?v=session-home-1"></script>
   <script type="module" src="./beacon-companion.js?v=1"></script>
 
 </body>

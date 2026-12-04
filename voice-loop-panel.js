@@ -150,6 +150,12 @@ export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDe
   render(engine.getState());
   return {
     open, syncDevices, panic: engine.panic, destroy: engine.destroy,
+    hideForNavigation() {
+      if (root.hidden) return;
+      root.hidden = true;
+      onVisibilityChange();
+      render(engine.getState());
+    },
     get busy() { return saving || engine.getState().busy; },
     get hasUnsaved() { return engine.getState().layerCount > 0 && savedRevision !== revision; },
   };
