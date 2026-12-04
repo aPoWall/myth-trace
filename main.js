@@ -36,7 +36,7 @@ import { bindStageLink } from './stage-link.js?v=beacon-1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=voice-loop-1';
-import { bindVoiceLoopPanel } from './voice-loop-panel.js';
+import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=beacon-2';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
@@ -2166,6 +2166,7 @@ try {
 voiceLoopPanel = bindVoiceLoopPanel({
   root: $('#voice-looper'), micSelect, session: samplerSession, config: CONFIG.voiceLooper,
   refreshDevices: refreshCameraDevices,
+  onVisibilityChange: updateStageTitle,
   async saveLoop(blob, state) {
     const clips = sampler.listClips();
     const used = clips.reduce((bytes, clip) => bytes + clip.size, 0);
@@ -7204,7 +7205,8 @@ function updateStageTitle() {
   if (entry.dataset.hidden !== 'true') return;
   const id = currentStory();
   const name = shaperDemo?.chapter?.name || presets.stories[id]?.name || presets.looks[id]?.name || 'Shaper Field';
-  document.title = name + ' · Myth Trace / Alex Named';
+  const panel = $('#voice-looper').hidden ? '' : ' · Voice Loop';
+  document.title = name + panel + ' · Myth Trace / Alex Named';
 }
 
 function renderWorkflow() {
@@ -8560,7 +8562,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'kosmodrom-voice-loop-20261204.1';
+const publicBuild = 'kosmodrom-market-20261204.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

@@ -135,8 +135,10 @@ try {
   await open.waitFor();
   // Stop the Kosmodrom arrangement so the analyser measures only the looper.
   await page.keyboard.press('x');
+  const stageTitle = await page.title();
   await open.click();
   await panel.waitFor();
+  assert.equal(await page.title(), stageTitle.replace(' · Myth Trace', ' · Voice Loop · Myth Trace'));
   await layers(0);
   await playing(false);
   for (const microphone of microphones) {
@@ -228,6 +230,7 @@ try {
   await close.click();
   await panel.waitFor({ state: 'hidden' });
 
+  assert.equal(await page.title(), stageTitle, 'closing the panel restores the applied scene title');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('#sampler[data-clip-count="2"]').waitFor({ state: 'attached' });
   const saved = await page.evaluate(async frequencies => {
