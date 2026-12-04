@@ -32,7 +32,7 @@ import { createOverlay } from './overlay.js';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=beacon-1';
-import { bindStageLink } from './stage-link.js?v=beacon-1';
+import { bindStageLink } from './stage-link.js?v=companion-1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=voice-loop-1';
@@ -8562,7 +8562,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'kosmodrom-market-20261204.1';
+const publicBuild = 'beacon-companion-20261204.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

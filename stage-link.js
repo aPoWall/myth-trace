@@ -5,7 +5,7 @@ export function bindStageLink(panel, read, applyStrength) {
   let proposal = null;
   function clear() { proposal = null; apply.hidden = dismiss.hidden = true; }
   function observe(agent) {
-    if (!['Aside','Codex'].includes(agent)) throw Error('Expected Aside or Codex');
+    if (!['Aside', 'Codex', 'Beacon'].includes(agent)) throw Error('Unknown stage observer');
     const observed = new Date();
     const state = read();
     who.textContent = agent + ' read ' + state.scene + ' · ' + observed.toLocaleTimeString('en-GB');
