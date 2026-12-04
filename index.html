@@ -22,7 +22,7 @@
 
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050609'/%3E%3Cpath d='M10 48V16h8l14 21 14-21h8v32h-8V29L32 50 18 29v19z' fill='%23e2e8f2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=voice-loop-1">
+  <link rel="stylesheet" href="./styles.css?v=frame-strings-20261204.1">
 <title>Alex Named · Myth Trace / Live Session</title>
   <meta name="description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take.">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/">
@@ -31,7 +31,7 @@
   <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Live Session"><meta name="twitter:description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
-  <link rel="stylesheet" href="./session-home.css?v=1">
+  <link rel="stylesheet" href="./session-home.css?v=frame-strings-20261204.1">
 </head>
 <body>
   <main id="stage" aria-label="MYTH TRACE · live video art by Alexander Povaliaev">
@@ -59,13 +59,14 @@
           <h1>MYTH<br>TRACE</h1>
           <p class="entry__copy">Pull a node across the portrait. Brush its strings over Distant Beacon. Start with a pointer or bring in your hands.</p>
           <div class="entry__actions">
-            <button id="enter-kosmodrom" type="button" data-pointer-label="Kosmodrom · slow station pulse">Play Kosmodrom</button>
-            <button id="enter" class="entry__hands" type="button" data-pointer-label="focus · pointer / hand / face / object">Start pointer <kbd>↵</kbd></button>
-            <button id="enter-hands" class="entry__hands" type="button" data-pointer-label="camera · hands / orchestra">Camera + hands</button>
+            <button id="enter-hands" type="button" data-pointer-label="camera · hands / face">Camera + hands <kbd>↵</kbd></button>
+            <button id="enter" class="entry__hands" type="button" data-pointer-label="focus · pointer / hand / face / object">Start pointer</button>
+            <button id="enter-kosmodrom" class="entry__hands" type="button" data-pointer-label="Kosmodrom · slow station pulse">Play Kosmodrom</button>
             <button type="button" class="entry__resume" data-home-resume data-pointer-label="return to the live stage" hidden>Resume stage <span aria-hidden="true">→</span></button>
           </div>
           <p id="entry-status" class="entry__status">pointer field online · inputs disarmed</p>
           <nav class="entry__privacy" aria-label="Related instruments">
+            <span data-edition-label>Shaper Field</span>
             <a class="room-score-link" href="./room.html" target="_blank" rel="noopener">Room Score <span aria-hidden="true">↗</span></a>
             <a class="room-score-link" href="./motion-lab/">Motion Lab <span aria-hidden="true">↗</span></a>
           </nav>
@@ -86,6 +87,9 @@
             </li>
           </ul>
           <div class="entry__tools" role="group" aria-label="Session tools">
+            <button type="button" data-home-tool="frame" aria-labelledby="entry-frame-title" aria-describedby="entry-frame-detail">
+              <b id="entry-frame-title">Frame Strings</b><span id="entry-frame-detail">Frame an image and play the strings across it.</span>
+            </button>
             <button type="button" data-home-tool="voice-loop" aria-labelledby="entry-voice-loop-title" aria-describedby="entry-voice-loop-detail" data-pointer-label="microphone · voice effects">
               <b id="entry-voice-loop-title">Voice Loop</b><span id="entry-voice-loop-detail">Loop a mic phrase and colour it with tape echoes.</span>
             </button>
@@ -99,7 +103,7 @@
               <b id="entry-setup-title">Sources</b><span id="entry-setup-detail">Choose a camera, mic or MIDI input in Setup.</span>
             </button>
           </div>
-          <footer><button id="enter-demo" type="button">Wire Gloves demo <kbd>D</kbd></button><span>C camera · J sound</span></footer>
+          <footer><button id="enter-demo" type="button">Wire Gloves demo <kbd>D</kbd></button><span>J music · C camera</span></footer>
         </section>
       </div>
       <section id="input-ritual" class="input-ritual" aria-label="Input readiness">
@@ -207,8 +211,8 @@
         <label class="shaper-demo__amount">Geometry <input type="range" min="0" max="1" step=".01" value=".82" data-demo-amount></label>
         <label class="shaper-demo__amount">Mix <input aria-label="Score mix" type="range" min="0" max="1" step=".01" data-score-mix></label>
         <button type="button" data-demo-frame aria-pressed="false" title="Frame the scene with two pinches">Frame</button>
-        <button type="button" data-demo-mic aria-pressed="false" title="Enable local speech recognition">Voice in <kbd>A</kbd></button>
-        <button type="button" data-demo-sound aria-pressed="false">Sound <kbd>J</kbd></button>
+        <button type="button" data-demo-mic aria-pressed="false" title="Speech recognition is available in the local Myth Trace studio">Voice in <kbd>A</kbd></button>
+        <button type="button" data-demo-sound aria-pressed="false" title="Start or pause this demo score">Sound <kbd>J</kbd></button>
         <button type="button" data-demo-close>Exit <kbd>D</kbd></button>
       </div>
     </aside>
@@ -393,6 +397,7 @@
         <strong>NEW BUILD AVAILABLE</strong>
         <span id="update-stamp">stage remains live</span>
       </div>
+      <a id="open-update" href="./?home=1" target="_blank" rel="noopener">Open latest ↗</a>
       <button id="apply-update" type="button">apply <kbd>U</kbd></button>
       <button id="defer-update" type="button">later <kbd>Esc</kbd></button>
     </aside>
@@ -749,15 +754,25 @@
       <header class="frame-console__header">
         <div>
           <strong>FRAME</strong>
-          <span>TWO HANDS SET THE CORNERS · DOUBLE PINCH CHANGES THE PRESET</span>
+          <span>G · OPEN FRAME / SHIFT+G · TWO HANDS / SHIFT+F · STYLE</span>
         </div>
         <button type="button" data-frame-close>close</button>
       </header>
       <div class="frame-console__modes frame-console__author" aria-label="Frame selection">
         <button type="button" data-frame-arm aria-pressed="false">two hands</button>
         <button type="button" data-frame-draw aria-pressed="false">draw</button>
+        <button type="button" data-frame-freeze aria-pressed="false">freeze / live</button>
         <button type="button" data-frame-clear>frame off</button>
       </div>
+      <p class="stage-panel-note">Pinch thumb and index on both hands at opposite corners and hold. Or choose Draw and drag on the image with a finger or mouse. Freeze holds camera pixels; press again for live. Frame off removes it.</p>
+      <div class="frame-console__modes" aria-label="Frame Strings">
+        <button type="button" data-frame-strings aria-pressed="false">Frame Strings on / off</button>
+        <button type="button" data-frame-strings-draw aria-pressed="false">draw wire / play</button>
+        <button type="button" data-frame-strings-undo disabled>undo</button>
+        <button type="button" data-frame-strings-redo disabled>redo</button>
+        <button type="button" data-frame-support aria-pressed="false">soft support on / off</button>
+      </div>
+      <p class="stage-panel-note"><output data-frame-strings-status>Frame Strings off · enable after creating a frame</output><br>Cross a wire with a finger, mouse or tracked hand. Drag a node to tune; draw wire to add one. Soft support is independent. X mutes both.</p>
       <nav class="stage-presets" aria-label="Frame presets">
         <button type="button" data-frame-preset="crop">Cutout</button>
         <button type="button" data-frame-preset="grain">Grain</button>
@@ -1039,12 +1054,12 @@
       <header class="music-console__header">
         <div>
           <strong>MUSIC</strong>
-          <span>LAYER SOURCES · J SELECTED LAYER · X STOP ALL</span>
+          <span>PLAY A LAYER · J TOGGLE SELECTED · X STOP ALL</span>
         </div>
         <button type="button" data-music-close>close</button>
       </header>
       <section class="music-layers" aria-label="Sound layer mixer">
-        <div data-mix-layer="hands"><button type="button" data-mix-toggle="hands" aria-pressed="false">Play · Hands</button><input type="range" min="0" max=".32" step=".01" data-mix-level="hands" aria-label="Hands layer volume"><output data-mix-value="hands"></output><span data-mix-state="hands">off</span></div>
+        <div data-mix-layer="hands"><button type="button" data-mix-toggle="hands" aria-pressed="false" title="Arm the hands instrument, then pinch to play">Play · Hands</button><input type="range" min="0" max=".32" step=".01" data-mix-level="hands" aria-label="Hands layer volume"><output data-mix-value="hands"></output><span data-mix-state="hands">off</span></div>
         <div data-mix-layer="tristan"><button type="button" data-mix-toggle="tristan" aria-pressed="false">Play · Wagner</button><input type="range" min="0" max=".55" step=".01" data-mix-level="tristan" aria-label="Wagner layer volume"><output data-mix-value="tristan"></output><span data-mix-state="tristan">off</span></div>
         <div data-mix-layer="orchestra"><button type="button" data-mix-toggle="orchestra" aria-pressed="false">Play · Particles</button><input type="range" min="0" max="1" step=".01" data-mix-level="orchestra" aria-label="Particles layer volume"><output data-mix-value="orchestra"></output><span data-mix-state="orchestra">off</span></div>
         <div data-mix-layer="atmosphere"><button type="button" data-mix-toggle="atmosphere" aria-pressed="false">Play · Air</button><input type="range" min="0" max="1" step=".01" data-mix-level="atmosphere" aria-label="Air layer volume"><output data-mix-value="atmosphere"></output><span data-mix-state="atmosphere">off</span></div>
@@ -1352,13 +1367,13 @@
       <header><h2>Voice loop</h2><button type="button" data-loop-close aria-label="Close voice loop">Close</button></header>
       <div class="voice-loop__body">
         <label>Microphone<select data-loop-device><option value="">Default microphone</option></select></label>
-        <button type="button" data-loop-record>Record phrase</button>
-        <p>Click to record, then click again to loop. Or hold while you speak and release to loop.</p>
+        <button type="button" data-loop-record aria-describedby="voice-loop-guide">Record phrase</button>
+        <p id="voice-loop-guide">Tap Record phrase, then Finish &amp; loop. Or hold while speaking and release to loop.</p>
         <div class="voice-loop__score" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <output data-loop-status role="status">Ready</output>
         <label>Loop effect<select data-loop-effect><option value="dry">Dry</option><option value="echo">Tape echo</option><option value="radio">Radio band</option></select></label>
         <div class="voice-loop__controls">
-          <button type="button" data-loop-play disabled>Play</button>
+          <button type="button" data-loop-play disabled>Play loop</button>
           <button type="button" data-loop-undo disabled>Undo layer</button>
           <button type="button" data-loop-keep disabled>Keep in My Sound</button>
           <button type="button" data-loop-clear disabled>Clear</button>
@@ -1489,15 +1504,15 @@
       </section>
       <p><b>1–5</b> mode · <b>F</b> fullscreen · <b>Space</b> pause · <b>M</b> mirror · <b>K</b> calibration</p>
       <p><b>E</b> entity console · hands/body/face/objects/pointer routes</p>
-      <p><b>MUSIC · J</b> · Toggle the selected audio source. Use I for music settings.</p>
+      <p><b>J</b> · Start or pause the selected sound layer or the current demo score.</p>
       <p><b>Z</b> TIME OF POETRY · Create a voice from the script, then choose PLAY POEM. Camera and tracking stay local. Creating the voice sends the script to ElevenLabs. X stops playback.</p>
-      <p><b>SOUND</b> · I opens Music. PLAY TEST NOTE checks the output. N connects MIDI. S records a sample. X stops all sound.</p>
+      <p><b>I · MUSIC</b> · Choose Play · Hands, then pinch to sound a note. Play test note checks the output.</p>
       <p><b>S</b> SAMPLE · Record or select a sample, then choose START PLAYBACK. The synth can also play on its own.</p>
       <p><b>G</b> HAND FRAME · two thumbs + index fingers · paint / object crop / prompt style / target</p>
       <p><b>T</b> VISUAL LOOK · modes 1/4/5 · color, brightness, body reveal, voids and density</p>
       <p><b>P</b> tracking tiles on/off · hides camera tiles, keeps anchors and hand/face trace</p>
       <p><b>O</b> tracking trace on/off · hides all trace marks, keeps tracking and frame art live</p>
-      <p><b>I</b> music instrument · START SOUND → Play with keys, MIDI or hands.</p>
+      <p><b>VOICE LOOP</b> · Open from Home, Music or Kosmodrom. Record phrase → Finish &amp; loop.</p>
       <p><b>Q</b> patch bus · local Ghost Wire shader layer: hands / FRAME / MIDI notes animate it; X holds it</p>
       <p><b>L</b> local capture · explicit visual WebM takes of the projector image; no upload</p>
       <p><b>D</b> Shaper demo · <b>Shift+D</b> debug · <b>A</b> mic · <b>N</b> MIDI connect · <b>H</b> HUD · <b>R</b> palette · <b>X</b> panic</p>
@@ -1508,9 +1523,9 @@
 
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
-  <script src="./stage-entry.js?v=home-1"></script>
-  <script type="module" src="./main.js?v=session-home-1"></script>
-  <script type="module" src="./beacon-companion.js?v=1"></script>
+  <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
+  <script type="module" src="./main.js?v=frame-strings-20261204.1"></script>
+  <script type="module" src="./beacon-companion.js?v=frame-strings-20261204.1"></script>
 
 </body>
 </html>

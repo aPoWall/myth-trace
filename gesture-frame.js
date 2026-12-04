@@ -360,6 +360,8 @@ export function createGestureFrame(options = {}) {
     pinchCorners,
     pinchRelease: bounded(config.pinchRelease, maxPinchRelease, 0, maxPinchRelease),
     doublePinchMs: bounded(config.doublePinchMs, 0, 0, 60_000),
+    preserveOnLoss: config.preserveOnLoss === true,
+    requirePinch: config.requirePinch === true,
   });
 
   if (settings.stabilityExitDistance < settings.stabilityEnterDistance) {
@@ -539,6 +541,7 @@ export function createGestureFrame(options = {}) {
           || priorLeftId === handBId && priorRightId === handAId);
         const threshold = previousPairPinched ? settings.pinchRelease : settings.pinchCorners;
         const pinched = handA.pinch > threshold && handB.pinch > threshold;
+        if (settings.requirePinch && !confirmed && !pinched) continue;
         const holdCorners = confirmed && sameHandPair(cornerPair, handAId, handBId)
           && sameHandPair(outputGeometry, handAId, handBId);
         if (pinched) {
@@ -849,7 +852,7 @@ export function createGestureFrame(options = {}) {
     } else if (!hasCandidate) {
       if (!Number.isFinite(lostAt)) lostAt = timestamp;
       frame.trackingLost = true;
-      if (timestamp - lostAt > settings.lossHoldMs && phase !== 'off') {
+      if (!settings.preserveOnLoss && timestamp - lostAt > settings.lossHoldMs && phase !== 'off') {
         offReason = 'loss';
         transition('off', 'off', timestamp);
         confirmed = false;
@@ -860,7 +863,7 @@ export function createGestureFrame(options = {}) {
     } else {
       lostAt = -Infinity;
       frame.trackingLost = false;
-      if (!manual) updateStillness(timestamp, motion);
+      if (!manual && !settings.preserveOnLoss) updateStillness(timestamp, motion);
       if (phase === 'live') copyGeometry(outputGeometry, candidate);
     }
 

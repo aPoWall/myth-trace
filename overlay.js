@@ -1,7 +1,7 @@
 import { createSacredLayer } from './sacred-layer.js';
 import { drawRoomGeometry } from './room-geometry.js';
 import { MODES, clamp } from './config.js';
-import { createFrameOverlayArt } from './frame-overlay-art.js';
+import { createFrameOverlayArt } from './frame-overlay-art.js?v=frame-strings-20261204.1';
 import { createMultiTargetScore } from './multi-target-score.js';
 import { createTargetHistory } from './target-history.js';
 import { createFocusField } from './focus-field.js';

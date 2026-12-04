@@ -616,6 +616,26 @@ kbd { color: #818a94; font: inherit; margin-left: 4px; }
   backdrop-filter: blur(18px);
 }
 .update-notice[hidden] { display: none; }
+#stage .update-notice {
+  z-index: 124;
+  top: auto;
+  bottom: max(66px, calc(env(safe-area-inset-bottom) + 60px));
+  left: max(12px, env(safe-area-inset-left));
+  right: auto;
+  width: min(390px, calc(100% - 24px));
+  box-sizing: border-box;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #10191f;
+}
+#stage .update-notice div { grid-column: 1 / -1; }
+#stage .update-notice span { white-space: normal; overflow-wrap: anywhere; }
+#open-update { display: grid; place-items: center; padding: 8px; color: #d3ebf2; font-size: 11px; }
+#entry [data-edition-label] { color: #b4c6ce; align-self: center; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  #entry #enter-hands { grid-column: 1 / -1; }
+  #entry .entry__actions #enter-kosmodrom { grid-column: auto; }
+}
+
 .update-notice div { padding: 10px 12px; min-width: 0; }
 .update-notice strong,
 .update-notice span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1885,8 +1905,6 @@ body[data-contrast="high"] select:focus-visible, body[data-contrast="high"] text
   .help__room-receipt footer { align-items: flex-start; flex-direction: column; }
   .help__release-gate header { align-items: flex-start; flex-direction: column; }
   .help__release-gate header output { text-align: left; }
-  .update-notice { left: 8px; right: 8px; top: 8px; width: auto; grid-template-columns: 1fr auto; }
-  .update-notice #defer-update { display: none; }
   .entities { left: 8px; right: 8px; top: 8px; width: auto; max-height: calc(100vh - 72px); }
   .entities__routes { grid-template-columns: 1fr; }
   .entities__list { max-height: 43vh; }
@@ -2094,7 +2112,6 @@ body[data-stage-mode="3"]:not([data-clip="local"]):not([data-point-lattice="true
   top: calc(max(10px, env(safe-area-inset-top)) + 56px);
   max-height: calc(100dvh - max(10px, env(safe-area-inset-top)) - 130px);
 }
-#stage > .update-notice { z-index: 11; top: calc(max(10px, env(safe-area-inset-top)) + 56px); }
 
 /* Source picker shares one inventory between entry, stage and instrument setup. */
 .camera-source-open, #camera-sources button { font: inherit; color: inherit; background: transparent; border: 1px solid #49515a; cursor: pointer; }

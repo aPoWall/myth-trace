@@ -144,6 +144,11 @@
   border-right: 1px solid rgba(226, 231, 236, .13);
 }
 
+#entry .entry__tools button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  border-right: 0;
+}
+
 #entry .entry__tools button:nth-last-child(-n + 2) {
   border-bottom: 0;
 }
@@ -266,5 +271,171 @@
     width: 100%;
     max-width: none;
     text-align: left;
+  }
+}
+
+/* These panels share the available stage area and keep their headers in reach. */
+#stage {
+  --session-panel-left: max(16px, env(safe-area-inset-left));
+  --session-panel-right: max(16px, env(safe-area-inset-right));
+  --session-panel-top: max(66px, calc(env(safe-area-inset-top) + 56px));
+  --session-panel-bottom: max(82px, calc(env(safe-area-inset-bottom) + 72px));
+}
+
+#stage > :is(#voice-looper, #capture-console, #frame-console, #music-console, #instrument-setup) {
+  z-index: 31;
+  top: var(--session-panel-top);
+  right: var(--session-panel-right);
+  left: auto;
+  width: min(var(--session-panel-width, 680px), calc(100% - var(--session-panel-left) - var(--session-panel-right)));
+  max-height: calc(100dvh - var(--session-panel-top) - var(--session-panel-bottom));
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 56px;
+}
+
+#stage > #voice-looper {
+  z-index: 32;
+  --session-panel-width: 420px;
+}
+
+#stage > #capture-console {
+  --session-panel-width: 590px;
+}
+
+#stage > #frame-console {
+  --session-panel-width: 620px;
+  left: var(--session-panel-left);
+  right: auto;
+}
+
+#stage > :is(#voice-looper, #capture-console, #frame-console, #music-console, #instrument-setup) > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-width: 0;
+  min-height: 46px;
+  background: #0a1116;
+}
+
+#stage > :is(#voice-looper, #capture-console, #frame-console, #music-console, #instrument-setup) > header button {
+  flex: none;
+  min-height: 44px;
+}
+
+#stage > :is(#voice-looper, #capture-console, #frame-console, #music-console, #instrument-setup) :is(select, input, button) {
+  max-width: 100%;
+}
+
+#voice-looper .voice-loop__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#voice-looper label select {
+  min-width: 0;
+  max-width: 67%;
+  min-height: 40px;
+}
+
+#voice-looper [data-loop-record] {
+  min-height: 44px;
+}
+
+#voice-looper .voice-loop__controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#voice-looper .voice-loop__controls button {
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+#instrument-setup .controls__scroller {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow: visible;
+}
+
+@media (min-width: 861px) {
+  body:has(> #mt-aside-beacon-live) #stage > :is(#voice-looper, #capture-console, #frame-console, #music-console, #instrument-setup) {
+    right: auto;
+    left: var(--session-panel-left);
+    max-width: calc(100% - var(--session-panel-left) - 272px);
+  }
+}
+
+@media (max-width: 860px) {
+  #stage {
+    --session-panel-left: max(8px, env(safe-area-inset-left));
+    --session-panel-right: max(8px, env(safe-area-inset-right));
+    --session-panel-top: max(58px, calc(env(safe-area-inset-top) + 48px));
+    --session-panel-bottom: max(76px, calc(env(safe-area-inset-bottom) + 66px));
+  }
+
+  #stage > :is(#voice-looper, #capture-console, #frame-console, #music-console, #instrument-setup) {
+    right: var(--session-panel-right);
+    left: var(--session-panel-left);
+    width: auto;
+  }
+
+  #stage:has(> #update-notice:not([hidden])) {
+    --session-panel-bottom: max(172px, calc(env(safe-area-inset-bottom) + 160px));
+  }
+
+  /* Keep the native or extension Beacon running behind the active narrow panel. */
+  body:has(> :is(#mt-aside-beacon-live, #mt-beacon-palm-walk)) #stage:has(> :is(#voice-looper, #capture-console, #frame-console, #music-console, #instrument-setup):not([hidden])) {
+    position: relative;
+    z-index: 2147483601;
+  }
+}
+
+@media (max-width: 570px) {
+  #voice-looper .voice-loop__body {
+    gap: 9px;
+    padding: 11px 12px 12px;
+  }
+
+  #voice-looper button,
+  #voice-looper select {
+    padding-inline: 8px;
+  }
+
+  #music-console .music-console__transport {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #music-console .music-console__transport > :only-child {
+    grid-column: 1 / -1;
+  }
+
+  #music-console .music-console__transport output,
+  #capture-console .capture-console__transport output {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #music-console .music-layers > div {
+    grid-template-columns: minmax(86px, 1fr) minmax(0, 1fr) 32px minmax(34px, .55fr);
+    gap: 6px;
+    padding-right: 8px;
+  }
+
+  #music-console .score-mix-row {
+    flex-wrap: wrap;
+  }
+
+  #capture-console .capture-console__transport {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #capture-console .capture-console__transport button {
+    min-height: 44px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(226, 231, 236, .16);
   }
 }

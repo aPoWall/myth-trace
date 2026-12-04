@@ -133,7 +133,7 @@ function readScene() {
     && getComputedStyle(demo).visibility === 'visible';
   const mode = document.querySelector('#stage-mode')?.textContent.trim();
   const label = [base, visible ? demo.textContent.trim() : ''].filter(Boolean).join(' · ');
-  return { active: active || 'Сцена не указана', label: mode ? `${label} / ${mode}` : label };
+  return { active: base, label: mode ? `${label} / ${mode}` : label };
 }
 
 function cueFor(scene, signal) {
@@ -395,7 +395,9 @@ function mountBeacon() {
     const scene = readScene();
     const recording = document.querySelector('#capture-console')?.dataset.recording;
     text(sceneNode, scene.label);
-    text(cueNode, cueFor(scene.active, stageStatus()));
+    const framePlaying = document.querySelector('[data-frame-strings]')?.getAttribute('aria-pressed') === 'true';
+    const frameStatus = framePlaying && document.querySelector('[data-frame-strings-status]')?.textContent.trim();
+    text(cueNode, frameStatus || cueFor(scene.active, stageStatus()));
     text(recordNode, recording === 'true' ? '● ИДЁТ ЗАПИСЬ' : recording === 'false' ? '○ БЕЗ ЗАПИСИ' : 'ЗАПИСЬ: ?');
     recordNode.classList.toggle('rec', recording === 'true');
     text(clockNode, clock.format(new Date()));

@@ -18,6 +18,7 @@ function enter(view) {
   }
 }
 document.getElementById('enter-kosmodrom')?.addEventListener('click', () => enter('kosmodrom'));
+document.getElementById('enter-hands')?.addEventListener('click', () => enter('camera'));
 button?.addEventListener('click', () => enter('pointer'));
 demo?.addEventListener('click', () => enter('demo'));
 entry?.querySelector('.entry__score')?.addEventListener('click', event => {

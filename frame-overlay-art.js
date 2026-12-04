@@ -233,14 +233,14 @@ function drawFocusBracket(ctx, crop, width, height, alpha) {
 function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTime, focus) {
   ctx.fillStyle = `rgba(16,14,12,${0.82 * clamp(content.opacity)})`;
   ctx.fillRect(box.x, box.y, box.w, box.h);
-  const trace = content.cameraLayer === 'trace' && feedbackCanvas?.width > 0;
-  const surface = trace ? feedbackCanvas : video;
+  const trace = !content.cameraSnapshot && content.cameraLayer === 'trace' && feedbackCanvas?.width > 0;
+  const surface = trace ? feedbackCanvas : (content.cameraSnapshot || video);
   const source = trace ? crop?.displayBBox : crop?.sourceBBox;
-  const sourceWidth = trace ? surface.width : surface?.videoWidth;
-  const sourceHeight = trace ? surface.height : surface?.videoHeight;
+  const sourceWidth = trace || content.cameraSnapshot ? surface?.width : surface?.videoWidth;
+  const sourceHeight = trace || content.cameraSnapshot ? surface?.height : surface?.videoHeight;
   const ready = crop?.active
     && source
-    && (trace || video?.readyState >= 2)
+    && (trace || content.cameraSnapshot || video?.readyState >= 2)
     && sourceWidth > 0
     && sourceHeight > 0;
   if (!ready) {
@@ -265,7 +265,7 @@ function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTim
   const brightness = 1 + Math.max(0, Number(focus?.brightness) || 0.12);
   ctx.save();
   ctx.globalAlpha *= clamp(content.opacity);
-  if (content.cameraLayer !== 'camera' && !trace) {
+  if (!content.cameraSnapshot && content.cameraLayer !== 'camera' && !trace) {
     ctx.filter = `contrast(${contrast}) brightness(${brightness}) saturate(.68)`;
   }
   if (crop?.mirrored && !trace) {
@@ -282,7 +282,7 @@ function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTim
   ctx.globalCompositeOperation = 'screen';
   ctx.strokeStyle = `rgba(228,220,204,${0.14 + clamp(content.energy) * 0.18})`;
   ctx.lineWidth = 1;
-  if (content.cameraLayer !== 'camera' && !trace) drawField(ctx, box, content.recipe, sceneTime * 0.001);
+  if (!content.cameraSnapshot && content.cameraLayer !== 'camera' && !trace) drawField(ctx, box, content.recipe, sceneTime * 0.001);
   const corner = Math.max(7, Math.min(box.w, box.h) * 0.13);
   ctx.globalCompositeOperation = 'source-over';
   ctx.strokeStyle = crop?.held ? 'rgba(214,174,104,.78)' : 'rgba(240,235,219,.88)';
@@ -299,7 +299,7 @@ function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTim
   ctx.font = '8px "SFMono-Regular", Menlo, monospace';
   const lead = crop?.featureLocked ? 'ROI LOCK' : 'FOCUS';
   const score = crop?.featureLocked ? ` · ${Math.round(clamp(crop.score) * 100)}%` : '';
-  ctx.fillText(`${lead} · ${focusLabel(crop)} · ${focusPhase(crop)}${score}`, box.x + 4, box.y + 14);
+  ctx.fillText(`${lead} · ${focusLabel(crop)} · ${content.cameraSnapshot ? 'HELD' : focusPhase(crop)}${score}`, box.x + 4, box.y + 14);
   ctx.restore();
 }
 
@@ -481,9 +481,10 @@ export function createFrameOverlayArt(options = {}) {
     ctx.fillStyle = 'rgba(235,240,244,.82)';
     ctx.font = '9px "SFMono-Regular", Menlo, monospace';
     const view = content.mode === 'object'
-      ? { camera: 'CUTOUT', mixed: 'GRAIN', trace: 'SHADER' }[content.cameraLayer] || 'OBJECT'
+      ? content.cameraSnapshot ? 'FROZEN CAMERA' : { camera: 'CUTOUT', mixed: 'GRAIN', trace: 'SHADER' }[content.cameraLayer] || 'OBJECT'
       : String(content.mode).toUpperCase();
-    ctx.fillText(`FRAME · ${view} · ${String(content.phase).toUpperCase()}`, box.x + 4, Math.max(10, box.y - 5));
+    const frameLabel = content.cameraSnapshot ? 'FRAME · FROZEN CAMERA' : `FRAME · ${view} · ${String(content.phase).toUpperCase()}`;
+    ctx.fillText(frameLabel, box.x + 4, Math.max(10, box.y - 5));
     ctx.restore();
     return true;
   }

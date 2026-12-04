@@ -28,7 +28,7 @@ import { createTrackingEngine } from './tracking.js';
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
 import { createRenderer } from './renderer.js?v=beacon-1';
-import { createOverlay } from './overlay.js';
+import { createOverlay } from './overlay.js?v=frame-strings-20261204.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=beacon-1';
@@ -40,7 +40,9 @@ import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=home-1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
-import { createGestureFrame } from './gesture-frame.js';
+import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
+import { captureFrame } from './frame-capture.js?v=frame-strings-20261204.1';
+import { createFrameStrings } from './frame-strings.js?v=frame-strings-20261204.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
 import { createFrameObjectCrop } from './frame-object-crop.js';
@@ -85,7 +87,7 @@ const versionLibrary = createVersionLibrary({ getItem: readLocal, setItem: write
 const sacredDetector = createSacredPattern(presets.sacred.detection);
 let archivedSacred = Object.keys(presets.sacred.shapes).filter(id => versionLibrary.archived('sacred:' + id));
 let lastSacredCue = '', lastSacredNoteAt = -Infinity;
-let micRequested = false, micPending = false;
+let micPending = false;
 let phraseCapture = false, phraseAuto = readLocal('mythtrace.phrase-auto.v1') !== 'false';
 let gesturePhrase = [], lastPhrasePinch = -Infinity;
 const orchestraPhrases = new Map();
@@ -156,7 +158,7 @@ const demoMic = $('[data-demo-mic]');
 const demoFrame = $('[data-demo-frame]');
 const demoLine = $('[data-demo-line]');
 let shaperDemo = null;
-const enterHandsButton = $('#enter-hands');
+const cameraOnEntryKey = 'mythtrace.camera.on-entry.v1';
 const entryPointer = $('#entry-pointer');
 const cameraActionLabel = stage.querySelector('[data-camera-action-label]');
 const entryPointerLabel = entryPointer?.querySelector('span');
@@ -663,6 +665,9 @@ let renderer;
 let scoreFocusId = '';
 let gestureFrameState = null;
 let framePerformanceArmed = false;
+let frozenFramePixels = null;
+let frozenFrameCamera = null;
+let frameStrings = null;
 let framePointerId = null;
 let manualFrame = null;
 const frameOrigin = { x: 0, y: 0 };
@@ -1486,6 +1491,10 @@ function restorePerformanceState() {
 function queueBuildUpdate(stamp) {
   const nextStamp = String(stamp || 'new source');
   if (pendingBuildStamp === nextStamp) return;
+  const latest = new URL('./', location.href);
+  latest.searchParams.set('home', '1');
+  latest.searchParams.set('build', nextStamp);
+  $('#open-update').href = latest.href;
   pendingBuildStamp = nextStamp;
   updateNotice.hidden = false;
   updateNotice.dataset.applying = 'false';
@@ -1524,6 +1533,12 @@ function applyBuildUpdate() {
     updateNotice.hidden = false;
     updateStamp.textContent = 'Keep the voice loop in My Sound or clear it before applying';
     voiceLoopPanel.open();
+    return;
+  }
+  if (frozenFramePixels || frameStrings.enabled || frameStrings.support) {
+    applyAfterCapture = false;
+    updateNotice.hidden = false;
+    updateStamp.textContent = 'Frame session active · Open latest in a new tab, or release the still and stop frame sound to update here.';
     return;
   }
   if (performanceRecorder?.getState?.().persistenceFailed) {
@@ -1804,7 +1819,7 @@ gestureConfigurator = createGestureConfigurator({
   storageKey: CONFIG.gestureFrame.storageKey,
 });
 let gestureFrame = createGestureFrame({
-  config: { gestureFrame: { ...CONFIG.gestureFrame, ...gestureConfigurator.getState() } },
+  config: { gestureFrame: { ...CONFIG.gestureFrame, ...gestureConfigurator.getState(), preserveOnLoss: true, requirePinch: true } },
 });
 const frameContent = createFrameContentController({ settings: CONFIG.frameContent });
 const roiFeatureSettings = CONFIG.frameContent.featureLock;
@@ -1859,6 +1874,21 @@ const entityConsole = createEntityConsole({
 });
 const entityUpdateFrame = { time: 0, tracking: emptyTracking, audio: emptyAudio, controls };
 const samplerSession = createSamplerSession();
+frameStrings = createFrameStrings({
+  session: samplerSession,
+  onHistory(state, enabled) {
+    framePanel.querySelector('[data-frame-strings-undo]').disabled = !enabled || !state.canUndo;
+    framePanel.querySelector('[data-frame-strings-redo]').disabled = !enabled || !state.canRedo;
+  },
+  onNote(hit, note) {
+    const label = `${note} · ${hit.id} · ${hit.source}`;
+    framePanel.querySelector('[data-frame-strings-status]').textContent = label;
+  },
+  onStatus(text) {
+    framePanel.querySelector('[data-frame-strings-status]').textContent = text;
+    if (frameStrings) framePanel.querySelector('[data-frame-support]').setAttribute('aria-pressed', String(frameStrings.support));
+  },
+});
 const sectorInput = createSectorInput();
 const sectorPanel = $('#sector-deck');
 const sectorSelect = $('[data-sector-slot]');
@@ -2299,9 +2329,10 @@ function renderFrameSurface(settings = frameConfigurator.getState()) {
     off: 'move hands to wake',
   }[phase] || 'show both hands';
   frameStatusOutput.textContent = `${phase} · ${phaseHelp} · ${settings.mode} · ${routeState}`;
-  framePanel.querySelector('[data-stage-frame-status]').textContent = objectCrop?.active
-    ? objectState
-    : framePerformanceArmed ? phaseHelp : 'Choose frame content, then draw the frame.';
+  framePanel.querySelector('[data-stage-frame-status]').textContent = framePerformanceArmed && !tracking.getFrame().camera.active && !frozenFramePixels
+    ? 'Camera unavailable · start camera to show or freeze its image.'
+    : objectCrop?.active ? objectState
+      : framePerformanceArmed ? phaseHelp : 'Choose frame content, then draw the frame.';
 }
 
 function applyFrameSettings(settings) {
@@ -2323,7 +2354,7 @@ function applyFrameSettings(settings) {
 function applyGestureSettings(settings) {
   gestureFrame.destroy();
   gestureFrame = createGestureFrame({
-    config: { gestureFrame: { ...CONFIG.gestureFrame, ...settings, mode: frameContentMode } },
+    config: { gestureFrame: { ...CONFIG.gestureFrame, ...settings, mode: frameContentMode, preserveOnLoss: true, requirePinch: true } },
   });
   gestureFrameState = null;
   frameContent.reset();
@@ -2559,6 +2590,7 @@ function updateRoiFeatureLock(time, tracking, content) {
   const enabled = framePerformanceArmed
     && content?.mode === 'object'
     && content?.focusSource === 'roi'
+    && content?.focusDetail !== 'whole'
     && !manualFrame;
   if (!enabled) {
     if (roiFeatureState.phase !== 'idle') {
@@ -3349,6 +3381,14 @@ function setFrameDrawing(active) {
 }
 
 function clearAuthoredFrame() {
+  glCanvas.style.touchAction = '';
+  frameStrings?.stopAll();
+  framePanel.querySelector('[data-frame-support]').setAttribute('aria-pressed', 'false');
+  framePanel.querySelector('[data-frame-strings]').setAttribute('aria-pressed', 'false');
+  framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
+  frozenFramePixels = null;
+  frozenFrameCamera = null;
+  framePanel.querySelector('[data-frame-freeze]').setAttribute('aria-pressed', 'false');
   if (framePointerId !== null && stage.hasPointerCapture?.(framePointerId)) stage.releasePointerCapture(framePointerId);
   framePointerId = null;
   manualFrame = null;
@@ -4383,6 +4423,49 @@ function handleFrameControl(event) {
       return;
     }
     if (event.target.closest('[data-frame-draw]')) { drawFrameWithPointer(); return; }
+    if (event.target.closest('[data-frame-strings]')) {
+      if (!frameStrings.enabled && !gestureFrameState?.confirmed) { setStatus('draw or confirm a frame first'); return; }
+      const active = frameStrings.setEnabled(!frameStrings.enabled);
+      glCanvas.style.touchAction = active ? 'none' : '';
+      if (!active) framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
+      event.target.closest('[data-frame-strings]').setAttribute('aria-pressed', String(active));
+      return;
+    }
+    if (event.target.closest('[data-frame-support]')) {
+      if (!frameStrings.support && !gestureFrameState?.confirmed) { setStatus('draw or confirm a frame first'); return; }
+      const active = frameStrings.setSupport(!frameStrings.support);
+      event.target.closest('[data-frame-support]').setAttribute('aria-pressed', String(active));
+      framePanel.querySelector('[data-frame-strings-status]').textContent = active ? 'Support on · soft C and G' : 'Support off';
+      return;
+    }
+    if (event.target.closest('[data-frame-strings-undo]')) { frameStrings.undo(); return; }
+    if (event.target.closest('[data-frame-strings-redo]')) { frameStrings.redo(); return; }
+    if (event.target.closest('[data-frame-strings-draw]')) {
+      if (!frameStrings.enabled) { setStatus('enable Frame Strings first'); return; }
+      const drawing = frameStrings.setDrawing(!frameStrings.drawing);
+      event.target.closest('[data-frame-strings-draw]').setAttribute('aria-pressed', String(drawing));
+      framePanel.querySelector('[data-frame-strings-status]').textContent = drawing ? 'Draw a wire between two points inside the frame' : 'Play · drag a node to tune';
+      return;
+    }
+    if (event.target.closest('[data-frame-freeze]')) {
+      if (frozenFramePixels) {
+        frozenFramePixels = null;
+        frozenFrameCamera = null;
+        event.target.closest('[data-frame-freeze]').setAttribute('aria-pressed', 'false');
+        setStatus('frame live · camera moving');
+      } else if (!gestureFrameState?.confirmed || !gestureFrameState.bbox.w || !gestureFrameState.bbox.h) {
+        setStatus('draw or confirm a frame first');
+      } else {
+        const pixels = captureFrame(video);
+        if (!pixels) { setStatus('camera unavailable · start camera before freezing'); return; }
+        frozenFramePixels = pixels;
+        frozenFrameCamera = { ...tracking.getFrame().camera };
+        manualFrame = { ...gestureFrameState.bbox, committed: true };
+        event.target.closest('[data-frame-freeze]').setAttribute('aria-pressed', 'true');
+        setStatus('frame frozen · press freeze again for live camera');
+      }
+      return;
+    }
     if (event.target.closest('[data-frame-clear]')) { setFramePerformance(false); return; }
   }
   const promptExample = event.target.closest('[data-frame-prompt-example]');
@@ -5117,13 +5200,14 @@ function frame(time) {
       frame: gestureFrameState,
       exercisePoint: resolveExercisePoint(visibleTracking),
     });
+    frameContentState.cameraSnapshot = frozenFramePixels;
     roiFeatureState = updateRoiFeatureLock(time, visibleTracking, frameContentState);
     frameObjectCropState = frameObjectCrop.update({
       timestamp: time,
       candidates: collectFocusCandidates(visibleTracking, frameContentState),
       frame: gestureFrameState,
       content: frameContentState,
-      camera: visibleTracking.camera,
+      camera: frozenFrameCamera || visibleTracking.camera,
       featureLock: roiFeatureState,
     });
     subjectRouteState = subjectRoute.update({
@@ -5138,6 +5222,7 @@ function frame(time) {
       lastFrameSurfaceAt = time;
       renderFrameSurface();
     }
+    frameStrings.update(gestureFrameState, visibleTracking, time, stage.clientWidth || innerWidth, stage.clientHeight || innerHeight);
     updateFrameSoundEvents();
     sampleAudio(time, visibleTracking);
     updateSector(time, dt, visibleTracking);
@@ -5187,7 +5272,7 @@ function frame(time) {
         subjectRoute: subjectRouteState,
       });
     }
-    if (!controls.paused) stringStage.draw(time);
+    if (!controls.paused) { stringStage.draw(time); frameStrings.draw(overlayCanvas.getContext('2d'), time); }
     if (controls.inspectNodes && time - lastNodeReadout >= 240) renderNodeInspector(time);
     updateScoreFocus(overlay.getFocusState?.(), time);
     renderFocusNavigator();
@@ -5300,6 +5385,7 @@ function renderCameraControl(camera) {
 function toggleStageCamera() {
   if (!running) enterSystem();
   if (tracking.getFrame().camera.active || cameraPending) {
+    writeLocal(cameraOnEntryKey, 'off');
     ++cameraSelectionRequest;
     cameraPending = false;
     tracking.stopCamera();
@@ -5343,6 +5429,7 @@ async function enableCamera(deviceId = preferredCameraDeviceId) {
     }
     await tracking.startCamera(source);
     if (request !== cameraSelectionRequest) return;
+    if (!fromWindow && tracking.getFrame().camera.active) writeLocal(cameraOnEntryKey, 'on');
     if (clips.isPlaying(CONFIG.kosmodrom.portraitFilm)) clips.close();
     controls.mirrored = tracking.getFrame().camera.mirrored;
     setStatus('Live · ' + (tracking.getFrame().camera.label || 'camera'));
@@ -5973,7 +6060,7 @@ function resumeFromHome() {
 }
 
 function openHomeTool(tool) {
-  if (!['voice-loop','capture','beacon','setup'].includes(tool)) return;
+  if (!['frame','voice-loop','capture','beacon','setup'].includes(tool)) return;
   if (entry.dataset.hidden !== 'true') enterSystem();
   else leaveSessionHome();
   if (tool === 'voice-loop') {
@@ -5983,6 +6070,11 @@ function openHomeTool(tool) {
     return;
   }
   voiceLoopPanel.hideForNavigation();
+  if (tool === 'frame') {
+    setFrameConsole(true);
+    framePanel.querySelector('[data-frame-close]').focus({ preventScroll: true });
+    return;
+  }
   if (tool === 'capture') {
     setCaptureConsole(true);
     capturePanel.querySelector('[data-capture-close]').focus({ preventScroll: true });
@@ -6001,7 +6093,7 @@ function openHomeTool(tool) {
 homeButton.addEventListener('click', showSessionHome);
 resumeButton?.addEventListener('click', resumeFromHome);
 
-function enterSystem({ camera = false, mic = false } = {}) {
+function enterSystem({ camera = false } = {}) {
   leaveSessionHome();
   running = true;
   document.body.dataset.stopped = 'false';
@@ -6014,10 +6106,7 @@ function enterSystem({ camera = false, mic = false } = {}) {
   }
   setStatus('pointer ready · C toggles camera');
   if (camera && !tracking.getFrame().camera.active && !cameraPending) void enableCamera(preferredCameraDeviceId);
-  if (mic && !micRequested && readLocal('mythtrace.entry-mic.v1') !== 'false') {
-    micRequested = true;
-    if (!audioMidi.getFrame().micActive) void toggleStageMic();
-  }
+
 }
 
 const demoConfig = CONFIG.shaperDemo;
@@ -6267,6 +6356,10 @@ function toggleFullscreen() {
 }
 
 function panicOutputs() {
+  glCanvas.style.touchAction = '';
+  frameStrings?.stopAll();
+  framePanel.querySelector('[data-frame-support]').setAttribute('aria-pressed', 'false');
+  framePanel.querySelector('[data-frame-strings]').setAttribute('aria-pressed', 'false');
   voiceLoopPanel?.panic();
   stringStage.panic();
   stopStageArrangement();
@@ -6425,7 +6518,7 @@ function handleKey(event) {
   if (event.key === 'Enter' && entry.dataset.hidden !== 'true'
     && !event.target.closest?.('#enter-kosmodrom, #enter-hands, #enter-demo') && !event.target.closest?.('button, a, [data-open-cameras], #camera-sources')) {
     event.preventDefault();
-    enterSystem();
+    startCameraPerformance();
     return;
   }
   if (key === 'b' && !event.metaKey && !event.ctrlKey && !event.altKey) { event.preventDefault(); if (!event.repeat) toggleNodeInspector(); return; }
@@ -6613,7 +6706,8 @@ function editableLatticeAnchors() {
 
 stage.addEventListener('pointermove', (event) => {
   setPointer(event);
-  if (stringStage.pointer('move',event,controls.pointer)) return;
+  if (document.body.dataset.frameDrawing !== 'true' && frameStrings.pointer('move', event, controls.pointer)) return;
+  if (document.body.dataset.frameDrawing !== 'true' && stringStage.pointer('move',event,controls.pointer)) return;
   if (event.pointerId === framePointerId) sizePointerFrame();
   if (latticeDrag?.id === event.pointerId) {
     controls.latticePreview = { ...controls.pointer, index: latticeDrag.index };
@@ -6623,8 +6717,9 @@ stage.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0
     || event.target.closest('nav, aside, button, input, select, label, textarea, a, [role="dialog"]')) return;
   setPointer(event);
-  if (!event.target.closest('#sector-deck') && stringStage.pointer('down',event,controls.pointer)) return;
-  if (shaperDemo) {
+  if (document.body.dataset.frameDrawing !== 'true' && frameStrings.pointer('down', event, controls.pointer)) { stage.setPointerCapture?.(event.pointerId); return; }
+  if (document.body.dataset.frameDrawing !== 'true' && !event.target.closest('#sector-deck') && stringStage.pointer('down',event,controls.pointer)) return;
+  if (shaperDemo && document.body.dataset.frameDrawing !== 'true') {
     if (demoOrchestra.state().ready && !trackingFrame.hands.length) demoOrchestra.strike(controls.pointer.y, .55, (controls.pointer.x - .5) * 1.4);
     return;
   }
@@ -6657,7 +6752,8 @@ stage.addEventListener('pointerdown', (event) => {
 });
 stage.addEventListener('pointerup', (event) => {
   controls.pointer.down = false;
-  if (stringStage.playable) { setPointer(event); if (stringStage.pointer('up',event,controls.pointer)) return; }
+  if (framePointerId === null) { setPointer(event); if (frameStrings.pointer('up', event, controls.pointer)) return; }
+  if (framePointerId === null && stringStage.playable) { setPointer(event); if (stringStage.pointer('up',event,controls.pointer)) return; }
   if (latticeDrag?.id === event.pointerId) {
     setPointer(event);
     const pins = [...controls.lightScore.pins];
@@ -6686,7 +6782,8 @@ stage.addEventListener('pointerup', (event) => {
 });
 stage.addEventListener('pointercancel', (event) => {
   controls.pointer.down = false;
-  if (stringStage.pointer('cancel',event,controls.pointer)) return;
+  if (framePointerId === null && frameStrings.pointer('cancel', event, controls.pointer)) return;
+  if (framePointerId === null && stringStage.pointer('cancel',event,controls.pointer)) return;
   if (latticeDrag?.id === event.pointerId) latticeDrag = controls.latticePreview = null;
   if (event.pointerId === framePointerId) clearAuthoredFrame();
 });
@@ -6740,12 +6837,28 @@ entry.addEventListener('mythtrace:enter', event => {
   if (event.detail === 'kosmodrom') { enterSystem(); performStory('kosmodrom'); }
   else if (event.detail === 'demo' || event.detail?.startsWith('demo:')) toggleShaperDemo(event.detail.slice(5));
   else if (event.detail?.startsWith('story:')) openStoryLink(event.detail.slice(6));
-  else enterSystem();
+  else if (event.detail === 'camera') startCameraPerformance();
+  else startPointerPerformance();
 });
-enterHandsButton?.addEventListener('click', () => {
-  enterSystem({ camera: true, mic: true });
-  void playOrchestra();
-});
+function startCameraPerformance() {
+  enterSystem({ camera: true });
+}
+
+function startPointerPerformance() {
+  if (tracking.getFrame().camera.active || cameraPending) toggleStageCamera();
+  enterSystem();
+}
+
+async function startGrantedCamera() {
+  if (location.search || document.hidden || !navigator.permissions || readLocal(cameraOnEntryKey) === 'off') return;
+  try {
+    const permission = await navigator.permissions.query({ name: 'camera' });
+    if (permission.state === 'granted' && !document.hidden && entry.dataset.hidden !== 'true'
+      && !entry.dataset.earlyEnter && !cameraPending && !tracking.getFrame().camera.active) {
+      await enableCamera(preferredCameraDeviceId);
+    }
+  } catch { /* The Camera button works when the browser does not support permission queries. */ }
+}
 cameraSelect.addEventListener('change', () => enableCamera(cameraSelect.value));
 function closeCameraSources() {
   cameraSources.hidden = true;
@@ -8649,7 +8762,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'session-home-20261204.1';
+const publicBuild = 'frame-strings-20261204.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -8663,7 +8776,9 @@ async function checkPublishedBuild() {
   } catch { /* Offline performances can continue. */ }
   finally { checkingPublishedBuild = false; }
 }
+document.querySelector('[data-edition-label]').textContent = publicBuild;
 document.addEventListener('visibilitychange', checkPublishedBuild);
+void checkPublishedBuild();
 setInterval(checkPublishedBuild, 120000);
 requestAnimationFrame(frame);
 
@@ -8762,12 +8877,24 @@ else if (entry.dataset.earlyEnter === 'demo' || entry.dataset.earlyEnter?.starts
 }
 else if (entry.dataset.earlyEnter?.startsWith('story:')) openStoryLink(entry.dataset.earlyEnter.slice(6));
 else if (entry.dataset.earlyEnter?.startsWith('tool:')) openHomeTool(entry.dataset.earlyEnter.slice(5));
-else if (entry.dataset.earlyEnter === 'pointer') enterSystem();
-window.mythTraceStage = bindStageLink($('#stage-link'), () => ({
-  scene: currentStory(), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
-  strength: controls.lightScore.strength,
-}), strength => configureLightScore({strength}));
+else if (entry.dataset.earlyEnter === 'pointer') startPointerPerformance();
+else if (entry.dataset.earlyEnter === 'camera') startCameraPerformance();
+window.mythTraceStage = bindStageLink($('#stage-link'), () => {
+  const inputs = tracking.getFrame();
+  return {
+    scene: currentStory(), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
+    strength: controls.lightScore.strength,
+    tracking: { camera: inputs.camera.active, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
+    frame: {
+      phase: frozenFramePixels ? 'frozen' : gestureFrameState?.confirmed ? 'placed' : framePerformanceArmed ? 'armed' : 'off',
+      strings: frameStrings.enabled, support: frameStrings.support,
+      status: framePanel.querySelector('[data-frame-strings-status]').textContent,
+    },
+  };
+}, strength => configureLightScore({strength}));
 entry.dataset.stageReady = 'true';
+if (new URLSearchParams(location.search).get('panel') === 'frame') openHomeTool('frame');
+if (!restoredPerformance && !entry.dataset.earlyEnter) void startGrantedCamera();
 if (new URLSearchParams(location.search).get('rap') === '1') location.replace('./rap.html');
 renderStageTracking(tracking.getFrame());
 renderMusicTransport();
