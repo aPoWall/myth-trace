@@ -1,3 +1,4 @@
+import { performerActive } from './performer-source.js';
 import { createBeaconStringsField } from './beacon-strings-field.js?v=portable-strings-20261205.1';
 import { createBeaconStringsAudio } from './beacon-strings-audio.js';
 
@@ -88,7 +89,7 @@ export function createFrameStrings({ session, storage, onNote = () => {}, onSoun
     width = stageWidth; height = stageHeight;
     if (!enabled || !box) { lastHit = null; field.resetInput(); return; }
     field.resize(box.w * width, box.h * height);
-    const hands = tracking?.camera?.active ? tracking.hands || [] : [];
+    const hands = performerActive(tracking) ? tracking.hands || [] : [];
     field.updateHands(hands.map(hand => ({ ...hand, landmarks: hand.landmarks.map(point => point ? { ...point, ...local(point) } : point) })), time);
   }
   function pointer(phase, event, position) {

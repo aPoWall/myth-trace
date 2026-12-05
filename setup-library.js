@@ -1,4 +1,4 @@
-import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js';
+import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=film-performer-20261205.1';
 
 const RECENT_KEY = 'mythtrace.recentSetup';
 const SETUP_PREFIX = 'mythtrace.setup.';

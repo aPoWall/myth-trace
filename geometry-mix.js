@@ -1,5 +1,5 @@
 import { CONFIG, clamp } from './config.js';
-import { FACE_ANCHOR_IDS } from './lattice.js';
+import { FACE_ANCHOR_IDS } from './lattice.js?v=film-performer-20261205.1';
 
 const settings = CONFIG.lightScore;
 export const geometryLayers = settings.modes.filter(mode => mode !== 'off');

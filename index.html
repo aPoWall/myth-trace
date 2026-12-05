@@ -359,10 +359,12 @@
         <div class="stage-background__input">
           <button type="button" data-clip-play disabled>play</button>
           <button type="button" data-clip-stop disabled>stop</button>
+          <button type="button" data-clip-performer aria-pressed="false" aria-describedby="clip-performer-status">Track performer</button>
           <button type="button" data-clip-track aria-pressed="false">Track clip objects</button>
         </div>
         <label class="body-material"><span>Volume</span><input type="range" min="0" max="1" step=".01" value=".65" data-clip-gain></label>
         <label class="body-material"><span>Shader</span><input type="range" min="0" max="1" step=".01" value=".42" data-clip-effects></label>
+        <p class="stage-panel-note"><output id="clip-performer-status" data-clip-performer-status>Performer tracking off</output></p>
         <p class="stage-panel-note"><output data-clip-status aria-live="polite">Video off · camera</output></p>
       </details>
       <details class="stage-details">
@@ -1607,7 +1609,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=clip-scan-20261205.2"></script>
+  <script type="module" src="./main.js?v=film-performer-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=radio-room-20261205.1"></script>
 
 </body>

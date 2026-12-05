@@ -37,11 +37,15 @@ function inCamera(point) {
     && point.x > 0 && point.x < 1 && point.y > 0 && point.y < 1;
 }
 
-export function extractFaceFeatures(mesh, mirrored, eyeConfig = CONFIG.lightScore.faceLinks) {
+export function extractFaceFeatures(mesh, mirrored, eyeConfig = CONFIG.lightScore.faceLinks, mapPoint = null) {
+  const project = point => {
+    const normalized = transformPoint(point, mirrored);
+    return mapPoint ? { ...normalized, ...mapPoint(normalized) } : normalized;
+  };
   const features = {};
   for (const [id, indexes] of FACE_FEATURES) {
     const points = indexes.map(index => mesh[index]);
-    if (points.every(inCamera)) features[id] = averagePoint(points.map(point => transformPoint(point, mirrored)));
+    if (points.every(inCamera)) features[id] = averagePoint(points.map(project));
   }
   for (const [id, outer, inner, upper, lower, iris] of FACE_EYES) {
     const [a, b, top, bottom, pupil] = [outer, inner, upper, lower, iris].map(index => mesh[index]);
@@ -54,9 +58,10 @@ export function extractFaceFeatures(mesh, mirrored, eyeConfig = CONFIG.lightScor
     const vertical = inCamera(pupil) ? Math.abs((pupil.x - center.x) * dy - (pupil.y - center.y) * dx) / span : Infinity;
     const pupilMatchesEye = along >= eyeConfig.irisMargin && along <= 1 - eyeConfig.irisMargin
       && vertical <= span * eyeConfig.irisDepth;
-    features[id] = transformPoint(pupilMatchesEye ? pupil : center, mirrored);
-    features[id + '.outer'] = transformPoint(a, mirrored);
-    features[id + '.inner'] = transformPoint(b, mirrored);
+    features[id] = pupilMatchesEye ? project(pupil)
+      : mapPoint ? averagePoint([a, b, top, bottom].map(project)) : project(center);
+    features[id + '.outer'] = project(a);
+    features[id + '.inner'] = project(b);
   }
   return features;
 }
@@ -373,6 +378,7 @@ export function createTrackingEngine({ video, config, onStatus }) {
   const frame = {
     ts: 0,
     ready: false,
+    performerSource: 'none',
     camera: {
       active: false,
       width: 0,
@@ -413,6 +419,9 @@ export function createTrackingEngine({ video, config, onStatus }) {
   let objectError = '';
   let cameraStream = null;
   let clipObjectVideo = null;
+  let clipPerformerVideo = null;
+  let clipPerformerMap = null;
+  const clipResetEvents = ['pause', 'seeking', 'emptied', 'ended', 'loadstart'];
   let activeCameraSelection = null;
   let cameraStartPromise = null;
   let cameraStartDeviceId = '';
@@ -498,9 +507,11 @@ export function createTrackingEngine({ video, config, onStatus }) {
 
   function statusMessage() {
     if (frame.status === 'idle') return 'tracking idle';
-    if (frame.status === 'loading') return frame.camera.active
-      ? 'tracking models loading · camera frames stay local'
-      : 'camera loading · frames stay local';
+    if (frame.status === 'loading') return clipPerformerVideo
+      ? 'tracking models loading · clip frames stay local'
+      : frame.camera.active
+        ? 'tracking models loading · camera frames stay local'
+        : 'camera loading · frames stay local';
     if (frame.status === 'error') return 'tracking error';
     if (frame.status === 'fallback') {
       const reason = frame.camera.error || handError || poseError || 'tracking model unavailable';
@@ -522,10 +533,11 @@ export function createTrackingEngine({ video, config, onStatus }) {
   }
 
   function refreshStatus(force = false) {
+    frame.performerSource = clipPerformerVideo ? 'clip' : frame.camera.active ? 'camera' : 'none';
     if (destroyed) {
       frame.status = 'idle';
       frame.ready = false;
-    } else if (!frame.camera.active) {
+    } else if (!frame.camera.active && !clipPerformerVideo) {
       frame.status = frame.camera.error ? 'fallback' : 'idle';
       frame.ready = false;
     } else if (modelsLoading) {
@@ -560,6 +572,40 @@ export function createTrackingEngine({ video, config, onStatus }) {
     lastPoseSample = -Infinity;
     lastFaceSample = -Infinity;
     lastObjectSample = -Infinity;
+  }
+
+  function clearPerformerTracks() {
+    handTracks.clear();
+    poseTrack = null;
+    faceTrack = null;
+    lastHandSample = lastPoseSample = lastFaceSample = -Infinity;
+    rebuildFrame(frame.ts);
+  }
+
+  function projectPerformerPoint(point) {
+    const normalized = transformPoint(point, clipPerformerVideo ? false : frame.camera.mirrored);
+    return clipPerformerVideo && clipPerformerMap
+      ? { ...normalized, ...clipPerformerMap(normalized) }
+      : normalized;
+  }
+
+  async function setClipPerformerSource(source, mapPoint = null) {
+    if (destroyed) throw new Error('tracking engine destroyed');
+    const nextSource = source || null;
+    const nextMap = typeof mapPoint === 'function' ? mapPoint : null;
+    if (clipPerformerVideo === nextSource && (!nextSource || clipPerformerMap === nextMap)) {
+      if (nextSource) await ensureModels();
+      return;
+    }
+    for (const event of clipResetEvents) clipPerformerVideo?.removeEventListener?.(event, clearPerformerTracks);
+    clipPerformerVideo = nextSource;
+    clipPerformerMap = nextMap;
+    frame.performerSource = nextSource ? 'clip' : frame.camera.active ? 'camera' : 'none';
+    clearPerformerTracks();
+    for (const event of clipResetEvents) clipPerformerVideo?.addEventListener?.(event, clearPerformerTracks);
+    refreshStatus(true);
+    if (clipPerformerVideo) await ensureModels();
+    refreshStatus(true);
   }
 
   function updateCameraDimensions() {
@@ -1020,7 +1066,7 @@ export function createTrackingEngine({ video, config, onStatus }) {
       const category = handednessList[index]?.[0] || null;
       const score = clamp(Number(category?.score));
       if (score < trackingConfig.minHandScore) continue;
-      const landmarks = rawLandmarks.map((point) => transformPoint(point, frame.camera.mirrored));
+      const landmarks = rawLandmarks.map(projectPerformerPoint);
       const bbox = boundsForPoints(landmarks);
       const palm = palmForLandmarks(landmarks);
       candidates.push({
@@ -1118,7 +1164,7 @@ export function createTrackingEngine({ video, config, onStatus }) {
       for (const value of landmarkScores) score += value;
       score = clamp(score / landmarkScores.length);
       if (score < trackingConfig.minPoseScore) continue;
-      const landmarks = rawLandmarks.map((point) => transformPoint(point, frame.camera.mirrored));
+      const landmarks = rawLandmarks.map(projectPerformerPoint);
       const bbox = boundsForPoints(landmarks);
       const center = averagePoint(landmarks, POSE_TORSO_LANDMARKS);
       candidates.push({ score, landmarkScores, landmarks, bbox, center, sourceIndex: index });
@@ -1270,10 +1316,10 @@ export function createTrackingEngine({ video, config, onStatus }) {
       if (!rawLandmarks.length) continue;
       const score = faceResultScore(result, index);
       if (score < trackingConfig.minFaceScore) continue;
-      const landmarks = rawLandmarks.map((point) => transformPoint(point, frame.camera.mirrored));
+      const landmarks = rawLandmarks.map(projectPerformerPoint);
       const bbox = boundsForPoints(landmarks);
       const features = landmarksList[index].length > FACE_CONTOUR_MAX_INDEX
-        ? extractFaceFeatures(landmarksList[index], frame.camera.mirrored, config.lightScore?.faceLinks) : {};
+        ? extractFaceFeatures(landmarksList[index], clipPerformerVideo ? false : frame.camera.mirrored, config.lightScore?.faceLinks, clipPerformerVideo ? clipPerformerMap : null) : {};
       candidates.push({
         score,
         landmarks,
@@ -1720,26 +1766,30 @@ export function createTrackingEngine({ video, config, onStatus }) {
     }
     const cameraLive = frame.camera.active && video.readyState >= 2 && video.videoWidth && video.videoHeight;
     if (cameraLive) updateCameraDimensions();
-    if (cameraLive && handLandmarker && now - lastHandSample >= trackingConfig.handIntervalMs) {
+    const performerSource = clipPerformerVideo || (cameraLive ? video : null);
+    const performerLive = performerSource && performerSource.readyState >= 2 && performerSource.videoWidth && performerSource.videoHeight
+      && (!clipPerformerVideo || (!clipPerformerVideo.paused && !clipPerformerVideo.seeking && !clipPerformerVideo.ended));
+    if (clipPerformerVideo && !performerLive && (handTracks.size || poseTrack || faceTrack)) clearPerformerTracks();
+    if (performerLive && handLandmarker && now - lastHandSample >= trackingConfig.handIntervalMs) {
       lastHandSample = now;
       try {
-        updateHandTracks(handLandmarker.detectForVideo(video, now), now);
+        updateHandTracks(handLandmarker.detectForVideo(performerSource, now), now);
       } catch (error) {
         disableHandLandmarker(error, now);
       }
     }
-    if (cameraLive && poseLandmarker && now - lastPoseSample >= trackingConfig.poseIntervalMs) {
+    if (performerLive && poseLandmarker && now - lastPoseSample >= trackingConfig.poseIntervalMs) {
       lastPoseSample = now;
       try {
-        updatePoseTrack(poseLandmarker.detectForVideo(video, now), now);
+        updatePoseTrack(poseLandmarker.detectForVideo(performerSource, now), now);
       } catch (error) {
         disablePoseLandmarker(error, now);
       }
     }
-    if (cameraLive && faceLandmarker && now - lastFaceSample >= trackingConfig.faceIntervalMs) {
+    if (performerLive && faceLandmarker && now - lastFaceSample >= trackingConfig.faceIntervalMs) {
       lastFaceSample = now;
       try {
-        updateFaceTrack(faceLandmarker.detectForVideo(video, now), now);
+        updateFaceTrack(faceLandmarker.detectForVideo(performerSource, now), now);
       } catch (error) {
         disableFaceLandmarker(error, now);
       }
@@ -1763,6 +1813,9 @@ export function createTrackingEngine({ video, config, onStatus }) {
 
   function destroy() {
     if (destroyed) return;
+    for (const event of clipResetEvents) clipPerformerVideo?.removeEventListener?.(event, clearPerformerTracks);
+    clipPerformerVideo = null;
+    clipPerformerMap = null;
     stopCamera();
     destroyed = true;
     try {
@@ -1794,7 +1847,7 @@ export function createTrackingEngine({ video, config, onStatus }) {
     refreshStatus(true);
   }
 
-  return {
+  const engine = {
     startCamera,
     stopCamera,
     toggleMirror,
@@ -1804,4 +1857,6 @@ export function createTrackingEngine({ video, config, onStatus }) {
     destroy,
     ...(trackingConfig.objectOnDemand === true ? { setObjectDetection, setClipObjectSource } : {}),
   };
+  Object.defineProperty(engine, 'setClipPerformerSource', { value: setClipPerformerSource });
+  return engine;
 }

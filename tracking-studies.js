@@ -1,7 +1,8 @@
+import { performerActive } from './performer-source.js';
 import { CONFIG, clamp } from './config.js';
-import { measuredFace, scoreAnchors } from './lattice.js';
+import { measuredFace, scoreAnchors } from './lattice.js?v=film-performer-20261205.1';
 import { paintPerformanceEtching } from './performance-etching.js';
-import { createPigmentRelief, matchMeasuredWrist } from './pigment-relief.js';
+import { createPigmentRelief, matchMeasuredWrist } from './pigment-relief.js?v=film-performer-20261205.1';
 import { proximityMesh } from './proximity-mesh.js';
 
 const rules = CONFIG.lightScore.studies;
@@ -275,7 +276,7 @@ export function createTrackingStudies() {
 
     if (id === 'wire-gloves' || id === 'aftervoice') {
       const face = measuredFace(tracking, time, score.sources);
-      if (tracking.camera?.active) {
+      if (performerActive(tracking)) {
         if (id === 'wire-gloves' && !hands.length) return {source:'waiting for hands', segments:0};
         if (id === 'aftervoice' && !face?.features?.mouth) return {source:'waiting for mouth', segments:0};
       }

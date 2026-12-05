@@ -1,4 +1,4 @@
-import { createSacredLayer } from './sacred-layer.js';
+import { createSacredLayer } from './sacred-layer.js?v=film-performer-20261205.1';
 import { drawRoomGeometry } from './room-geometry.js';
 import { MODES, clamp } from './config.js';
 import { createFrameOverlayArt } from './frame-overlay-art.js?v=frame-ripple-20261205.1';
@@ -6,7 +6,7 @@ import { createMultiTargetScore } from './multi-target-score.js';
 import { createTargetHistory } from './target-history.js';
 import { createFocusField } from './focus-field.js';
 import { drawObjectRegistration } from './object-focus.js';
-import { createLightScore } from './light-score.js';
+import { createLightScore } from './light-score.js?v=film-performer-20261205.1';
 
 const HAND_CONNECTIONS = Object.freeze([
   [0,1],[1,2],[2,3],[3,4], [0,5],[5,6],[6,7],[7,8],

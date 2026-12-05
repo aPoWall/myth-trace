@@ -1,4 +1,4 @@
-import { normalizeGeometry, normalizeShadow } from './geometry-mix.js';
+import { normalizeGeometry, normalizeShadow } from './geometry-mix.js?v=film-performer-20261205.1';
 
 export function downloadGeometryPreset(preset, filename = 'mythtrace-geometry.json') {
   const blob = new Blob([JSON.stringify(preset, null, 2)], { type:'application/json' });

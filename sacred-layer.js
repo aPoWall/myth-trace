@@ -1,4 +1,4 @@
-import { measuredFaceAnchors } from './lattice.js';
+import { measuredFaceAnchors } from './lattice.js?v=film-performer-20261205.1';
 
 const TAU = Math.PI * 2;
 const STEP = Math.PI / 3;

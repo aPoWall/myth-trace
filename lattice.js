@@ -1,3 +1,4 @@
+import { performerActive } from './performer-source.js';
 import { CONFIG, clamp } from './config.js';
 
 const settings = CONFIG.lightScore.lattice;
@@ -8,7 +9,7 @@ export const FACE_ANCHOR_IDS = Object.freeze([
 const faceSettings = CONFIG.lightScore.faceLinks;
 
 export function measuredFace(tracking, time, sources) {
-  if (sources?.eyes === false || tracking?.camera?.active === false) return null;
+  if (sources?.eyes === false || performerActive(tracking) === false) return null;
   return tracking?.faces?.find(subject => subject.score >= faceSettings.minScore
     && time - subject.lastSeen <= faceSettings.maxAgeMs) || null;
 }

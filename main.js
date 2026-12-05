@@ -1,14 +1,14 @@
-import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
-import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=train-rest-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=radio-room-20261205.1';
+import { createGeometryPresets } from './geometry-preset.js?v=film-performer-20261205.1';
+import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=film-performer-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=film-performer-20261205.1';
 import { studioOnly } from './studio-only.js';
-import { cueBuildDecision } from './cue-build.js';
-import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
-import { bindGeometryControls } from './geometry-controls.js?v=named-setups-20261205.1';
-import { createStageAgent } from './stage-agent.js';
-import { createStoryPlanner, createStoryVersions, storyChanges } from './story-variants.js';
+import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
+import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js?v=film-performer-20261205.1';
+import { bindGeometryControls } from './geometry-controls.js?v=film-performer-20261205.1';
+import { createStageAgent } from './stage-agent.js?v=film-performer-20261205.1';
+import { createStoryPlanner, createStoryVersions, storyChanges } from './story-variants.js?v=film-performer-20261205.1';
 import { createGuestPart } from './stage-guest.js';
-import { latticeAnchors, measuredFace, measuredFaceAnchors, scoreAnchors, pinPosition, nearestNode, placePin } from './lattice.js';
+import { latticeAnchors, measuredFace, measuredFaceAnchors, scoreAnchors, pinPosition, nearestNode, placePin } from './lattice.js?v=film-performer-20261205.1';
 import { createAtmosphere } from './atmosphere.js';
 import { airVoiceLevel, inputSourceLabel } from './input-source.js';
 import { saveRecovery, readRecovery } from './session-recovery.js';
@@ -19,24 +19,24 @@ import { createDemoAccompaniment } from './demo-accompaniment.js';
 import { createHeldFingerRanges } from './finger-score.js';
 import { rehearsalCurls } from './performance-etching.js';
 import { createShaperDemoScore, aftervoiceAnswer } from './shaper-demo-score.js';
-import { bindClips } from './clips.js?v=clip-scan-20261205.1';
-import { createStoryPractice } from './story-practice.js';
+import { bindClips } from './clips.js?v=film-performer-20261205.1';
+import { createStoryPractice } from './story-practice.js?v=film-performer-20261205.1';
 import { createSacredPattern } from './sacred-pattern.js';
 import { createVersionLibrary } from './experiment-versions.js';
 import { createLiveLab } from './live-lab.js';
 import { createRoomGeometry } from './room-geometry.js';
 import { createObjectFocus } from './object-focus.js';
 import { CONFIG, MODES, PALETTES, clamp } from './config.js?v=voice-loop-1';
-import { createTrackingEngine } from './tracking.js?v=portrait-mouth-20261205.1';
+import { createTrackingEngine } from './tracking.js?v=film-performer-20261205.1';
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
-import { createRenderer } from './renderer.js?v=beacon-1';
-import { createOverlay } from './overlay.js?v=frame-ripple-20261205.1';
+import { createRenderer } from './renderer.js?v=film-performer-20261205.1';
+import { createOverlay } from './overlay.js?v=film-performer-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=clip-scan-20261205.1';
 import { bindStageLink } from './stage-link.js?v=hud-score-20261205.1';
-import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
+import { createBeaconStringsStage } from './beacon-strings-stage.js?v=film-performer-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=clip-scan-20261205.1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
 import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=clip-scan-20261205.1';
@@ -45,7 +45,7 @@ import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js
 import { createPerformanceMapper } from './performance-mapping.js';
 import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
 import { captureFrame } from './frame-capture.js?v=frame-strings-20261204.1';
-import { createFrameStrings } from './frame-strings.js?v=portable-strings-20261205.1';
+import { createFrameStrings } from './frame-strings.js?v=film-performer-20261205.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
 import { createFrameObjectCrop } from './frame-object-crop.js';
@@ -499,6 +499,7 @@ const controls = {
   pointer: { x: 0.5, y: 0.5, down: false },
   clipActive: false,
   clipTracking: false,
+  clipPerformer: false,
   clipEffects: .42,
   room: null,
   roomEnabled: readLocal('mythtrace.room-layer.v1') === 'true',
@@ -2120,8 +2121,18 @@ const orchestraButton = $('[data-orchestra]');
 const orchestraNote = $('[data-orchestra-note]');
 const ORCHESTRA_SETTINGS = 'mythtrace.orchestra.v1';
 const localClip = $('#clip-local');
+const performerStatus = $('[data-clip-performer-status]');
+const performerButton = $('[data-clip-performer]');
+function clipStagePoint(point) {
+  const box = controls.clipCover;
+  return box ? { ...point, x: box[0] + point.x * box[2], y: box[1] + point.y * box[3] } : point;
+}
 const clips = bindClips({
   panel: backgroundSettings, localVideo: localClip, session: samplerSession,
+  onPerformerSource(source) {
+    controls.clipPerformer = Boolean(source);
+    void tracking.setClipPerformerSource(source, clipStagePoint).catch(error => setStatus('Video tracking · ' + error.message));
+  },
   useLocal: (source, detect = true) => {
     controls.clipActive = Boolean(source);
     controls.clipTracking = Boolean(source && detect);
@@ -2640,6 +2651,7 @@ function displayedTracking(frame, dt) {
   fallbackTracking.ts = frame?.ts || performance.now();
   fallbackTracking.ready = Boolean(frame?.ready);
   fallbackTracking.camera = frame?.camera || fallbackTracking.camera;
+  fallbackTracking.performerSource = frame?.performerSource;
   fallbackTracking.hands = frame?.hands || [];
   fallbackTracking.poses = frame?.poses || [];
   fallbackTracking.faces = frame?.faces || [];
@@ -5376,6 +5388,10 @@ function frame(time) {
   if (running) {
     if (!controls.paused) frozenTime = time;
     frameZoneClock += dt * 1000;
+    if (controls.clipActive && localClip.videoWidth) {
+      const { clientWidth: width, clientHeight: height } = stage;
+      controls.clipCover = mediaCover(localClip, width, height).map((value, index) => value / (index % 2 ? height : width));
+    } else controls.clipCover = null;
     sampleTracking(time);
     if (controls.roomEnabled) {
       const roomClip = controls.clipActive && localClip.readyState >= 2;
@@ -5383,10 +5399,6 @@ function frame(time) {
         stage.clientWidth / stage.clientHeight, roomClip ? 'cover' : 'fill');
       controls.pointer.roomActive = roomPointerActive;
     }
-    if (controls.clipActive && localClip.videoWidth) {
-      const { clientWidth: width, clientHeight: height } = stage;
-      controls.clipCover = mediaCover(localClip, width, height).map((value, index) => value / (index % 2 ? height : width));
-    } else controls.clipCover = null;
     const visibleTracking = displayedTracking(trackingFrame, dt);
     updateShaperDemo(time, dt, visibleTracking);
     if (workflow === 'objects') {
@@ -5575,12 +5587,18 @@ function renderStageTracking(frame) {
     : frame.anchors?.some(anchor => anchor.kind === 'face') ? 'Face estimated from head landmarks'
     : latestTrackingStatus.faceStatus === 'loading' ? 'Loading face model'
     : latestTrackingStatus.faceError ? 'Face model unavailable' : 'Looking for a face';
+  const clipCounts = 'Faces ' + frame.faces.length + ' · bodies ' + frame.poses.length + ' · hands ' + frame.hands.length;
+  const clipStatus = !controls.clipPerformer
+    ? (performerButton.getAttribute('aria-pressed') === 'true' ? 'Choose a video to track' : 'Performer tracking off')
+    : localClip.paused ? 'Video paused' : frame.status === 'loading' ? 'Loading video tracking'
+    : frame.status === 'fallback' && !frame.ready ? 'Video tracking unavailable' : 'Video · ' + clipCounts;
+  if (performerStatus.value !== clipStatus) performerStatus.value = clipStatus;
   const states = { loading: 'loading', live: 'live', unavailable: 'unavailable', disabled: 'off' };
   const objectStatus = latestTrackingStatus.objectStatus || 'disabled';
   controls.liveObjects = objectStatus === 'live';
   const objects = frame.objects || [];
   const objectText = objectStatus === 'live'
-    ? frame.camera.active ? objects.map(object => object.label).slice(0, 3).join(', ') || 'searching' : 'waiting for camera'
+    ? (frame.camera.active || controls.clipTracking) ? objects.map(object => object.label).slice(0, 3).join(', ') || 'searching' : 'waiting for camera'
     : states[objectStatus] || 'waiting for camera';
   if (workflow === 'objects') {
     const focus = controls.objectFocus;
@@ -5590,7 +5608,7 @@ function renderStageTracking(frame) {
   }
   const objectButton = setupPanel.querySelector('[data-action="objects"]');
   objectButton.setAttribute('aria-pressed', String(objectStatus !== 'disabled'));
-  stageTrackingStatus.textContent = frame.camera.active
+  stageTrackingStatus.textContent = controls.clipPerformer ? clipStatus + (frame.camera.active ? ' · camera on' : ' · camera off') : frame.camera.active
     ? `${frame.camera.label || 'Camera'} · ${workflow === 'objects' ? `objects: ${objectText}` : `${face} · hands ${frame.hands.length} · Live Object: ${objectText}`}`
     : `${frame.camera.error || 'Camera off'} · Live Object: ${objectText}`;
   stageTrackingStatus.title = latestTrackingStatus.objectError || latestTrackingStatus.faceError || '';
@@ -9066,7 +9084,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'clip-scan-20261205.2';
+const publicBuild = 'film-performer-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -9188,7 +9206,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
   return {
     scene: currentStory(), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
     strength: controls.lightScore.strength, lightAgent: beaconScore.snapshot(),
-    tracking: { camera: inputs.camera.active, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
+    tracking: { camera: inputs.camera.active, performerSource: inputs.performerSource, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
     frame: {
       phase: frozenFramePixels ? 'frozen' : gestureFrameState?.confirmed ? 'placed' : framePerformanceArmed ? 'armed' : 'off',
       strings: frameStrings.enabled, support: frameStrings.support,

@@ -1,6 +1,6 @@
 import { sectorGLSL } from './kosmodrom-shader.js?v=beacon-1';
 import { PALETTES } from './config.js';
-import { measuredFaceAnchors } from './lattice.js';
+import { measuredFaceAnchors } from './lattice.js?v=film-performer-20261205.1';
 const EMPTY_LIVE = new Float32Array(4);
 
 const FULLSCREEN_VERTEX = `#version 300 es

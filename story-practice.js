@@ -1,6 +1,6 @@
 import { CONFIG, clamp } from './config.js';
 import { createFocusField } from './focus-field.js';
-import { createSacredLayer } from './sacred-layer.js';
+import { createSacredLayer } from './sacred-layer.js?v=film-performer-20261205.1';
 import { createSacredPattern } from './sacred-pattern.js';
 
 // Rehearsal has its own renderer state. Only the performer can apply a card to the stage.

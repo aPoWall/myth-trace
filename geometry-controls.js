@@ -1,8 +1,8 @@
-import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js';
+import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=film-performer-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { CONFIG } from './config.js';
-import { heardAgentCommand } from './stage-agent.js';
-import { defaultGeometry, geometryLayers, parseGeometryCommand, scatterShapes } from './geometry-mix.js';
+import { heardAgentCommand } from './stage-agent.js?v=film-performer-20261205.1';
+import { defaultGeometry, geometryLayers, parseGeometryCommand, scatterShapes } from './geometry-mix.js?v=film-performer-20261205.1';
 
 export function bindGeometryControls({ panel, voicePanel, musicPanel, read, apply, exportPreset, applyPreset, applyShadow, microphone, setAppMic, dispatchCommand, cancelCommand, onListening, onTranscript, speechLanguage }) {
   const find = selector => panel.querySelector(selector) || voicePanel?.querySelector(selector);

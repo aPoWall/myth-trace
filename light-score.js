@@ -1,8 +1,8 @@
 import { CONFIG, clamp } from './config.js';
-import { createAutoScore } from './auto-score.js';
+import { createAutoScore } from './auto-score.js?v=film-performer-20261205.1';
 import { drawFaceLinks } from './face-links.js';
-import { createTrackingStudies } from './tracking-studies.js';
-import { FACE_ANCHOR_IDS, latticeAnchors, measuredFaceAnchors, pinPosition } from './lattice.js';
+import { createTrackingStudies } from './tracking-studies.js?v=film-performer-20261205.1';
+import { FACE_ANCHOR_IDS, latticeAnchors, measuredFaceAnchors, pinPosition } from './lattice.js?v=film-performer-20261205.1';
 
 const LABELS = ['01', '02', '03', '04', '05', '06', '07', '08'];
 const TAU = 2 * Math.PI;

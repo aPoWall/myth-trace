@@ -1,3 +1,4 @@
+import { performerActive } from './performer-source.js';
 import { createPortraitMouth } from './portrait-mouth.js?v=portrait-loop-20261205.1';
 import { createBodyTide } from './body-tide.js?v=body-tide-20261205.1';
 import { CONFIG } from './config.js';
@@ -565,7 +566,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     }
     const identity = livePointer ? 'pointer' : input + ':' + (target?.id ?? '');
     if (waitForTrain) {
-      const available = Boolean(point) && (livePointer || tracking.camera?.active !== false);
+      const available = Boolean(point) && (livePointer || performerActive(tracking) !== false);
       if (!available) {
         if (trainIdentity !== null) gesture.reset();
         trainIdentity = null;
@@ -577,7 +578,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       }
     }
     if (platformPhrase && point && platformPhrase.identity !== identity) platformPhrase = null;
-    const mouthFace = mode === 'portrait' && !livePointer && !pendingString && !playingPair && tracking.camera?.active !== false
+    const mouthFace = mode === 'portrait' && !livePointer && !pendingString && !playingPair && performerActive(tracking) !== false
       && face?.score >= CONFIG.lightScore.faceLinks.minScore ? face : null;
     if (mouth.update(mouthFace, time, bus)) mouth.draw(ctx, mouthFace, width, height, score.color);
     if (mouth.sounding) {
@@ -591,7 +592,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     if (status.textContent === 'Portrait halo · mouth · A4') report('Portrait halo · mouth released');
     if (mode === 'tide' && !pendingString && !playingPair) {
       let pose = null;
-      if (tracking.camera?.active !== false) {
+      if (performerActive(tracking) !== false) {
         for (const candidate of tracking.poses || []) {
           if (candidate.id == null || candidate.stale || !(candidate.score >= .58) ||
               !Number.isFinite(candidate.center?.x) || !Number.isFinite(candidate.center.y) ||
@@ -623,7 +624,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
         if (status.textContent !== message) report(message);
       }
     }
-    const trainNoTracking = waitForTrain && !livePointer && tracking.camera?.active === false;
+    const trainNoTracking = waitForTrain && !livePointer && performerActive(tracking) === false;
     if (!pendingString && !playingPair && mode !== 'tide') gesture.observe(trainNoTracking ? null : point, identity, time);
     if (time >= next) {
       const stringBeat = playingPair || playStringBeat(time, beatMs, score);

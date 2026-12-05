@@ -1,3 +1,4 @@
+import { performerActive } from './performer-source.js';
 import {createBeaconStringsField} from './beacon-strings-field.js';
 import {createBeaconStringsAudio} from './beacon-strings-audio.js';
 
@@ -122,12 +123,13 @@ export function createBeaconStringsStage({panel, canvas, stage, session, config,
     if (playable !== next && !next) suspend();
     playable = next;
     if (!playable) return;
-    const camera = Boolean(tracking.camera?.active);
-    const hands = camera ? tracking.hands : [];
+    const performer = performerActive(tracking);
+    const sourceName = tracking.performerSource === 'clip' ? 'Video' : 'Camera';
+    const hands = performer ? tracking.hands : [];
     field.updateHands(hands, time);
     const count = hands.filter(hand => !hand.stale).length;
     const text = count ? 'Tracking · ' + count + (count === 1 ? ' hand' : ' hands')
-      : camera ? 'Camera · waiting for hands · pointer ready' : 'Pointer · camera off';
+      : performer ? sourceName + ' · waiting for hands · pointer ready' : 'Pointer · camera off';
     if (previousInput !== text) { source.value = text; previousInput = text; }
   }
 

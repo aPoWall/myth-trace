@@ -1,5 +1,5 @@
 import { createPlaybackMeter } from './playback-meter.js?v=clip-scan-20261205.1';
-export function bindClips({ panel, localVideo, session, useLocal, onShown, onEffects }) {
+export function bindClips({ panel, localVideo, session, useLocal, onPerformerSource, onShown, onEffects }) {
   let blobUrl = '';
   let localSource = '';
   const danceUrl = './assets/dance-4882-stage.mp4';
@@ -20,6 +20,14 @@ export function bindClips({ panel, localVideo, session, useLocal, onShown, onEff
   const readout = find('[data-clip-status]');
   const playButton = find('[data-clip-play]');
   const trackButton = find('[data-clip-track]');
+  const performerButton = find('[data-clip-performer]');
+  function followPerformer() {
+    onPerformerSource(performerButton.getAttribute('aria-pressed') === 'true' && localSource ? localVideo : null);
+  }
+  performerButton.addEventListener('click', () => {
+    performerButton.setAttribute('aria-pressed', String(performerButton.getAttribute('aria-pressed') !== 'true'));
+    followPerformer();
+  });
   const danceButton = find('[data-clip-dance]');
   const effects = find('[data-clip-effects]');
   const gain = find('[data-clip-gain]');
@@ -36,7 +44,9 @@ export function bindClips({ panel, localVideo, session, useLocal, onShown, onEff
     try { localStorage.setItem('mythtrace.clip-effects', effects.value); } catch {}
   });
   const stopButton = find('[data-clip-stop]');
-  function close() {
+  function close({ keepPerformer = false } = {}) {
+    if (!keepPerformer) performerButton.setAttribute('aria-pressed', 'false');
+    onPerformerSource(null);
     releaseMeter();
     localVideo.pause();
     localVideo.hidden = true;
@@ -77,6 +87,7 @@ export function bindClips({ panel, localVideo, session, useLocal, onShown, onEff
     localVideo.loop = true;
     playButton.disabled = stopButton.disabled = false;
     useLocal(localVideo, trackButton.getAttribute('aria-pressed') === 'true');
+    followPerformer();
     onShown('local');
     readout.textContent = `Opening ${name}…`;
     try {
@@ -93,13 +104,13 @@ export function bindClips({ panel, localVideo, session, useLocal, onShown, onEff
     audioRoute.gain.gain.value = Number(gain.value);
   }
   danceButton.addEventListener('click', () => {
-    close();
+    close({ keepPerformer: true });
     void showFile(danceUrl, 'DSCF4882 · dance');
   });
   find('[data-clip-file]').addEventListener('change', event => {
     const file = event.target.files?.[0];
     if (!file) return;
-    close();
+    close({ keepPerformer: true });
     blobUrl = URL.createObjectURL(file);
     void showFile(blobUrl, file.name);
     event.target.value = '';

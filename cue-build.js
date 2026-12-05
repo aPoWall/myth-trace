@@ -1,5 +1,5 @@
 import { CONFIG } from './config.js';
-import { geometryLayers, normalizeShadow } from './geometry-mix.js';
+import { geometryLayers, normalizeShadow } from './geometry-mix.js?v=film-performer-20261205.1';
 
 const record = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const unit = value => Number.isFinite(value) && value >= 0 && value <= 1;

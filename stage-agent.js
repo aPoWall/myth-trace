@@ -1,6 +1,6 @@
 import { studioOnly } from './studio-only.js';
 import { CONFIG } from './config.js';
-import { parseGeometryCommand } from './geometry-mix.js';
+import { parseGeometryCommand } from './geometry-mix.js?v=film-performer-20261205.1';
 
 const wake = /^(?:миф(?:\s*трейс)?|сотник|п[её]с|(?:the\s+)?dog|myth\s*trace)[\s,:.!–-]+/iu;
 export const stripAgentWake = text => text.trim().replace(wake, '').trim();

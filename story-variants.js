@@ -1,6 +1,6 @@
 import { studioOnly } from './studio-only.js';
 import { CONFIG } from './config.js';
-import { validateScenePlan } from './stage-agent.js';
+import { validateScenePlan } from './stage-agent.js?v=film-performer-20261205.1';
 
 const presets = CONFIG.performancePresets;
 const keys = ['dm', 'am', 'cm', 'fsm'];

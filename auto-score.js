@@ -1,5 +1,5 @@
 import { CONFIG, clamp } from './config.js';
-import { scoreAnchors, pinPosition } from './lattice.js';
+import { scoreAnchors, pinPosition } from './lattice.js?v=film-performer-20261205.1';
 
 const { autoScore: config, palettes } = CONFIG.lightScore;
 const by = (nodes, ...ids) => ids.map(id => nodes.find(node => node.id === id)).filter(Boolean);

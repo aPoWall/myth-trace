@@ -1,5 +1,6 @@
+import { performerActive } from './performer-source.js';
 import { CONFIG, clamp, lerp } from './config.js';
-import { measuredFace } from './lattice.js';
+import { measuredFace } from './lattice.js?v=film-performer-20261205.1';
 
 const studyRules = CONFIG.lightScore.studies;
 const settings = studyRules.pigmentRelief;
@@ -424,7 +425,7 @@ export function createPigmentRelief() {
     const sources = controls.lightScore?.sources || {};
     if (time < previousTime || tracking.camera?.mirrored !== mirror) reset();
     mirror = tracking.camera?.mirrored;
-    if (sources.hands === false || tracking.camera?.active === false) {
+    if (sources.hands === false || performerActive(tracking) === false) {
       reset();
       return { source: sources.hands === false ? 'hands disabled' : 'waiting for hands', segments: 0 };
     }
