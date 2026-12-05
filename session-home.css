@@ -330,6 +330,9 @@
   max-width: 100%;
 }
 
+/* Keep the Music scroll position and opener available on return from Voice Loop. */
+#stage:has(> #voice-looper:not([hidden])) > #music-console { visibility: hidden; }
+
 #voice-looper .voice-loop__body {
   grid-template-columns: minmax(0, 1fr);
 }
