@@ -20,7 +20,7 @@ import { createHeldFingerRanges } from './finger-score.js';
 import { rehearsalCurls } from './performance-etching.js';
 import { createShaperDemoScore, aftervoiceAnswer } from './shaper-demo-score.js';
 import { bindFilmChapters } from './film-chapters.js?v=pigment-chapters-20261205.1';
-import { bindClips } from './clips.js?v=pigment-chapters-20261205.1';
+import { bindClips } from './clips.js?v=pigment-rehearsal-20261205.1';
 import { createStoryPractice } from './story-practice.js?v=film-performer-20261205.1';
 import { createSacredPattern } from './sacred-pattern.js';
 import { createVersionLibrary } from './experiment-versions.js';
@@ -907,10 +907,9 @@ function setInputState(name, state, detail) {
   if (output) output.textContent = String(detail || state);
 }
 
-function trackingModelState(name, errorKey) {
-  const camera = tracking?.getFrame?.()?.camera || trackingFrame.camera;
+function trackingModelState(name, errorKey, hasSource) {
   const reported = latestTrackingStatus[`${name}Status`];
-  if (!camera.active) {
+  if (!hasSource) {
     if (reported === 'unavailable' || latestTrackingStatus[errorKey]) return 'unavailable';
     if (reported === 'live') return 'ready';
     return 'waiting';
@@ -922,8 +921,8 @@ function trackingModelState(name, errorKey) {
   return 'waiting';
 }
 
-function modelDetail(state) {
-  if (state === 'live') return 'model live';
+function modelDetail(state, clip) {
+  if (state === 'live') return clip ? 'model live · stage video' : 'model live';
   if (state === 'ready') return 'model ready · camera offline';
   if (state === 'loading') return 'model loading';
   if (state === 'unavailable') return 'model unavailable';
@@ -932,8 +931,11 @@ function modelDetail(state) {
 }
 
 function updateInputRitual() {
-  const camera = tracking?.getFrame?.()?.camera || trackingFrame.camera;
-  const cameraLoading = latestTrackingStatus.status === 'loading' && !camera.active;
+  const input = tracking?.getFrame?.() || trackingFrame;
+  const camera = input.camera;
+  const clip = input.performerSource === 'clip';
+  const hasPerformer = clip || camera.active;
+  const cameraLoading = cameraPending && !camera.active;
   const cameraState = camera.active
     ? 'live'
     : cameraLoading
@@ -950,13 +952,13 @@ function updateInputRitual() {
         : 'standby · press C';
   setInputState('camera', cameraState, cameraDetail);
 
-  const handState = trackingModelState('hand', 'handError');
-  const poseState = trackingModelState('pose', 'poseError');
-  const faceState = trackingModelState('face', 'faceError');
-  const objectState = trackingModelState('object', 'objectError');
-  setInputState('hands', handState, modelDetail(handState));
-  setInputState('pose', poseState, modelDetail(poseState));
-  setInputState('objects', objectState, modelDetail(objectState));
+  const handState = trackingModelState('hand', 'handError', hasPerformer);
+  const poseState = trackingModelState('pose', 'poseError', hasPerformer);
+  const faceState = trackingModelState('face', 'faceError', hasPerformer);
+  const objectState = trackingModelState('object', 'objectError', camera.active || controls.clipTracking);
+  setInputState('hands', handState, modelDetail(handState, clip));
+  setInputState('pose', poseState, modelDetail(poseState, clip));
+  setInputState('objects', objectState, modelDetail(objectState, controls.clipTracking));
   const faceCount = trackingFrame?.faces?.length || 0;
   if (faceState === 'live') setInputState('face', 'live', faceCount ? `${faceCount} face · dedicated landmarks` : 'model ready · searching');
   else if (faceState === 'ready') setInputState('face', 'ready', 'dedicated model ready · camera offline');
@@ -2132,6 +2134,8 @@ localClip.addEventListener('seeking', () => {
   stringStage.releaseHands(time);
   beaconScore.resetFilmMotion();
 });
+const stopPigment = $('[data-stop-pigment]');
+const rehearsalHand = $('[data-rehearsal-hand]');
 const performerStatus = $('[data-clip-performer-status]');
 const performerButton = $('[data-clip-performer]');
 function clipStagePoint(point) {
@@ -2139,13 +2143,15 @@ function clipStagePoint(point) {
   return box ? { ...point, x: box[0] + point.x * box[2], y: box[1] + point.y * box[3] } : point;
 }
 const clips = bindClips({
-  onCueChange(active) {
+  onCueChange(active, kind) {
     const stop = $('[data-stop-dance]');
     if (!active && !stop.hidden) {
       beaconScore.stop();
       setFrameStringsEnabled(false);
     }
-    stop.hidden = !active;
+    stop.hidden = !active || kind !== 'dance';
+    stopPigment.hidden = !active || kind !== 'pigment';
+    localClip.style.objectFit = stopPigment.hidden ? '' : 'contain';
   },
   panel: backgroundSettings, localVideo: localClip, session: samplerSession,
   onPerformerSource(source) {
@@ -4724,8 +4730,9 @@ function stopCaptureStream() {
   lastCaptureCompositeAt = -Infinity;
 }
 
-function mediaCover(media, width, height) {
-  const scale = Math.max(width / media.videoWidth, height / media.videoHeight);
+function stageVideoBox(media, width, height) {
+  const fit = media.style.objectFit === 'contain' ? Math.min : Math.max;
+  const scale = fit(width / media.videoWidth, height / media.videoHeight);
   const w = media.videoWidth * scale, h = media.videoHeight * scale;
   return [(width - w) / 2, (height - h) / 2, w, h];
 }
@@ -4793,7 +4800,7 @@ function compositeCaptureFrame(time, force = false) {
     captureContext.fillRect(0, 0, width, height);
     captureContext.globalAlpha = CONFIG.focusField.shaderOpacity;
   } else if (controls.clipActive && localClip.readyState >= 2) {
-    captureContext.drawImage(localClip, ...mediaCover(localClip, width, height));
+    captureContext.drawImage(localClip, ...stageVideoBox(localClip, width, height));
     captureContext.globalCompositeOperation = 'screen';
     captureContext.globalAlpha = controls.clipEffects;
   } else if (document.body.dataset.cameraVisible === 'true' && video.readyState >= 2
@@ -5420,7 +5427,7 @@ function frame(time) {
     frameZoneClock += dt * 1000;
     if (controls.clipActive && localClip.videoWidth) {
       const { clientWidth: width, clientHeight: height } = stage;
-      controls.clipCover = mediaCover(localClip, width, height).map((value, index) => value / (index % 2 ? height : width));
+      controls.clipCover = stageVideoBox(localClip, width, height).map((value, index) => value / (index % 2 ? height : width));
     } else controls.clipCover = null;
     sampleTracking(time);
     if (controls.roomEnabled) {
@@ -6339,10 +6346,12 @@ function resumeFromHome() {
   homeButton.focus({ preventScroll: true });
 }
 
-$('[data-stop-dance]').addEventListener('click', () => {
+function stopFilmCue() {
   clips.close();
   homeButton.focus({ preventScroll: true });
-});
+}
+$('[data-stop-dance]').addEventListener('click', stopFilmCue);
+stopPigment.addEventListener('click', stopFilmCue);
 
 const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platform'], ['low-tide', 'tide']]);
 
@@ -7852,6 +7861,14 @@ function storyKeyName(key) {
 function updateRecipeReadout(time) {
   if (time-lastRecipeReadout < 250) return;
   lastRecipeReadout = time;
+  if (!stopPigment.hidden) {
+    const hand = measuredPigment(tracking.getFrame());
+    const signs = [];
+    if (hand?.openPalm) signs.push('Open palm');
+    if (hand?.copperPinch) signs.push('Copper pinch');
+    const label = signs.join(' + ') || (hand?.measured ? 'Hand tracked' : 'Finding hand');
+    if (rehearsalHand.textContent !== label) rehearsalHand.textContent = label;
+  }
   updateCardState();
   const id = currentStory();
   const variant = storyVersions.get(id);
@@ -8354,6 +8371,7 @@ function applyWorkflowSettings(next, previous) {
 
 function performStory(next) {
   if (cueArchived(storyRecipe(next)) || cueArchived(storySettings(next))) { setStatus('Restore this template in Visual → Versions'); return; }
+  if (next !== 'pigment' && !stopPigment.hidden) clips.close();
   if (next !== 'kosmodrom' && clips.isPlaying(CONFIG.kosmodrom.portraitFilm)) clips.close();
   if (presets.cues[next]) { applyPerformanceCue(next); return; }
   if (!presets.workflows[next]) { toggleShaperDemo(next); return; }
@@ -8537,6 +8555,18 @@ function closeGestureFilm() {
   watchGesture.setAttribute('aria-expanded', 'false');
 }
 
+$('[data-pigment-rehearse]').addEventListener('click', () => {
+  if (previewStory !== 'pigment') return;
+  if (cueArchived(storySettings('pigment')) || cueArchived(storyRecipe('pigment'))) {
+    setStatus('Restore this template in Visual → Versions');
+    return;
+  }
+  closeStory();
+  clips.playCue({ start: 29.5, end: 32, performer: true }, 'pigment');
+  performStory('pigment');
+  stopPigment.focus({ preventScroll: true });
+});
+
 watchGesture.addEventListener('click', () => {
   const story = presets.stories[previewStory];
   const film = story?.gestureFilm;
@@ -8641,6 +8671,7 @@ function previewTemplate(button) {
   image.src = button.querySelector('img')?.src || './assets/story-' + id + '.jpg';
   image.alt = story.name + ' on the dance take';
   watchGesture.hidden = !story.gestureFilm;
+  $('[data-pigment-rehearse]').hidden = id !== 'pigment';
   watchGesture.textContent = id === 'pigment' ? 'Watch gesture' : 'Watch take';
   renderStoryDetails(id);
   $('[data-story-apply]').textContent = button.dataset.demoTemplate ? 'Play score' : 'Apply scene';
@@ -9247,10 +9278,20 @@ else if (entry.dataset.earlyEnter?.startsWith('story:')) openStoryLink(entry.dat
 else if (entry.dataset.earlyEnter?.startsWith('tool:')) openHomeTool(entry.dataset.earlyEnter.slice(5));
 else if (entry.dataset.earlyEnter === 'pointer') startPointerPerformance();
 else if (entry.dataset.earlyEnter === 'camera') startCameraPerformance();
+function measuredPigment(inputs) {
+  const study = overlayCanvas.dataset;
+  if (controls.geometryMuted || controls.lightScore.study !== 'pigment-relief' ||
+      study.trackingStudy !== 'pigment-relief' || inputs.performerSource === 'none') return null;
+  const source = study.studySource || '';
+  const playing = inputs.performerSource !== 'clip' || (!localClip.paused && !localClip.seeking && !localClip.ended);
+  const measured = playing && inputs.hands.length > 0 && Number(study.studySegments) > 0 && /^\d+ hands? ·/.test(source);
+  return { input: inputs.performerSource, measured,
+    openPalm: measured && source.includes('open palm'), copperPinch: measured && source.includes('copper pinch') };
+}
 window.mythTraceStage = bindStageLink($('#stage-link'), () => {
   const inputs = tracking.getFrame();
   return {
-    scene: currentStory(), previewFilm: filmChapters.snapshot(previewStory), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
+    scene: currentStory(), pigment: measuredPigment(inputs), previewFilm: filmChapters.snapshot(previewStory), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
     strength: controls.lightScore.strength, lightAgent: beaconScore.snapshot(),
     tracking: { camera: inputs.camera.active, performerSource: inputs.performerSource, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
     frame: {

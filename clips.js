@@ -143,12 +143,12 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
       readout.textContent = 'This phrase is outside the film.';
     }
   });
-  function playCue(cue) {
+  function playCue(cue, kind = 'dance') {
     close();
     managed = true;
     pendingCue = cue;
     performerButton.setAttribute('aria-pressed', String(cue.performer));
-    onCueChange?.(true);
+    onCueChange?.(true, kind);
     void showFile(danceUrl, 'DSCF4882 · dance');
   }
   function exportCue() {
