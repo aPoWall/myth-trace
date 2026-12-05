@@ -1,9 +1,10 @@
+import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js';
 import { studioOnly } from './studio-only.js';
 import { CONFIG } from './config.js';
 import { heardAgentCommand } from './stage-agent.js';
-import { defaultGeometry, geometryLayers, normalizeGeometry, parseGeometryCommand, normalizeShadow, scatterShapes } from './geometry-mix.js';
+import { defaultGeometry, geometryLayers, parseGeometryCommand, scatterShapes } from './geometry-mix.js';
 
-export function bindGeometryControls({ panel, voicePanel, musicPanel, read, apply, applyShadow, microphone, setAppMic, dispatchCommand, cancelCommand, onListening, onTranscript, speechLanguage }) {
+export function bindGeometryControls({ panel, voicePanel, musicPanel, read, apply, exportPreset, applyPreset, applyShadow, microphone, setAppMic, dispatchCommand, cancelCommand, onListening, onTranscript, speechLanguage }) {
   const find = selector => panel.querySelector(selector) || voicePanel?.querySelector(selector);
   const status = find('[data-sotnik-status]');
   const record = find('[data-geometry-record]');
@@ -188,25 +189,14 @@ export function bindGeometryControls({ panel, voicePanel, musicPanel, read, appl
   form.addEventListener('submit', event => { event.preventDefault(); enact(command.value); });
   find('[data-sotnik-analyse]').addEventListener('click', () => void applyShadow(command.value || lastDirection));
   find('[data-geometry-export]').addEventListener('click', () => {
-    const encoded = JSON.stringify({ format: 'mythtrace-geometry', version: 1, ...normalizeGeometry(read()) }, null, 2);
-    const url = URL.createObjectURL(new Blob([encoded], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'mythtrace-geometry.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 500);
+    downloadGeometryPreset(exportPreset());
   });
   find('[data-geometry-import]').addEventListener('click', () => file.click());
   file.addEventListener('change', async () => {
     const selected = file.files?.[0];
     if (!selected) return;
     try {
-      if (selected.size > 16384) throw new Error();
-      const preset = JSON.parse(await selected.text());
-      if (preset?.format !== 'mythtrace-geometry' || preset.version !== 1
-        || !preset.layers || Array.isArray(preset.layers)) throw new Error();
-      if (preset.shadow !== null && !normalizeShadow(preset.shadow)) throw new Error();
-      apply(normalizeGeometry(preset));
+      applyPreset(await readGeometryPresetFile(selected));
       status.textContent = 'Preset loaded';
     } catch { status.textContent = 'Could not open the MythTrace preset'; }
     file.value = '';

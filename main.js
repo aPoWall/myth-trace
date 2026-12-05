@@ -1,8 +1,10 @@
-import { bindBeaconScore } from './beacon-score.js?v=geometry-duet-20261205.1';
+import { createGeometryPresets } from './geometry-preset.js';
+import { bindSetupLibrary } from './setup-library.js';
+import { bindBeaconScore } from './beacon-score.js?v=named-setups-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
-import { bindGeometryControls } from './geometry-controls.js';
+import { bindGeometryControls } from './geometry-controls.js?v=named-setups-20261205.1';
 import { createStageAgent } from './stage-agent.js';
 import { createStoryPlanner, createStoryVersions, storyChanges } from './story-variants.js';
 import { createGuestPart } from './stage-guest.js';
@@ -1876,9 +1878,11 @@ const entityConsole = createEntityConsole({
 });
 const entityUpdateFrame = { time: 0, tracking: emptyTracking, audio: emptyAudio, controls };
 const samplerSession = createSamplerSession();
+let setupStorage;
+try { setupStorage = window.localStorage; } catch { /* File import and export remain available. */ }
 const beaconScore = bindBeaconScore({
   panel: $('[data-beacon-score-panel]'), toggle: $('[data-light-agent]'),
-  session: samplerSession, storage: localStorage, announce: setStatus,
+  session: samplerSession, storage: setupStorage, announce: setStatus,
   readGeometry: () => controls.lightScore,
   stringIsActive: instrument => instrument === 'Frame Strings' ? frameStrings.canAccompany : stringStage.canAccompany,
 });
@@ -6483,7 +6487,8 @@ function handleKey(event) {
       if (event.key.toLowerCase() !== 'x') return;
     }
   }
-  if (event.code === 'KeyX' && event.target.closest?.('#voice-looper') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if (event.code === 'KeyX' && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      event.target.closest?.('#voice-looper, [data-setup-library]') && !event.target.matches?.('[data-setup-name]')) {
     event.preventDefault();
     if (!event.repeat) panicOutputs();
     return;
@@ -7258,7 +7263,10 @@ async function applyAgentAction(action, current) {
   }
 }
 
+const geometryPresets = createGeometryPresets(() => controls.lightScore, configureLightScore, beaconScore);
+bindSetupLibrary({ panel:$('[data-setup-library]'), storage:setupStorage, ...geometryPresets });
 geometryControls = bindGeometryControls({
+  ...geometryPresets,
   panel: patchPanel, voicePanel: agentPanel, musicPanel, read: () => controls.lightScore, apply: configureLightScore, applyShadow: analyseStage,
   dispatchCommand: stageAgent.submit,
   cancelCommand: () => {
@@ -8803,7 +8811,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'geometry-duet-20261205.1';
+const publicBuild = 'named-setups-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

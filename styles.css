@@ -1383,6 +1383,60 @@ body[data-frame-drawing="true"] #stage { cursor: crosshair; touch-action: none; 
 }
 .music-console__transport button { min-height: 34px; padding: 8px 11px; border-right: 1px solid rgba(255,255,255,.16); font-size: 8px; }
 .music-console__transport output { overflow: hidden; padding: 10px 12px; color: #a8b1ba; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.setup-library {
+  border-top: 0;
+  border-bottom: 1px solid rgba(255,255,255,.2);
+}
+.setup-library__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+.setup-library__controls :is([data-setup-name], select, button) {
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid #454e55;
+  background: #0c1014;
+  color: #b8c0c8;
+  font-size: 11px;
+}
+.setup-library__controls [data-setup-name] {
+  font-size: 16px;
+}
+.setup-library__controls [data-setup-name]::placeholder {
+  color: #88939c;
+  font-size: 11px;
+}
+.setup-library__controls button {
+  text-transform: uppercase;
+}
+.setup-library__controls button:enabled:is(:hover, :focus-visible) {
+  background: #e1e6eb;
+  color: #07080a;
+}
+.setup-library__controls :is(select, button):disabled {
+  color: #727d86;
+  cursor: default;
+}
+.setup-library__files {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: inherit;
+}
+.setup-library__status {
+  grid-column: 1 / -1;
+  color: #a8b1ba;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.setup-library__status:empty {
+  display: none;
+}
+
 .music-layers { border-bottom: 1px solid rgba(255,255,255,.2); }
 .music-layers > div { display: grid; grid-template-columns: minmax(125px, 1fr) minmax(65px, 1.5fr) 38px minmax(65px, 1fr); align-items: center; gap: 10px; min-height: 38px; padding-right: 12px; border-bottom: 1px solid rgba(255,255,255,.12); }
 .music-layers > div:last-child { border-bottom: 0; }

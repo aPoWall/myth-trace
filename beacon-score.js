@@ -106,8 +106,37 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     geometryHint.textContent = hints[geometryMode.value];
   }
 
+  function getPreferences() {
+    return {
+      template:choose.value, bpm:Number(tempo.value), level:Number(level.value),
+      travel:Number(travel.value), followStrings:followStrings.checked, geometryMode:geometryMode.value,
+    };
+  }
   function save() {
-    try { storage.setItem(storageKey, JSON.stringify({template:choose.value, bpm:+tempo.value, level:+level.value, travel:+travel.value, followStrings:followStrings.checked, geometryMode:geometryMode.value})); } catch {}
+    try { storage.setItem(storageKey, JSON.stringify(getPreferences())); } catch {}
+  }
+  function restorePreferences(value) {
+    const inRange = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+    if (value?.version !== 1 || typeof value.template !== 'string' || !Object.hasOwn(scores, value.template) ||
+        ![...geometryMode.options].some(option => option.value === value.geometryMode) ||
+        !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
+        typeof value.followStrings !== 'boolean') throw new Error('Invalid Beacon score settings');
+
+    choose.value = value.template;
+    tempo.value = value.bpm;
+    level.value = value.level;
+    travel.value = value.travel;
+    followStrings.checked = value.followStrings;
+    geometryMode.value = value.geometryMode;
+    travelValue.textContent = travel.value;
+    panel.querySelector('[data-bpm-value]').textContent = tempo.value;
+    pendingString = lastReply = glowPoint = glowStyle = null;
+    gesture.reset();
+    lastPointer = null;
+    pointerUntil = beat = next = 0;
+    setMixLevel();
+    showVoicing();
+    save();
   }
   function report(message) {
     if (status.textContent !== message) announce('Light agent · ' + message);
@@ -333,6 +362,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   showVoicing();
   report('Off');
   return {
+    preferences:getPreferences, restorePreferences,
     update, stop, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,

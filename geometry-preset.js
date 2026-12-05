@@ -1,0 +1,38 @@
+import { normalizeGeometry, normalizeShadow } from './geometry-mix.js';
+
+export function downloadGeometryPreset(preset, filename = 'mythtrace-geometry.json') {
+  const blob = new Blob([JSON.stringify(preset, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+
+export async function readGeometryPresetFile(file) {
+  if (file.size > 16384) throw new Error('Setup file exceeds 16 KB');
+  return JSON.parse(await file.text());
+}
+
+export function createGeometryPresets(read, apply, beacon) {
+  function exportPreset() {
+    return {
+      format:'mythtrace-geometry', version:1,
+      ...normalizeGeometry(read()),
+      beaconScore:{ version:1, ...beacon.preferences() },
+    };
+  }
+  function applyPreset(preset) {
+    if (preset?.format !== 'mythtrace-geometry' || preset.version !== 1 ||
+        !preset.layers || typeof preset.layers !== 'object' || Array.isArray(preset.layers) ||
+        (preset.shadow != null && !normalizeShadow(preset.shadow))) {
+      throw new Error('Invalid Myth Trace geometry');
+    }
+    const geometry = normalizeGeometry(preset);
+    // Old geometry files change only geometry. Validate the entire score before
+    // touching either half of a combined preset.
+    if (Object.hasOwn(preset, 'beaconScore')) beacon.restorePreferences(preset.beaconScore);
+    apply(geometry);
+  }
+  return { exportPreset, applyPreset };
+}
