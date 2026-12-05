@@ -7,13 +7,19 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=m
 try {
   const context = await browser.newContext({ viewport: { width: 920, height: 700 } });
   const page = await context.newPage();
-  await page.addInitScript(webm => {
+  await page.addInitScript(({webm, missingDuration}) => {
+    if (missingDuration) {
+      const nativeDuration = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'duration').get;
+      Object.defineProperty(HTMLMediaElement.prototype, 'duration', { get() {
+        return this.hasAttribute('data-take-player') ? Infinity : nativeDuration.call(this);
+      } });
+    }
     if (webm) {
       const supported = MediaRecorder.isTypeSupported.bind(MediaRecorder);
       MediaRecorder.isTypeSupported = mime => mime.startsWith('video/webm') && supported(mime);
     }
     navigator.mediaDevices.getUserMedia = async () => { throw new Error('Physical devices are disabled in QA'); };
-  }, process.argv.includes('--webm'));
+  }, {webm: process.argv.includes('--webm'), missingDuration: process.argv.includes('--unknown-duration')});
   const openCapture = async () => {
     await page.goto(origin + '/?panel=light');
     await page.locator('[data-score-template]').selectOption('train');
@@ -31,7 +37,15 @@ try {
     await page.locator('[data-capture-audio]').setChecked(sound);
     await record.click();
     await page.waitForFunction(() => document.querySelector('[data-capture-record]').dataset.recording === 'true');
-    await page.waitForTimeout(2200);
+    const elapsed = () => {
+      const match = document.querySelector('[data-capture-status]').textContent.match(/^(\d+)s ·/);
+      return match && Number(match[1]);
+    };
+    await page.waitForFunction(elapsed, null, {timeout: 8000});
+    await page.locator('[data-capture-close]').click();
+    await page.waitForTimeout(1200);
+    await page.keyboard.press('l');
+    assert.ok(await page.evaluate(elapsed) >= 2, 'elapsed time resumes from the ongoing take');
     await record.click();
     await page.waitForFunction(n => document.querySelectorAll('.capture-take').length === n, expectedCount);
     await page.waitForFunction(() => !document.querySelector('[data-capture-record]').disabled);
@@ -62,8 +76,16 @@ try {
   if (process.argv.includes('--webm')) {
     assert.match(await rows.nth(0).locator('a').getAttribute('download'), /\.webm$/);
   }
-  assert.ok(await player.evaluate(v => Number.isFinite(v.duration) && v.seekable.length > 0),
-    'native timeline exposes a usable seek range');
+  const seek = page.locator('[data-take-seek]');
+  if (process.argv.includes('--unknown-duration')) assert.ok(await seek.isVisible());
+  if (await seek.isVisible()) {
+    await player.evaluate(v => { v.pause(); v.currentTime = 0; });
+    await seek.fill('1');
+    await page.waitForFunction(() => document.querySelector('[data-take-player]').currentTime >= .9);
+  } else {
+    assert.ok(await player.evaluate(v => Number.isFinite(v.duration) && v.seekable.length > 0),
+      'native timeline or recorded-duration slider must be available');
+  }
   const firstSrc = await player.evaluate(v => v.currentSrc);
   await playAndSeek();
   await preview(1);

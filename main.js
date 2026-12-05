@@ -287,6 +287,8 @@ const captureStatusOutput = $('[data-capture-status]');
 const captureTakes = $('[data-capture-takes]');
 const takePreview = $('#take-preview');
 const takePlayer = $('[data-take-player]');
+const takeSeek = $('[data-take-seek]');
+let captureClockTimer = null;
 const takePreviewStatus = $('[data-take-preview-status]');
 let previewTake = null;
 const captureCapacity = $('[data-capture-capacity]');
@@ -4067,6 +4069,7 @@ function setCaptureConsole(active) {
   capturePanel.hidden = !open;
   if (!open) {
     captureGuide.hidden = true;
+    stopCaptureClock();
     closeTakePreview();
   }
   capturePanel.dataset.open = String(open);
@@ -4890,6 +4893,7 @@ function closeTakePreview(restoreFocus = false) {
   previewTake = null;
   takePreview.hidden = true;
   takePlayer.pause();
+  takeSeek.parentElement.hidden = true;
   takePlayer.removeAttribute('src');
   takePlayer.load();
   takePreviewStatus.textContent = '';
@@ -4927,6 +4931,23 @@ function renderTakeMetadata() {
   if (previewTake.hasAudio === true) details.push('stage sound');
   if (previewTake.hasAudio === false) details.push('silent');
   takePreviewStatus.textContent = details.join(' · ');
+  // Some recorder containers carry no finite duration or native seek range.
+  // The recorder's elapsed time still bounds playback for a local Blob.
+  takeSeek.max = String(previewTake.durationMs / 1000);
+  takeSeek.value = '0';
+  const last = takePlayer.seekable.length - 1;
+  const nativeTimeline = Number.isFinite(takePlayer.duration) && last >= 0 &&
+    takePlayer.seekable.end(last) >= Math.max(.05, takePlayer.duration - .3);
+  takeSeek.parentElement.hidden = previewTake.durationMs <= 0 || nativeTimeline;
+}
+
+function activeCaptureLabel(state) {
+  return `${Math.floor(state.durationMs / 1000)}s · ${captureCanvas.width}×${captureCanvas.height} · ${captureIncludesAudio ? 'stage sound' : 'silent'} · max ${Math.round(CONFIG.performanceCapture.maxDurationMs / 60000)} min`;
+}
+
+function stopCaptureClock() {
+  clearInterval(captureClockTimer);
+  captureClockTimer = null;
 }
 
 function renderCaptureSurface() {
@@ -4943,11 +4964,18 @@ function renderCaptureSurface() {
     ? `stop + save ${captureIncludesAudio ? 'AV' : 'visual'} take`
     : (captureAudioToggle.checked ? 'Record video + sound' : 'Record silent video');
   if (captureAudioToggle) captureAudioToggle.disabled = state.active || state.pendingWrites > 0;
+  captureStatusOutput.setAttribute('aria-live', state.active ? 'off' : 'polite');
   captureStatusOutput.textContent = state.active
-    ? `recording locally · ${captureCanvas.width}×${captureCanvas.height} · ${captureIncludesAudio ? 'live synth/sample/voice/Tristan-file mix + ' : ''}projector image · ${Math.round(state.durationMs / 1000)}s · max ${Math.round(CONFIG.performanceCapture.maxDurationMs / 60000)} min`
+    ? activeCaptureLabel(state)
     : state.status === 'unsupported'
       ? 'MediaRecorder unavailable · stage remains live'
       : state.error || captureRouteError || (captureAudioToggle.checked ? 'Ready · video + stage sound' : 'Ready · silent video');
+  if (state.active && !capturePanel.hidden) {
+    if (captureClockTimer === null) captureClockTimer = setInterval(() => {
+      const current = performanceRecorder.getState();
+      if (current.active) captureStatusOutput.textContent = activeCaptureLabel(current);
+    }, 1000);
+  } else stopCaptureClock();
   captureCapacity.textContent = `${takes.length} / ${CONFIG.performanceCapture.maxTakes} takes · ${formatMegabytes(state.totalBytes)} / ${formatMegabytes(CONFIG.performanceCapture.maxBytes)}`;
   renderScoreSurface();
   if (previewTake && !takes.some(take => take.id === previewTake.id)) closeTakePreview();
@@ -6581,7 +6609,7 @@ function togglePause() {
 }
 
 function handleKey(event) {
-  if (event.target === takePlayer && event.key !== 'Escape' && !['KeyX', 'KeyL'].includes(event.code)) return;
+  if ((event.target === takePlayer || event.target === takeSeek) && event.key !== 'Escape' && !['KeyX', 'KeyL'].includes(event.code)) return;
   if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
     const typing = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
     if (event.key === 'Home' && !typing && entry.dataset.hidden === 'true') {
@@ -7439,6 +7467,12 @@ captureAudioToggle?.addEventListener('change', () => { captureRouteError = ''; r
 captureTakes.addEventListener('click', handleCaptureTakesClick);
 takePreview.querySelector('[data-take-preview-close]').addEventListener('click', () => closeTakePreview(true));
 takePlayer.addEventListener('loadedmetadata', renderTakeMetadata);
+takeSeek.addEventListener('input', () => {
+  if (previewTake && takePlayer.readyState >= 1) takePlayer.currentTime = Number(takeSeek.value);
+});
+takePlayer.addEventListener('timeupdate', () => {
+  if (previewTake && !takeSeek.parentElement.hidden) takeSeek.value = String(takePlayer.currentTime);
+});
 takePlayer.addEventListener('error', () => {
   if (previewTake && takePlayer.error) takePreviewStatus.textContent = 'This browser could not play the take. Download the file to open it.';
 });
@@ -8931,7 +8965,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'take-preview-20261205.1';
+const publicBuild = 'take-preview-20261205.2';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
