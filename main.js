@@ -37,11 +37,11 @@ import { createOverlay } from './overlay.js?v=frame-labels-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=clip-scan-20261205.1';
-import { bindStageLink } from './stage-link.js?v=sector-silence-20261205.1';
+import { bindStageLink } from './stage-link.js?v=beacon-audio-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=film-phrase-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=sector-silence-20261205.1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
-import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=clip-scan-20261205.1';
+import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=beacon-audio-20261205.1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
@@ -2013,11 +2013,12 @@ sectorPreview.onclick = () => {
   if (sectorPreview.getAttribute('aria-pressed') === 'true') sectorDeck.stop('preview');
   else void sectorDeck.play(sectorDeck.selected, .8, 'preview');
 };
-$('[data-sector-stop]').onclick = () => {
+function stopSectorSamples() {
   sectorDeck.stopSamples();
   sectorArm.setAttribute('aria-pressed', 'false');
   sectorStatus.value = 'Samples stopped';
-};
+}
+$('[data-sector-stop]').onclick = stopSectorSamples;
 $('[data-sector-level]').oninput = event => sectorDeck.setLevel(Number(event.target.value));
 sectorArm.onclick = async () => {
   await sectorDeck.arm(!sectorDeck.armed);
@@ -9547,7 +9548,21 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
       status: framePanel.querySelector('[data-frame-strings-status]').textContent,
     },
   };
-}, strength => configureLightScore({strength}), beaconScore.snapshot, () => sectorDeck.playback);
+}, strength => configureLightScore({strength}), beaconScore.snapshot, () => sectorDeck.playback, Object.freeze({
+  read() {
+    return {sector: sectorDeck.playback,
+      arrangement: stageArrangement.id ? {id: stageArrangement.id, playing: Boolean(stageArrangement.state)} : null,
+      loopPhase: voiceLoopPanel?.playbackPhase ?? null};
+  },
+  stop(source) {
+    if (source === 'sector') stopSectorSamples();
+    if (source === 'arrangement' && stageArrangement.id) {
+      stopStageArrangement();
+      renderMusicTransport();
+    }
+    if (source === 'loop') voiceLoopPanel?.stopPlayback();
+  },
+}));
 entry.dataset.stageReady = 'true';
 const instrumentRoute = new URLSearchParams(location.search).get('panel');
 if (homeScores.has(instrumentRoute)) {

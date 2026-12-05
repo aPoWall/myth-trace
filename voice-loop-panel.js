@@ -177,6 +177,11 @@ export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDe
   });
   render(engine.getState());
   return {
+    get playbackPhase() { return engine.getState().phase; },
+    stopPlayback() {
+      const phase = engine.getState().phase;
+      if (phase === 'playing' || phase === 'starting') engine.stop();
+    },
     open, syncDevices, readPlaybackSignal: engine.readPlaybackSignal, panic: engine.panic, destroy: engine.destroy,
     hideForNavigation() {
       if (root.hidden) return;

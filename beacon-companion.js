@@ -62,6 +62,9 @@ const panelMarkup = `
     .mini { width: auto; }
     .mini main { display: none; }
     main { max-height: calc(76dvh - 56px); overflow-y: auto; overscroll-behavior: contain; }
+    #sources { display: grid; gap: 5px; margin-top: 8px; }
+    #sources[hidden], #sources button[hidden] { display: none; }
+    #sources button { text-align: left; }
     #score { margin-top: 9px; padding-top: 8px; border-top: 1px solid #536059; }
     #score .bar { gap: 6px; }
     #score button { flex-shrink: 0; }
@@ -93,6 +96,11 @@ const panelMarkup = `
       <div class="bar">
         <small id="rec"></small>
         <button id="tap" type="button" title="Нажми несколько раз в ритм. Только измерение, без звука.">Tap BPM</button>
+      </div>
+      <div id="sources" role="group" aria-label="Источники звука" hidden>
+        <button type="button" data-stop-source="sector" hidden></button>
+        <button type="button" data-stop-source="arrangement" hidden></button>
+        <button type="button" data-stop-source="loop" hidden></button>
       </div>
       <section id="score" aria-label="Музыкальное сопровождение" hidden>
         <div class="bar">
@@ -414,6 +422,34 @@ function mountBeacon() {
   const walk = bindPalmWalk(root, signal, () => tempo);
   const watch = bindPalmWatch(host, root.querySelector('#pw-watch'));
 
+  const sources = root.querySelector('#sources');
+  const sectorStop = sources.querySelector('[data-stop-source="sector"]');
+  const arrangementStop = sources.querySelector('[data-stop-source="arrangement"]');
+  const loopStop = sources.querySelector('[data-stop-source="loop"]');
+
+  function paintSources() {
+    const state = window.mythTraceStage?.playback?.read();
+    if (!state) { sources.hidden = true; return; }
+    const {sector, arrangement, loopPhase} = state;
+    sectorStop.hidden = !(sector.stage || sector.preview || sector.loading);
+    const lanes = [sector.stage && 'сцена', sector.preview && 'предпрослушивание', sector.loading && 'загрузка'].filter(Boolean);
+    text(sectorStop, 'Стоп семплов · ' + lanes.join(' + '));
+    arrangementStop.hidden = !arrangement;
+    if (arrangement) text(arrangementStop, 'Стоп партитуры · ' + arrangement.id + (arrangement.playing ? '' : ' · запуск'));
+    const recordingLoop = ['requesting', 'recording', 'finishing'].includes(loopPhase);
+    loopStop.hidden = !['starting', 'playing'].includes(loopPhase) && !recordingLoop;
+    loopStop.disabled = recordingLoop;
+    text(loopStop, recordingLoop ? 'Петля · идёт запись или подготовка' : 'Стоп голосовой петли');
+    sources.hidden = sectorStop.hidden && arrangementStop.hidden && loopStop.hidden;
+  }
+
+  sources.addEventListener('click', event => {
+    const button = event.target.closest('[data-stop-source]');
+    if (!button || button.disabled) return;
+    window.mythTraceStage?.playback?.stop(button.dataset.stopSource);
+    paintSources();
+  }, {signal});
+
   function paintScore() {
     const onStage = entry?.dataset.hidden === 'true' && entry.dataset.sessionHome !== 'true';
     const score = onStage && transport && window.mythTraceStage?.readScore?.();
@@ -451,6 +487,7 @@ function mountBeacon() {
     const cue = frameStatus || cueFor(scene.active, stageStatus());
     text(cueNode, frameStatus && /^[A-G][♭♯#b]?\d+ ·/.test(cue) ? 'Струна · ' + cue : cue);
     paintScore();
+    paintSources();
     let label = recording.active === null ? 'ЗАПИСЬ: ?' : '○ БЕЗ ЗАПИСИ';
     if (recording.active) {
       label = '● ЗАПИСЬ · ' + recording.sources.map(source => recordingNames[source]).join(' + ');
