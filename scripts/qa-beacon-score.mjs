@@ -36,10 +36,16 @@ try {
   await level.fill('100');
   await start.click();
   await assertEventually(async () => assert.equal(await start.getAttribute('aria-pressed'),'true'));
-  await page.mouse.move(350, 240); await page.mouse.down();
-  await page.mouse.move(780, 400, {steps: 25}); await page.mouse.up();
+  // Keep the pointer on the playable canvas through a full beat.
+  for (const y of [240, 450]) {
+    assert.equal(await page.evaluate(y => document.elementFromPoint(300, y)?.id, y), 'gl');
+  }
+  await page.mouse.move(300, 240);
+  await page.mouse.down();
+  await page.mouse.move(300, 450, {steps: 25});
   await assertEventually(async () => assert.match(await status.textContent(), /pointer/), 5000);
   await assertEventually(async () => assert.ok(await page.evaluate(() => window.qaPeak > .0001), 'no nonzero audio at output mixer'), 7000);
+  await page.mouse.up();
   // Supply lifecycle signals explicitly: headless pages can both report visible.
   async function visibility(hidden) {
     await page.evaluate(value => {
