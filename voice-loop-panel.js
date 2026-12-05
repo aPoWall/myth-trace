@@ -83,6 +83,12 @@ export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDe
     clearRequested = false;
     render(engine.getState());
     opener?.focus({ preventScroll: true });
+    // A direct URL has no opener; an old opener can also be hidden after navigation.
+    if (root.contains(document.activeElement)) {
+      const fallback = [...document.querySelectorAll('[data-home-open]')].find(element => element.getClientRects().length);
+      fallback?.focus({ preventScroll: true });
+      if (root.contains(document.activeElement)) document.activeElement?.blur();
+    }
   }
   openers.forEach(el => el.addEventListener('click', () => open(el)));
   button('close').addEventListener('click', close);

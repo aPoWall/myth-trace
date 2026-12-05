@@ -39,7 +39,7 @@ import { bindStageLink } from './stage-link.js?v=hud-score-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
-import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=portrait-loop-20261205.1';
+import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=train-rest-20261205.2';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
@@ -9044,7 +9044,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'train-rest-20261205.1';
+const publicBuild = 'train-rest-20261205.2';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
