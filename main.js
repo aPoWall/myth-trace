@@ -1,7 +1,7 @@
 import { filmPlacement, filmTransform } from './film-framing.js?v=pigment-framing-20261205.1';
 import { createGeometryPresets } from './geometry-preset.js?v=pigment-freeze-20261205.1';
-import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=pigment-freeze-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=pigment-score-20261205.1';
+import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=pigment-answer-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=pigment-answer-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js?v=film-performer-20261205.1';
@@ -2144,6 +2144,9 @@ localClip.addEventListener('seeking', () => {
   frameStrings.releaseHands(time);
   stringStage.releaseHands(time);
   beaconScore.resetFilmMotion();
+});
+localClip.addEventListener('pause', () => {
+  if (controls.clipPerformer) beaconScore.resetFilmMotion();
 });
 const stopPigment = $('[data-stop-pigment]');
 const rehearsalHand = $('[data-rehearsal-hand]');
@@ -9513,7 +9516,7 @@ function measuredPigment(inputs) {
   const source = study.studySource || '';
   const playing = inputs.performerSource !== 'clip' || (!localClip.paused && !localClip.seeking && !localClip.ended);
   const measured = playing && inputs.hands.length > 0 && Number(study.studySegments) > 0 && /^\d+ hands? ·/.test(source);
-  return { input: inputs.performerSource, measured,
+  return { input: inputs.performerSource, playing, measured,
     openPalm: measured && source.includes('open palm'), copperPinch: measured && source.includes('copper pinch') };
 }
 window.mythTraceStage = bindStageLink($('#stage-link'), () => {

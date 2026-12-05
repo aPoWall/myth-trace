@@ -105,7 +105,19 @@ const heldPigment = {
     beaconScore: { ...pigmentStrings.preset.beaconScore, level: 18 },
   },
 };
-const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop, pigmentDuet, pigmentStrings, heldPigment].map(setup => [setup.key, setup]));
+const pigmentAnswer = {
+  key: 'builtin:pigment-answer',
+  name: 'Pigment answer',
+  hint: 'Watch the pinch and open palm. Beacon answers with a single soft C after the hand releases.',
+  preset: {
+    ...heldPigment.preset,
+    filmCue: { ...heldPigment.preset.filmCue, rehearsal: {
+      ...heldPigment.preset.filmCue.rehearsal, strings: false, support: false,
+    } },
+    beaconScore: { ...heldPigment.preset.beaconScore, pigmentReply: 'phrase', level: 26 },
+  },
+};
+const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop, pigmentDuet, pigmentStrings, heldPigment, pigmentAnswer].map(setup => [setup.key, setup]));
 
 export function findSetupTemplate(name) {
   return templates.get('builtin:' + name);

@@ -100,6 +100,9 @@
             <button type="button" data-home-tool="pigment-duet">
               <b>Pigment duet</b><span>DSCF4882 · A hand opens and pinches to play two soft notes.</span>
             </button>
+            <button type="button" data-home-tool="pigment-answer">
+              <b>Pigment answer</b><span>Pinch, open, release. Hear one low note in the pause.</span>
+            </button>
             <button type="button" data-home-tool="pigment-strings">
               <b>Pigment strings</b><span>Play the wires over the dancer, with a soft C and G underneath.</span>
             </button>
@@ -1122,6 +1125,7 @@
         <label class="beacon-string-follow"><input type="checkbox" data-score-voice-room checked> Leave room for Voice Loop</label>
         <span class="beacon-gesture-hint">Beacon and Kosmodrom radio drop 12 dB during recording and 6 dB during playback. Strings keep their level.</span>
         <label>Gesture travel · <span data-travel-value>6</span>% <input type="range" min="3" max="20" value="6" data-score-travel aria-label="Minimum gesture travel in percent"></label>
+        <label hidden>Pigment response <select data-score-pigment-reply><option value="direct">Play each gesture</option><option value="phrase">Answer after the pair</option></select></label>
         <label hidden>Lead movement <select data-score-train-lead><option value="auto">Hands, body or face</option><option value="body">Body only</option></select></label>
         <label hidden>Train pulse <select data-score-train-rest><option value="pulse">Keep pulse</option><option value="wait">Wait for movement</option><option value="still">Rest after two held beats</option></select></label>
         <label hidden>Body root <select data-score-tide-root></select></label>
@@ -1642,7 +1646,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=portrait-closeup-20261205.1"></script>
+  <script type="module" src="./main.js?v=pigment-answer-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=radio-room-20261205.1"></script>
 
 </body>

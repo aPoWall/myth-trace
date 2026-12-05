@@ -76,6 +76,44 @@ export function createPigmentPhrase() {
   return { observe, reset };
 }
 
+// The two gestures on DSCF4882 are about 320 ms apart. Give the open palm
+// time to clear before answering, and discard a phrase that has gone stale.
+export function createPigmentAnswer() {
+  let pinchAt = null, openAt = null, lastSignAt = null, point = null;
+  let lastUpdate = -Infinity, source = null;
+  function reset() {
+    pinchAt = openAt = lastSignAt = point = source = null;
+    lastUpdate = -Infinity;
+  }
+  function phase() { return openAt !== null ? 'waiting for rest' : pinchAt !== null ? 'waiting for open palm' : 'listening'; }
+  function update(hand, onset, palm, time, beatMs) {
+    if (!hand || hand.playing === false || hand.input !== source || time - lastUpdate > 350) reset();
+    if (!hand || hand.playing === false) return null;
+    source = hand.input;
+    lastUpdate = time;
+    const activeSign = hand.measured && (hand.copperPinch || hand.openPalm);
+    if (activeSign) lastSignAt = time;
+    if (onset === 'pinch') {
+      pinchAt = time;
+      openAt = null;
+      point = null;
+    }
+    if (pinchAt === null) return null;
+    if (openAt === null) {
+      if (time - pinchAt > 750) { reset(); return null; }
+      if (onset === 'open') { openAt = time; point = palm && { x: palm.x, y: palm.y }; }
+      return null;
+    }
+    const gapMs = time - openAt;
+    if (gapMs > 1100 || (hand.measured && hand.copperPinch)) { reset(); return null; }
+    if (activeSign || time - lastSignAt < 175 || gapMs < Math.min(650, beatMs / 2)) return null;
+    const answer = { pairMs: Math.round(openAt - pinchAt), gapMs: Math.round(gapMs), point };
+    reset();
+    return answer;
+  }
+  return { update, reset, phase };
+}
+
 const pitchClasses = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 function pitchName(midi) {
   return pitchClasses[midi % 12] + (Math.floor(midi / 12) - 1);
@@ -107,7 +145,10 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   const travel = panel.querySelector('[data-score-travel]');
   const restBeats = panel.querySelector('[data-score-rest-beats]');
   const travelValue = panel.querySelector('[data-travel-value]');
+  const pigmentReply = panel.querySelector('[data-score-pigment-reply]');
+  const pigmentAnswer = createPigmentAnswer();
   const pigmentPhrase = createPigmentPhrase();
+  function resetPigment() { pigmentPhrase.reset(); pigmentAnswer.reset(); }
   const gesture = createScoreGesture();
   const mouth = createPortraitMouth();
   const mouthVoice = panel.querySelector('[data-score-mouth-voice]');
@@ -119,6 +160,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   const storageKey = 'mythtrace.beacon.score.v1';
   let preferences = {};
   try { preferences = JSON.parse(storage.getItem(storageKey)) || {}; } catch {}
+  pigmentReply.value = preferences.pigmentReply === 'phrase' ? 'phrase' : 'direct';
   if (Object.hasOwn(scores, preferences.template)) choose.value = preferences.template;
   tempo.value = Number.isFinite(preferences.bpm) ? clamp(preferences.bpm, 36, 90) : scores[choose.value].bpm;
   tideRoot.value = String(validTideRoot(preferences.tideRoot) ? preferences.tideRoot : defaultTideRoot);
@@ -180,8 +222,11 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     tideRoot.closest('label').hidden = choose.value !== 'tide';
     restBeats.closest('label').hidden = choose.value !== 'platform';
     const hint = panel.querySelector('[data-score-movement-hint]');
+    pigmentReply.closest('label').hidden = choose.value !== 'pigment';
     if (choose.value === 'pigment') {
-      hint.textContent = 'In Pigment, pinch for the root and open your palm for the fifth. Hold a sign to let it decay.';
+      hint.textContent = pigmentReply.value === 'phrase'
+        ? 'Pinch, then open your palm. Release the gesture for one soft reply in the gap.'
+        : 'In Pigment, pinch for the root and open your palm for the fifth. Hold a sign to let it decay.';
     } else if (choose.value === 'tide') {
       const root = Number(tideRoot.value);
       hint.textContent = `Lower your body for ${pitchName(root)}, rise for ${pitchName(root + 7)}. Or press and drag vertically. Hold still for silence.`;
@@ -220,6 +265,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
 
   function getPreferences() {
     return {
+      ...(choose.value === 'pigment' ? { pigmentReply: pigmentReply.value } : {}),
       template:choose.value, bpm:Number(tempo.value), trainRest:trainRest.value, trainLead:trainLead.value, level:Number(level.value),
       voiceRoom:voiceRoom.checked, tideRoot:Number(tideRoot.value), mouthVoice:mouthVoice.checked, restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, stringReply:stringReply.value, geometryMode:geometryMode.value,
     };
@@ -251,6 +297,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
         ![...geometryMode.options].some(option => option.value === value.geometryMode) ||
         !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
         (Object.hasOwn(value, 'trainLead') && !['auto', 'body'].includes(value.trainLead)) ||
+        (Object.hasOwn(value, 'pigmentReply') && !['direct', 'phrase'].includes(value.pigmentReply)) ||
         (Object.hasOwn(value, 'trainRest') && !['pulse','wait','still'].includes(value.trainRest)) ||
         (Object.hasOwn(value, 'tideRoot') && !validTideRoot(value.tideRoot)) ||
         (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
@@ -259,11 +306,12 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
         (Object.hasOwn(value, 'stringReply') && !['last','pair','anchor'].includes(value.stringReply)) ||
         typeof value.followStrings !== 'boolean') throw new Error('Invalid Beacon score settings');
 
-    pigmentPhrase.reset();
+    resetPigment();
     tide.reset();
     mouth.reset();
     resetTrain();
     choose.value = value.template;
+    pigmentReply.value = value.pigmentReply ?? 'direct';
     tempo.value = value.bpm;
     level.value = value.level;
     voiceRoom.checked = value.voiceRoom !== false;
@@ -454,7 +502,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     report(score.title + ' · ' + hit.instrument + ' · ' + (sourceNotes ? sourceNotes.join(' / ') : hit.sourceNote) + ' → ' + name + (sourceNotes ? ' · repeat bass' : '') + (step ? ' · ' + step + '/2' : '') + ' · ' + tempo.value + ' BPM');
   }
   function stop() {
-    pigmentPhrase.reset();
+    resetPigment();
     resetTrain();
     tide.reset();
     mouth.reset();
@@ -674,8 +722,31 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       }
     }
     if (mode === 'pigment') {
-      const sign = pigmentPhrase.observe(readPigment?.(tracking), time);
-      if (sign && !pendingString && !playingPair) {
+      const measured = readPigment?.(tracking);
+      const sign = pigmentPhrase.observe(measured, time);
+      if (pigmentReply.value === 'phrase') {
+        if (pendingString || playingPair) pigmentAnswer.reset();
+        else {
+          const before = pigmentAnswer.phase();
+          const answer = pigmentAnswer.update(measured, sign, hand?.palm, time, beatMs);
+          const phase = pigmentAnswer.phase();
+          if (!answer && phase !== before) {
+            report(phase === 'waiting for open palm' ? 'Pinch heard · open your palm'
+              : phase === 'waiting for rest' ? 'Pair heard · release for the reply' : 'Listening for a pinch');
+          }
+          if (answer) {
+            const midi = readRoot() + 12;
+            note(midi, .30, score);
+            lastReply = { direction: 'held', input: 'pigment', gesture: 'answer', midi, note: pitchName(midi),
+              at: time, pairMs: answer.pairMs, gapMs: answer.gapMs };
+            glowPoint = answer.point;
+            glowAt = time;
+            glowDirection = 'held';
+            glowStyle = null;
+            report(score.title + ' · pinch → open → rest · ' + lastReply.note);
+          }
+        }
+      } else if (sign && !pendingString && !playingPair) {
         const midi = readRoot() + 12 + (sign === 'open' ? 7 : 0);
         const direction = sign === 'open' ? 'rising' : 'falling';
         lastReply = { ...playGesture(midi, direction, 'pigment', score), gesture: sign, at: time };
@@ -793,6 +864,14 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     if (lastReply?.input === 'string') lastReply = null;
     save();
   };
+  pigmentReply.onchange = () => {
+    resetPigment();
+    lastReply = glowPoint = glowStyle = null;
+    showMovementHint();
+    showVoicing();
+    report(bus ? 'Listening for movement' : 'Off');
+    save();
+  };
   trainLead.onchange = trainRest.onchange = () => { resetTrain(); gesture.reset(); showMovementHint(); save(); };
   tideRoot.onchange = () => {
     tide.reset();
@@ -811,7 +890,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     gesture.reset();
     save();
   };
-  choose.onchange = () => { pigmentPhrase.reset(); resetTrain(); tide.reset(); mouth.reset(); platformPhrase = null; showMovementHint(); resetStrings(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
+  choose.onchange = () => { resetPigment(); resetTrain(); tide.reset(); mouth.reset(); platformPhrase = null; showMovementHint(); resetStrings(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -836,7 +915,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   labelCaptureScore();
   document.addEventListener('visibilitychange', () => {
     if (!bus) return;
-    pigmentPhrase.reset();
+    resetPigment();
     resetTrain();
     tide.reset();
     mouth.reset();
@@ -862,7 +941,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   return {
     preferences:getPreferences, restorePreferences,
     resetFilmMotion() {
-      pigmentPhrase.reset();
+      resetPigment();
       if (lastReply?.input === 'pigment') lastReply = null;
       tide.reset();
       gesture.reset();
@@ -887,6 +966,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       ...(radioActive && voiceGain() < 1 ? { radioRoomDb: Math.round(20 * Math.log10(voiceGain())) } : {}),
       ...(bus && voiceGain() < 1 ? { voiceRoomDb: Math.round(20 * Math.log10(voiceGain())) } : {}),
       ...(choose.value === 'train' ? { trainRest: trainRest.value, trainLead: trainLead.value, trainWaiting: trainRest.value !== 'pulse' && !trainArmed } : {}),
+      ...(choose.value === 'pigment' ? { pigmentReply: pigmentReply.value,
+        ...(pigmentReply.value === 'phrase' ? { phrasePhase: bus ? pigmentAnswer.phase() : 'off' } : {}) } : {}),
       ...(choose.value === 'tide' ? { tideRoot: Number(tideRoot.value), tideRootName: pitchName(Number(tideRoot.value)) } : {}),
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),
       geometryMode: geometryMode.value, followStrings: followStrings.checked, stringReply: stringReply.value, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply, ...(lastReply.sourceNotes ? { sourceNotes: [...lastReply.sourceNotes] } : {}) } : null,
