@@ -1,3 +1,4 @@
+import { filmPlacement, filmTransform } from './film-framing.js?v=pigment-framing-20261205.1';
 import { createGeometryPresets } from './geometry-preset.js?v=dance-phrase-20261205.1';
 import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=train-lead-20261205.1';
 import { bindBeaconScore } from './beacon-score.js?v=pigment-score-20261205.1';
@@ -2139,6 +2140,16 @@ localClip.addEventListener('seeking', () => {
 });
 const stopPigment = $('[data-stop-pigment]');
 const rehearsalHand = $('[data-rehearsal-hand]');
+const pigmentClose = $('[data-pigment-close]');
+let closeFilm = false;
+let lastFilmTransform = '';
+function setFilmClose(enabled) {
+  closeFilm = enabled;
+  pigmentClose.setAttribute('aria-pressed', String(enabled));
+  if (!enabled) lastFilmTransform = localClip.style.transform = '';
+  syncFilmPlacement();
+}
+pigmentClose.addEventListener('click', () => setFilmClose(!closeFilm));
 const performerStatus = $('[data-clip-performer-status]');
 const performerButton = $('[data-clip-performer]');
 function clipStagePoint(point) {
@@ -2156,7 +2167,9 @@ const clips = bindClips({
     stop.hidden = !active || kind !== 'dance';
     stopPigment.hidden = !active || kind !== 'pigment';
     $('[data-pigment-sound]').hidden = stopPigment.hidden;
+    pigmentClose.hidden = stopPigment.hidden;
     localClip.style.objectFit = stopPigment.hidden ? '' : 'contain';
+    setFilmClose(false);
   },
   panel: backgroundSettings, localVideo: localClip, session: samplerSession,
   onPerformerSource(source) {
@@ -4735,11 +4748,26 @@ function stopCaptureStream() {
   lastCaptureCompositeAt = -Infinity;
 }
 
-function stageVideoBox(media, width, height) {
-  const fit = media.style.objectFit === 'contain' ? Math.min : Math.max;
-  const scale = fit(width / media.videoWidth, height / media.videoHeight);
-  const w = media.videoWidth * scale, h = media.videoHeight * scale;
-  return [(width - w) / 2, (height - h) / 2, w, h];
+function syncFilmPlacement() {
+  if (!controls.clipActive || !localClip.videoWidth) {
+    controls.clipCover = null;
+    return;
+  }
+  const { clientWidth: width, clientHeight: height } = stage;
+  if (!width || !height) {
+    controls.clipCover = null;
+    return;
+  }
+  const view = stopPigment.hidden ? 'cover' : closeFilm ? 'close' : 'full';
+  const box = filmPlacement(localClip.videoWidth, localClip.videoHeight, width, height, localClip.currentTime, view);
+  controls.clipCover = [box.x / width, box.y / height, box.w / width, box.h / height];
+  if (closeFilm) {
+    const transform = filmTransform(box, width, height);
+    if (lastFilmTransform !== transform) {
+      localClip.style.transform = transform;
+      lastFilmTransform = transform;
+    }
+  }
 }
 
 function selectedCrop() {
@@ -4805,7 +4833,9 @@ function compositeCaptureFrame(time, force = false) {
     captureContext.fillRect(0, 0, width, height);
     captureContext.globalAlpha = CONFIG.focusField.shaderOpacity;
   } else if (controls.clipActive && localClip.readyState >= 2) {
-    captureContext.drawImage(localClip, ...stageVideoBox(localClip, width, height));
+    if (!controls.clipCover) syncFilmPlacement();
+    const [x, y, w, h] = controls.clipCover || [0, 0, 1, 1];
+    captureContext.drawImage(localClip, x * width, y * height, w * width, h * height);
     captureContext.globalCompositeOperation = 'screen';
     captureContext.globalAlpha = controls.clipEffects;
   } else if (document.body.dataset.cameraVisible === 'true' && video.readyState >= 2
@@ -5430,10 +5460,7 @@ function frame(time) {
   if (running) {
     if (!controls.paused) frozenTime = time;
     frameZoneClock += dt * 1000;
-    if (controls.clipActive && localClip.videoWidth) {
-      const { clientWidth: width, clientHeight: height } = stage;
-      controls.clipCover = stageVideoBox(localClip, width, height).map((value, index) => value / (index % 2 ? height : width));
-    } else controls.clipCover = null;
+    syncFilmPlacement();
     sampleTracking(time);
     if (controls.roomEnabled) {
       const roomClip = controls.clipActive && localClip.readyState >= 2;
@@ -9296,7 +9323,7 @@ function measuredPigment(inputs) {
 window.mythTraceStage = bindStageLink($('#stage-link'), () => {
   const inputs = tracking.getFrame();
   return {
-    scene: currentStory(), pigment: measuredPigment(inputs), previewFilm: filmChapters.snapshot(previewStory), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
+    scene: currentStory(), pigmentView: stopPigment.hidden ? null : closeFilm ? 'close' : 'full', pigment: measuredPigment(inputs), previewFilm: filmChapters.snapshot(previewStory), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
     strength: controls.lightScore.strength, lightAgent: beaconScore.snapshot(),
     tracking: { camera: inputs.camera.active, performerSource: inputs.performerSource, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
     frame: {

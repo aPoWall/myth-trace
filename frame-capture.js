@@ -1,4 +1,4 @@
-// Invert the centered object-fit: cover transform used to project a film onto the stage.
+// Map a stage selection into the film using the current projected rectangle.
 export function filmSourceBox(box, cover) {
   if (!box || !cover || !(cover[2] > 0) || !(cover[3] > 0)) return null;
   return { x: (box.x - cover[0]) / cover[2], y: (box.y - cover[1]) / cover[3],
