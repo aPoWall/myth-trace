@@ -1,6 +1,6 @@
 import { filmPlacement, filmTransform } from './film-framing.js?v=pigment-framing-20261205.1';
-import { createGeometryPresets } from './geometry-preset.js?v=pigment-frame-20261205.1';
-import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=pigment-frame-20261205.1';
+import { createGeometryPresets } from './geometry-preset.js?v=frame-labels-20261205.1';
+import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=frame-labels-20261205.1';
 import { bindBeaconScore } from './beacon-score.js?v=pigment-score-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
@@ -33,7 +33,7 @@ import { createTrackingEngine } from './tracking.js?v=film-performer-20261205.1'
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
 import { createRenderer } from './renderer.js?v=film-performer-20261205.1';
-import { createOverlay } from './overlay.js?v=film-frame-20261205.1';
+import { createOverlay } from './overlay.js?v=frame-labels-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=clip-scan-20261205.1';
@@ -483,6 +483,7 @@ function createUnavailableMusicEngine({ onStatus } = {}) {
 
 const controls = {
   mode: CONFIG.defaultMode,
+  frameLabels: true,
   paused: false,
   hud: true,
   debug: false,
@@ -2191,7 +2192,7 @@ const clips = bindClips({
     if (stopPigment.hidden) return null;
     const frameStyle = pigmentFrame && matchingFramePreset(frameConfigurator.getState());
     return { ...(pigmentFrame && frameStrings.support ? { support: true } : {}),
-      ...(pigmentFrame ? { frame: { ...pigmentFrame } } : {}), ...(frameStyle ? { frameStyle } : {}),
+      ...(pigmentFrame ? { frame: { ...pigmentFrame }, frameLabels: controls.frameLabels } : {}), ...(frameStyle ? { frameStyle } : {}),
       scene: 'pigment', view: closeFilm ? 'close' : 'full', sound: beaconScore.active(),
       strings: frameStrings.enabled, key: guestStageKey || activeDemoKey() || orchestraKey.value };
   },
@@ -6458,6 +6459,7 @@ function playSetup(preset) {
     if (rehearsal.frame) {
       clearAuthoredFrame();
       applyFramePreset(rehearsal.frameStyle || 'crop');
+      if (typeof rehearsal.frameLabels === 'boolean') setFrameLabels(rehearsal.frameLabels);
       pigmentFrame = { ...rehearsal.frame };
       setFramePerformance(true);
       if (rehearsal.support) setFrameSupport(true);
@@ -7755,6 +7757,17 @@ localBridgeDisconnect?.addEventListener('click', disconnectLocalBridge);
 capturePanel.querySelector('[data-capture-close]').addEventListener('click', () => setCaptureConsole(false));
 captureRecordButton.addEventListener('click', () => { void toggleCaptureRecording(); });
 captureFormat.addEventListener('change', renderCaptureSurface);
+const frameLabelInputs = [...document.querySelectorAll('[data-frame-labels], [data-capture-frame-labels]')];
+const frameLabelKey = 'mythtrace.frame.labels';
+function setFrameLabels(visible) {
+  controls.frameLabels = visible;
+  for (const input of frameLabelInputs) input.checked = visible;
+}
+setFrameLabels(readLocal(frameLabelKey) !== 'false');
+for (const input of frameLabelInputs) input.addEventListener('change', () => {
+  setFrameLabels(input.checked);
+  writeLocal(frameLabelKey, String(input.checked));
+});
 captureAudioToggle?.addEventListener('change', () => { captureRouteError = ''; renderCaptureSurface(); });
 captureTakes.addEventListener('click', handleCaptureTakesClick);
 takePreview.querySelector('[data-take-preview-close]').addEventListener('click', () => closeTakePreview(true));
@@ -9425,7 +9438,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
     strength: controls.lightScore.strength, lightAgent: beaconScore.snapshot(),
     tracking: { camera: inputs.camera.active, performerSource: inputs.performerSource, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
     frame: {
-      filmRegion: pigmentFrame ? { ...pigmentFrame } : null,
+      labels: controls.frameLabels, filmRegion: pigmentFrame ? { ...pigmentFrame } : null,
       phase: frozenFramePixels ? 'frozen' : gestureFrameState?.confirmed ? 'placed' : framePerformanceArmed ? 'armed' : 'off',
       strings: frameStrings.enabled, support: frameStrings.support,
       status: framePanel.querySelector('[data-frame-strings-status]').textContent,

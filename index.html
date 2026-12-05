@@ -826,6 +826,7 @@
         <button type="button" data-frame-strings-redo disabled>redo</button>
         <button type="button" data-frame-support aria-pressed="false">soft support on / off</button>
       </div>
+      <label><span>Frame labels</span><input type="checkbox" data-frame-labels checked></label>
       <label><span>Image ripple <output data-frame-ripple-value>65%</output></span><input type="range" min="0" max="100" value="65" data-frame-ripple aria-label="Image ripple strength"></label>
       <p class="stage-panel-note"><output data-frame-strings-status>Frame Strings off · enable after creating a frame</output><br>Cross a wire to play and ripple the framed image. Drag a node to tune or draw a new wire. This browser remembers your strings and edit history. Image ripple also works with Freeze. X mutes strings and support.</p>
       <nav class="stage-presets" aria-label="Frame presets">
@@ -1500,6 +1501,7 @@
         <button type="button" data-capture-beacon aria-pressed="false" aria-describedby="capture-beacon-score">Start Beacon</button>
         <span id="capture-beacon-score" data-capture-beacon-score></span>
       </section>
+      <label class="capture-console__audio"><input type="checkbox" data-capture-frame-labels checked> <span>Frame labels</span><small>Show frame and focus labels on stage and in the take.</small></label>
       <label class="capture-console__audio"><input type="checkbox" data-capture-audio> <span>Include sound · stage mix</span><small>never raw microphone input</small></label>
       <label class="capture-console__format">Recording gain
         <select data-capture-trim disabled><option value="0">0 dB · stage level</option><option value="6">+6 dB</option><option value="12">+12 dB</option></select>
@@ -1640,7 +1642,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=pigment-frame-20261205.1"></script>
+  <script type="module" src="./main.js?v=frame-labels-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=radio-room-20261205.1"></script>
 
 </body>

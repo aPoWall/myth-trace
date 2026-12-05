@@ -263,7 +263,7 @@ function drawStringRipple(ctx, surface, hit, age, box, mirrored, sx, sy, sw, sh,
   ctx.globalAlpha = alpha;
 }
 
-function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTime, focus, time) {
+function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTime, focus, time, showLabels) {
   ctx.fillStyle = `rgba(16,14,12,${0.82 * clamp(content.opacity)})`;
   ctx.fillRect(box.x, box.y, box.w, box.h);
   const trace = !content.cameraSnapshot && content.cameraLayer === 'trace' && feedbackCanvas?.width > 0;
@@ -329,17 +329,19 @@ function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTim
   ctx.moveTo(box.x, box.y + box.h - corner); ctx.lineTo(box.x, box.y + box.h); ctx.lineTo(box.x + corner, box.y + box.h);
   ctx.moveTo(box.x + box.w - corner, box.y + box.h); ctx.lineTo(box.x + box.w, box.y + box.h); ctx.lineTo(box.x + box.w, box.y + box.h - corner);
   ctx.stroke();
-  ctx.fillStyle = 'rgba(5,6,9,.66)';
-  ctx.fillRect(box.x, Math.max(box.y, box.y + 4), Math.min(box.w, 210), 14);
-  ctx.fillStyle = crop?.held ? 'rgba(224,190,125,.9)' : 'rgba(240,235,219,.9)';
-  ctx.font = '8px "SFMono-Regular", Menlo, monospace';
-  const lead = crop?.featureLocked ? 'ROI LOCK' : 'FOCUS';
-  const score = crop?.featureLocked ? ` · ${Math.round(clamp(crop.score) * 100)}%` : '';
-  ctx.fillText(`${lead} · ${focusLabel(crop)} · ${content.cameraSnapshot ? 'HELD' : focusPhase(crop)}${score}`, box.x + 4, box.y + 14);
+  if (showLabels) {
+    ctx.fillStyle = 'rgba(5,6,9,.66)';
+    ctx.fillRect(box.x, Math.max(box.y, box.y + 4), Math.min(box.w, 210), 14);
+    ctx.fillStyle = crop?.held ? 'rgba(224,190,125,.9)' : 'rgba(240,235,219,.9)';
+    ctx.font = '8px "SFMono-Regular", Menlo, monospace';
+    const lead = crop?.featureLocked ? 'ROI LOCK' : 'FOCUS';
+    const score = crop?.featureLocked ? ` · ${Math.round(clamp(crop.score) * 100)}%` : '';
+    ctx.fillText(`${lead} · ${focusLabel(crop)} · ${content.cameraSnapshot ? 'HELD' : focusPhase(crop)}${score}`, box.x + 4, box.y + 14);
+  }
   ctx.restore();
 }
 
-function drawFrameZones(ctx, width, height, content, frameZone) {
+function drawFrameZones(ctx, width, height, content, frameZone, showLabels) {
   const entities = Array.isArray(frameZone?.entities) ? frameZone.entities : [];
   const count = Math.min(Number(frameZone?.entityCount) || 0, entities.length);
   for (let index = 0; index < count; index += 1) {
@@ -374,11 +376,13 @@ function drawFrameZones(ctx, width, height, content, frameZone) {
     ctx.beginPath();
     ctx.arc(cx, cy, ring, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * progress);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(5,6,9,.72)';
-    ctx.fillRect(x, Math.max(0, y - 14), Math.min(w, 150), 14);
-    ctx.fillStyle = rgba(warm, alpha);
-    ctx.font = '8px "SFMono-Regular", Menlo, monospace';
-    ctx.fillText(`${String(entity.source).toUpperCase()} · ${String(entity.label).toUpperCase()} · ${Math.round(progress * 100)}%`, x + 3, Math.max(9, y - 4));
+    if (showLabels) {
+      ctx.fillStyle = 'rgba(5,6,9,.72)';
+      ctx.fillRect(x, Math.max(0, y - 14), Math.min(w, 150), 14);
+      ctx.fillStyle = rgba(warm, alpha);
+      ctx.font = '8px "SFMono-Regular", Menlo, monospace';
+      ctx.fillText(`${String(entity.source).toUpperCase()} · ${String(entity.label).toUpperCase()} · ${Math.round(progress * 100)}%`, x + 3, Math.max(9, y - 4));
+    }
     ctx.restore();
   }
 }
@@ -458,7 +462,7 @@ export function createFrameOverlayArt(options = {}) {
     ctx.stroke();
   }
 
-  function draw({ ctx, width, height, time = 0, frame, content, objectCrop, frameZone, generatedBackground } = {}) {
+  function draw({ ctx, width, height, time = 0, frame, content, objectCrop, frameZone, generatedBackground, showLabels = true } = {}) {
     if (destroyed || !ctx || !content?.visible || !frame) return false;
     const safeWidth = Math.max(1, Number(width) || 1);
     const safeHeight = Math.max(1, Number(height) || 1);
@@ -497,9 +501,9 @@ export function createFrameOverlayArt(options = {}) {
     else if (content.mode === 'exercise-target') drawExercise(ctx, box, content);
     else if (content.mode === 'paint') drawPaint(ctx, safeWidth, safeHeight, box, content);
     else if (content.mode === 'object') {
-      drawObjectCrop(ctx, box, content, objectCrop, video, feedbackCanvas, sceneTime, focus, time);
+      drawObjectCrop(ctx, box, content, objectCrop, video, feedbackCanvas, sceneTime, focus, time, showLabels);
     }
-    drawFrameZones(ctx, safeWidth, safeHeight, content, frameZone);
+    drawFrameZones(ctx, safeWidth, safeHeight, content, frameZone, showLabels);
     ctx.restore();
     if (content.mode === 'object') {
       drawFocusBracket(ctx, objectCrop, safeWidth, safeHeight,
@@ -512,16 +516,18 @@ export function createFrameOverlayArt(options = {}) {
     if (content.phase === 'arming') ctx.setLineDash([5, 8]);
     traceQuad(ctx, frame.quad, safeWidth, safeHeight, box);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(5,6,9,.76)';
-    ctx.fillRect(box.x, Math.max(0, box.y - 16), Math.min(box.w, 230), 16);
-    ctx.fillStyle = 'rgba(235,240,244,.82)';
-    ctx.font = '9px "SFMono-Regular", Menlo, monospace';
-    const heldLabel = content.filmBox ? 'FROZEN FILM' : 'FROZEN CAMERA';
-    const view = content.mode === 'object'
-      ? content.cameraSnapshot ? heldLabel : { camera: 'CUTOUT', mixed: 'GRAIN', trace: 'SHADER' }[content.cameraLayer] || 'OBJECT'
-      : String(content.mode).toUpperCase();
-    const frameLabel = content.cameraSnapshot ? `FRAME · ${heldLabel}` : `FRAME · ${view} · ${String(content.phase).toUpperCase()}`;
-    ctx.fillText(frameLabel, box.x + 4, Math.max(10, box.y - 5));
+    if (showLabels) {
+      ctx.fillStyle = 'rgba(5,6,9,.76)';
+      ctx.fillRect(box.x, Math.max(0, box.y - 16), Math.min(box.w, 230), 16);
+      ctx.fillStyle = 'rgba(235,240,244,.82)';
+      ctx.font = '9px "SFMono-Regular", Menlo, monospace';
+      const heldLabel = content.filmBox ? 'FROZEN FILM' : 'FROZEN CAMERA';
+      const view = content.mode === 'object'
+        ? content.cameraSnapshot ? heldLabel : { camera: 'CUTOUT', mixed: 'GRAIN', trace: 'SHADER' }[content.cameraLayer] || 'OBJECT'
+        : String(content.mode).toUpperCase();
+      const frameLabel = content.cameraSnapshot ? `FRAME · ${heldLabel}` : `FRAME · ${view} · ${String(content.phase).toUpperCase()}`;
+      ctx.fillText(frameLabel, box.x + 4, Math.max(10, box.y - 5));
+    }
     ctx.restore();
     return true;
   }

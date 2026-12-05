@@ -1,4 +1,4 @@
-import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=pigment-frame-20261205.1';
+import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=frame-labels-20261205.1';
 
 const RECENT_KEY = 'mythtrace.recentSetup';
 const SETUP_PREFIX = 'mythtrace.setup.';

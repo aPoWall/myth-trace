@@ -22,6 +22,10 @@ function readRehearsal(cue, preset) {
     if (!rehearsal.frame || typeof r.support !== 'boolean') throw new Error('Invalid film frame support');
     rehearsal.support = r.support;
   }
+  if (Object.hasOwn(r, 'frameLabels')) {
+    if (!rehearsal.frame || typeof r.frameLabels !== 'boolean') throw new Error('Invalid film frame labels');
+    rehearsal.frameLabels = r.frameLabels;
+  }
   if (Object.hasOwn(r, 'frameStyle')) {
     if (!rehearsal.frame || typeof r.frameStyle !== 'string' || !Object.hasOwn(CONFIG.performancePresets.frame, r.frameStyle)) {
       throw new Error('Invalid film frame style');

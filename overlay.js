@@ -1,7 +1,7 @@
 import { createSacredLayer } from './sacred-layer.js?v=film-performer-20261205.1';
 import { drawRoomGeometry } from './room-geometry.js';
 import { MODES, clamp } from './config.js';
-import { createFrameOverlayArt } from './frame-overlay-art.js?v=film-frame-20261205.1';
+import { createFrameOverlayArt } from './frame-overlay-art.js?v=frame-labels-20261205.1';
 import { createMultiTargetScore } from './multi-target-score.js';
 import { createTargetHistory } from './target-history.js';
 import { createFocusField } from './focus-field.js';
@@ -945,7 +945,7 @@ export function createOverlay({ canvas, video, feedbackCanvas, config }) {
     const drawLayers = () => {
       frameArt.draw({
         ctx, width, height, time, frame: gestureFrame,
-        content: frameContent, objectCrop: frameObjectCrop, frameZone, generatedBackground,
+        content: frameContent, objectCrop: frameObjectCrop, frameZone, generatedBackground, showLabels: controls.frameLabels,
       });
       if (controls.room && !controls.geometryMuted) {
         ctx.save();
