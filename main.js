@@ -734,6 +734,7 @@ let micCalibrationRevision = -1;
 let micMonitorPresetId = CONFIG.audio.monitor.defaultPreset;
 let captureStream = null;
 let captureStartPending = false;
+let captureStorageReady = false;
 const portraitRaster = { width: 720, height: 1280 };
 let recordingCrop = null;
 let captureVisualStream = null;
@@ -4887,8 +4888,15 @@ function syncFilmPlacement() {
 }
 
 function selectedCrop() {
-  if (captureFormat.value !== 'portrait') return null;
+  if (captureFormat.value === 'stage') return null;
   const frame = framePerformanceArmed && gestureFrameState?.confirmed ? gestureFrameState.bbox : null;
+  if (captureFormat.value === 'portrait-frame') {
+    if (!frame) return null;
+    const left = clamp(frame.x), right = clamp(frame.x + frame.w);
+    const top = clamp(frame.y), bottom = clamp(frame.y + frame.h);
+    if (right <= left || bottom <= top) return null;
+    return { x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top, framed: true };
+  }
   return frame?.w > 0 && frame.h > 0
     ? { x: clamp(frame.x + frame.w / 2), y: clamp(frame.y + frame.h / 2), framed: true }
     : { x: .5, y: .5, framed: false };
@@ -4897,15 +4905,27 @@ function selectedCrop() {
 function capturePlacement(width, height, output, crop) {
   const horizontal = output.width / width;
   const vertical = output.height / height;
-  const scale = crop ? Math.max(horizontal, vertical) : Math.min(horizontal, vertical);
-  const position = (target, source, center) => crop
-    ? Math.min(0, Math.max(target - source * scale, target / 2 - center * source * scale))
-    : (target - source * scale) / 2;
+  // Keep the frame and its strings inside a 9:16 take with a little room to play.
+  const scale = crop?.w ? Math.min(horizontal / crop.w, vertical / crop.h) * .84
+    : crop ? Math.max(horizontal, vertical) : Math.min(horizontal, vertical);
+  const position = (target, source, center) => {
+    const spare = target - source * scale;
+    if (!crop || spare >= 0) return spare / 2;
+    return Math.max(spare, Math.min(0, target / 2 - center * source * scale));
+  };
   return { scale, x: position(output.width, width, crop?.x), y: position(output.height, height, crop?.y) };
 }
 
 function updateCaptureGuide() {
-  const crop = capturePanel.hidden ? null : recordingCrop || selectedCrop();
+  const selection = recordingCrop || selectedCrop();
+  const waitingForFrame = captureFormat.value === 'portrait-frame' && !selection;
+  const disabled = !captureStorageReady || waitingForFrame;
+  if (captureRecordButton.disabled !== disabled) captureRecordButton.disabled = disabled;
+  if (waitingForFrame) {
+    const hint = 'Place a frame first: G → Draw, or pinch with both hands. Then return to Capture.';
+    if (captureFraming.textContent !== hint) captureFraming.textContent = hint;
+  }
+  const crop = capturePanel.hidden ? null : selection;
   if (captureGuide.hidden !== !crop) captureGuide.hidden = !crop;
   if (!crop) return;
   const width = Math.max(1, glCanvas.width), height = Math.max(1, glCanvas.height);
@@ -4918,13 +4938,13 @@ function updateCaptureGuide() {
     [captureGuide.style.left, captureGuide.style.top, captureGuide.style.width, captureGuide.style.height] = bounds;
     captureGuide.dataset.bounds = signature;
   }
-  const framing = crop.framed ? 'selected frame' : 'stage center';
+  const framing = crop.w ? 'frame close-up' : crop.framed ? 'selected frame' : 'stage center';
   const hint = `720 × 1280 · ${framing}. The dashed area is recorded. Framing locks when recording starts.`;
   if (captureFraming.textContent !== hint) captureFraming.textContent = hint;
 }
 
 function compositeCaptureFrame(time, force = false) {
-  if (!capturePanel.hidden && captureFormat.value === 'portrait') updateCaptureGuide();
+  if (!capturePanel.hidden && captureFormat.value !== 'stage') updateCaptureGuide();
   if (!captureContext || (!force && !performanceRecorder?.getState?.().active)) return false;
   const width = Math.max(1, Number(glCanvas.width) || 1);
   const height = Math.max(1, Number(glCanvas.height) || 1);
@@ -4985,6 +5005,7 @@ async function createCaptureStream(recordingGainDb) {
   if (typeof captureCanvas.captureStream !== 'function') return null;
   // Even dimensions are accepted by both H.264 and the WebM fallback.
   recordingCrop = selectedCrop();
+  if (captureFormat.value === 'portrait-frame' && !recordingCrop) return null;
   captureCanvas.width = recordingCrop ? portraitRaster.width : Math.max(2, 2 * Math.ceil(glCanvas.width / 2));
   captureCanvas.height = recordingCrop ? portraitRaster.height : Math.max(2, 2 * Math.ceil(glCanvas.height / 2));
   compositeCaptureFrame(performance.now(), true);
@@ -5201,8 +5222,8 @@ function renderCaptureSurface() {
   captureFormat.disabled = captureLocked;
   captureTrim.disabled = !captureAudioToggle.checked || captureLocked;
   if (captureFormat.value === 'stage') captureFraming.textContent = 'Stage + tracking overlay. The take keeps its starting dimensions.';
+  captureStorageReady = state.storageLoaded && !state.pendingWrites;
   updateCaptureGuide();
-  captureRecordButton.disabled = !state.storageLoaded || state.pendingWrites > 0;
   captureRecordButton.textContent = state.active
     ? `stop + save ${captureIncludesAudio ? 'AV' : 'visual'} take`
     : (captureAudioToggle.checked ? 'Record video + sound' : 'Record silent video');

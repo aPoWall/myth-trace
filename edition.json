@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "pigment-freeze-20261205.1",
+  "stamp": "portrait-closeup-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "41f0d58ddb8c2b1f8b1e95735d0481aa8b3dc9cd85d2b47f34339af09587ad1f",
+  "mainSourceSha256": "899981e08d6ab05e6d5beb20454bf17a5c2408cd42516f4ea36b81c53e954b07",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"
