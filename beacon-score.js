@@ -56,7 +56,7 @@ function pitchName(midi) {
   return pitchClasses[midi % 12] + (Math.floor(midi / 12) - 1);
 }
 
-export function bindBeaconScore({ panel, toggle, session, storage, announce, stringIsActive, readGeometry }) {
+export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, session, storage, announce, stringIsActive, readGeometry }) {
   const choose = panel.querySelector('[data-score-template]');
   const geometryMode = panel.querySelector('[data-score-follow-geometry]');
   const geometryHint = panel.querySelector('[data-score-geometry-hint]');
@@ -79,7 +79,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   const mouth = createPortraitMouth();
   const mouthVoice = panel.querySelector('[data-score-mouth-voice]');
   let voiceCapture = false;
-  const transport = panel.querySelector('[data-score-start]');
+  const transports = [toggle, panel.querySelector('[data-score-start]'), captureToggle].filter(Boolean);
   const storageKey = 'mythtrace.beacon.score.v1';
   let preferences = {};
   try { preferences = JSON.parse(storage.getItem(storageKey)) || {}; } catch {}
@@ -152,7 +152,11 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
       mouthVoice:mouthVoice.checked, restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, geometryMode:geometryMode.value,
     };
   }
+  function labelCaptureScore() {
+    if (captureLabel) captureLabel.textContent = scores[choose.value].title + ' · ' + tempo.value + ' BPM';
+  }
   function save() {
+    labelCaptureScore();
     try { storage.setItem(storageKey, JSON.stringify(getPreferences())); } catch {}
   }
   function restorePreferences(value) {
@@ -189,9 +193,11 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   function report(message) {
     if (status.textContent !== message) announce('Light agent · ' + message);
     status.textContent = message;
-    for (const button of [toggle, transport]) {
-      button.setAttribute('aria-pressed', String(Boolean(bus || starting)));
-      button.textContent = bus || starting ? 'Stop light agent' : 'Start light agent';
+    const active = Boolean(bus || starting);
+    for (const button of transports) {
+      const label = (active ? 'Stop ' : 'Start ') + (button === captureToggle ? 'Beacon' : 'light agent');
+      if (button.textContent !== label) button.textContent = label;
+      if (button.getAttribute('aria-pressed') !== String(active)) button.setAttribute('aria-pressed', String(active));
     }
   }
   function setMixLevel() {
@@ -528,7 +534,8 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
   level.oninput = () => { setMixLevel(); save(); };
-  toggle.onclick = transport.onclick = start;
+  for (const button of transports) button.onclick = start;
+  labelCaptureScore();
   document.addEventListener('visibilitychange', () => {
     if (!bus) return;
     tide.reset();

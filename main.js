@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js';
 import { bindSetupLibrary } from './setup-library.js';
-import { bindBeaconScore } from './beacon-score.js?v=body-tide-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=capture-beacon-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -1906,6 +1906,7 @@ let setupStorage;
 try { setupStorage = window.localStorage; } catch { /* File import and export remain available. */ }
 const beaconScore = bindBeaconScore({
   panel: $('[data-beacon-score-panel]'), toggle: $('[data-light-agent]'),
+  captureToggle: $('[data-capture-beacon]'), captureLabel: $('[data-capture-beacon-score]'),
   session: samplerSession, storage: setupStorage, announce: setStatus,
   readGeometry: () => controls.lightScore,
   stringIsActive: instrument => instrument === 'Frame Strings' ? frameStrings.canAccompany : stringStage.canAccompany,
@@ -8995,7 +8996,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'frame-ripple-20261205.1';
+const publicBuild = 'capture-beacon-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

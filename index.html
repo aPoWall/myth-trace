@@ -31,7 +31,7 @@
   <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Live Session"><meta name="twitter:description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
-  <link rel="stylesheet" href="./session-home.css?v=portrait-loop-20261205.1">
+  <link rel="stylesheet" href="./session-home.css?v=capture-beacon-20261205.1">
 </head>
 <body>
   <main id="stage" aria-label="MYTH TRACE · live video art by Alexander Povaliaev">
@@ -1443,6 +1443,10 @@
         <button type="button" data-capture-record>Record silent video</button>
         <output data-capture-status>capture idle · no stream at boot</output>
       </section>
+      <section class="capture-console__transport" aria-label="Beacon accompaniment">
+        <button type="button" data-capture-beacon aria-pressed="false" aria-describedby="capture-beacon-score">Start Beacon</button>
+        <span id="capture-beacon-score" data-capture-beacon-score></span>
+      </section>
       <label class="capture-console__audio"><input type="checkbox" data-capture-audio> <span>Include sound · stage mix</span><small>never raw microphone input</small></label>
       <label class="capture-console__format">Recording gain
         <select data-capture-trim disabled><option value="0">0 dB · stage level</option><option value="6">+6 dB</option><option value="12">+12 dB</option></select>
@@ -1450,7 +1454,7 @@
       <section class="capture-console__map" aria-label="Capture explanation">
         <div><b>WHAT IS SAVED</b><span data-capture-framing>Stage + tracking overlay. The take keeps its starting dimensions.</span></div>
         <div><b>OPTIONAL SOUND</b><span>Beacon, strings, samples and voice loops. Recording gain applies only to the saved take.</span></div>
-        <div><b>STOP / X</b><span>stops the local take; X discards an unfinished one</span></div>
+        <div><b>FINISH A TAKE</b><span>Stop + save keeps the recording. Stop Beacon silences its layer while recording continues. X discards the unfinished take.</span></div>
       </section>
       <section class="score-recorder" aria-label="Local causal score recorder">
         <header><strong>CAUSAL SCORE</strong><output data-score-status>score idle · no events</output></header>
@@ -1583,7 +1587,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=frame-ripple-20261205.1"></script>
+  <script type="module" src="./main.js?v=capture-beacon-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>
