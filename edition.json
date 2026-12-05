@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "home-scores-20261205.1",
+  "stamp": "portrait-mouth-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "f4ac9dcb6221db1f3ff1a12866c90d5d5c24857eab815a5a33844e2a8d1bf4bf",
+  "mainSourceSha256": "072fbbc2afd64765f8cc1d7bcc330b0331b6ddd3e2dc7528fedc39222665190e",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

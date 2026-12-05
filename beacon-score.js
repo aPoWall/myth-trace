@@ -1,3 +1,4 @@
+import { createPortraitMouth } from './portrait-mouth.js?v=portrait-mouth-20261205.1';
 import { CONFIG } from './config.js';
 
 // Short musical phrases on the same output bus used by the local take recorder.
@@ -73,6 +74,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   const restBeats = panel.querySelector('[data-score-rest-beats]');
   const travelValue = panel.querySelector('[data-travel-value]');
   const gesture = createScoreGesture();
+  const mouth = createPortraitMouth();
   const transport = panel.querySelector('[data-score-start]');
   const storageKey = 'mythtrace.beacon.score.v1';
   let preferences = {};
@@ -100,7 +102,9 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     restBeats.closest('label').hidden = choose.value !== 'platform';
     panel.querySelector('[data-score-movement-hint]').textContent = choose.value === 'platform'
       ? 'Sweep, lift or lower, then pause. Two notes answer on successive beats.'
-      : 'Move up for a higher note, down for a lower one.';
+      : choose.value === 'portrait'
+        ? 'With the camera on, close your mouth, then open it to hold A4. Close to release. Move up or down for other notes.'
+        : 'Move up for a higher note, down for a lower one.';
   }
   function showVoicing(reply) {
     if (reply?.palette) {
@@ -134,6 +138,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
         (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
         typeof value.followStrings !== 'boolean') throw new Error('Invalid Beacon score settings');
 
+    mouth.reset();
     choose.value = value.template;
     tempo.value = value.bpm;
     level.value = value.level;
@@ -175,6 +180,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   }
   function stringPlayed(hit, sourceNote, instrument, point) {
     if (!bus || document.hidden || !stringIsActive(instrument)) return;
+    mouth.reset();
     if (platformPhrase) {
       platformPhrase = null;
       gesture.reset();
@@ -204,6 +210,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     return true;
   }
   function stop() {
+    mouth.reset();
     generation++;
     platformPhrase = pendingString = null;
     const old = bus;
@@ -341,6 +348,19 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     if (pendingString && time >= next && (!stringIsActive(pendingString.instrument) || time - pendingString.at > 2 * beatMs)) forgetString();
     const identity = livePointer ? 'pointer' : input + ':' + (target?.id ?? '');
     if (platformPhrase && point && platformPhrase.identity !== identity) platformPhrase = null;
+    const mouthFace = mode === 'portrait' && !livePointer && !pendingString && tracking.camera?.active !== false
+      && face?.score >= CONFIG.lightScore.faceLinks.minScore ? face : null;
+    const mouthPlaying = mouth.update(mouthFace, time, bus);
+    if (mouthPlaying) {
+      if (status.textContent !== 'Portrait halo · mouth · A4') {
+        lastReply = { direction: 'open', input: 'mouth', midi: 69, note: 'A4' };
+        gesture.reset();
+        report('Portrait halo · mouth · A4');
+      }
+      mouth.draw(ctx, mouthFace, width, height, score.color);
+      return;
+    }
+    if (status.textContent === 'Portrait halo · mouth · A4') report('Portrait halo · mouth released');
     if (!pendingString) gesture.observe(point, identity, time);
     if (time >= next) {
       const stringBeat = playStringBeat(time, beatMs, score);
@@ -421,7 +441,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     gesture.reset();
     save();
   };
-  choose.onchange = () => { platformPhrase = null; showMovementHint(); forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
+  choose.onchange = () => { mouth.reset(); platformPhrase = null; showMovementHint(); forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -429,6 +449,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   toggle.onclick = transport.onclick = start;
   document.addEventListener('visibilitychange', () => {
     if (!bus) return;
+    mouth.reset();
     // Keep an explicitly started score armed across a tab switch. Drop old gestures
     // and begin at the next visible frame, without replaying missed beats.
     platformPhrase = pendingString = null;

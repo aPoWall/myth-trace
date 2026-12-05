@@ -24,7 +24,7 @@ const FACE_CONTOUR_LANDMARKS = Object.freeze([
 ]);
 const FACE_CONTOUR_MAX_INDEX = Math.max(...FACE_CONTOUR_LANDMARKS);
 const FACE_FEATURES = Object.freeze([
-  ['nose', [1]], ['nose.bridge', [168]], ['mouth', [13, 14]],
+  ['nose', [1]], ['nose.bridge', [168]], ['mouth', [13, 14]], ['mouth.r', [61]], ['mouth.l', [291]],
   ['cheek.r', [234]], ['cheek.l', [454]], ['chin', [152]],
 ]);
 const FACE_EYES = Object.freeze([

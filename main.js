@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js';
 import { bindSetupLibrary } from './setup-library.js';
-import { bindBeaconScore } from './beacon-score.js?v=home-scores-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=portrait-mouth-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -27,7 +27,7 @@ import { createLiveLab } from './live-lab.js';
 import { createRoomGeometry } from './room-geometry.js';
 import { createObjectFocus } from './object-focus.js';
 import { CONFIG, MODES, PALETTES, clamp } from './config.js?v=voice-loop-1';
-import { createTrackingEngine } from './tracking.js';
+import { createTrackingEngine } from './tracking.js?v=portrait-mouth-20261205.1';
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
 import { createRenderer } from './renderer.js?v=beacon-1';
@@ -8981,7 +8981,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'home-scores-20261205.1';
+const publicBuild = 'portrait-mouth-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
