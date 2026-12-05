@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "beacon-gesture-20261205.1",
+  "stamp": "string-duet-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "51ef4b447e968258c9e0723cef7ddba5e1c687a9ec722871986d25959ad3578c",
+  "mainSourceSha256": "6fad96174d9326702d4d70011784dde8b9854587455b639b6b5d25150e5faa30",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

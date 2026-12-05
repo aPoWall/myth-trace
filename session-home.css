@@ -448,3 +448,6 @@
 [data-light-agent][aria-pressed="true"], [data-score-start][aria-pressed="true"] { background: #bad6ca; color: #10191a; }
 
 .beacon-gesture-hint { color: #b6c8cd; font-size: .85em; align-self: center; }
+
+.beacon-score .beacon-string-follow { display: flex; align-items: center; gap: .5em; }
+.beacon-score .beacon-string-follow input { width: auto; margin: 0; }

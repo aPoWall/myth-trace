@@ -31,7 +31,7 @@
   <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Live Session"><meta name="twitter:description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
-  <link rel="stylesheet" href="./session-home.css?v=beacon-gesture-20261205.1">
+  <link rel="stylesheet" href="./session-home.css?v=string-duet-20261205.1">
 </head>
 <body>
   <main id="stage" aria-label="MYTH TRACE · live video art by Alexander Povaliaev">
@@ -1069,6 +1069,8 @@
         <label>Level <input type="range" min="0" max="100" value="32" data-score-level></label>
         <label>Gesture travel · <span data-travel-value>6</span>% <input type="range" min="3" max="20" value="6" data-score-travel aria-label="Minimum gesture travel in percent"></label>
         <span class="beacon-gesture-hint">Move up for a higher note, down for a lower one.</span>
+        <label class="beacon-string-follow"><input type="checkbox" data-score-follow-strings checked> Follow strings</label>
+        <span class="beacon-gesture-hint">Play a string phrase. Beacon answers its last note an octave below.</span>
         <output data-beacon-score-status>Off</output>
       </section>
       <section class="music-layers" aria-label="Sound layer mixer">
@@ -1537,7 +1539,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=beacon-gesture-20261205.1"></script>
+  <script type="module" src="./main.js?v=string-duet-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=frame-strings-20261204.1"></script>
 
 </body>

@@ -72,7 +72,7 @@ try {
   await travel.waitFor({state:'visible'});
   assert.equal(await travel.inputValue(), '4', 'Gesture travel must survive reopening');
   const summary = await page.evaluate(() => window.mythTraceStage.observe('Beacon').lightAgent);
-  assert.deepEqual(summary, {active:false, template:'portrait', bpm:48, travelPercent:4, lastReply:null});
+  assert.deepEqual(summary, {active:false, template:'portrait', bpm:48, followStrings:true, travelPercent:4, lastReply:null});
   assert.deepEqual(errors, []);
   console.log('PASS: templates, BPM, pointer reaction, real output signal, start/stop, X, visibility, 390px, no device requests. Export audio not tested.');
 } finally { await browser.close(); }

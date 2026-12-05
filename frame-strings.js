@@ -5,7 +5,7 @@ const pitchClasses = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', '
 
 // A separate, quiet instrument. It shares the stage audio destination but never
 // starts the orchestra, air or particles layers.
-export function createFrameStrings({ session, onNote = () => {}, onStatus = () => {}, onHistory = () => {} }) {
+export function createFrameStrings({ session, onNote = () => {}, onSound = () => {}, onStatus = () => {}, onHistory = () => {} }) {
   let enabled = false, drawing = false, pointerId = null, box = null, width = 1, height = 1;
   let lastHit = null;
   let support = false, supportGeneration = 0, supportVoice = null;
@@ -16,7 +16,10 @@ export function createFrameStrings({ session, onNote = () => {}, onStatus = () =
       const note = pitchClasses[hit.midi % 12] + (Math.floor(hit.midi / 12) - 1);
       lastHit = { x: hit.x, y: hit.y, note, at: performance.now() };
       onNote(hit, note);
-      void audio.pluck(hit);
+      const point = box && { x: box.x + hit.x * box.w, y: box.y + hit.y * box.h };
+      void audio.pluck(hit).then(played => {
+        if (played && enabled && point) onSound(hit, note, point);
+      });
     },
     onChange(_layout, state) { onHistory(state, enabled); },
   });
@@ -109,5 +112,5 @@ export function createFrameStrings({ session, onNote = () => {}, onStatus = () =
     ctx.restore();
   }
   return { setEnabled, setSupport, stopAll, setDrawing, update, pointer, draw,
-    undo: () => enabled && field.undo(), redo: () => enabled && field.redo(), get support() { return support; }, get enabled() { return enabled; }, get drawing() { return drawing; } };
+    undo: () => enabled && field.undo(), redo: () => enabled && field.redo(), get canAccompany() { return enabled && !!box && !drawing; }, get support() { return support; }, get enabled() { return enabled; }, get drawing() { return drawing; } };
 }

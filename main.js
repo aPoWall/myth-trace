@@ -1,4 +1,4 @@
-import { bindBeaconScore } from './beacon-score.js?v=gesture-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=duet-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -34,7 +34,7 @@ import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=beacon-1';
 import { bindStageLink } from './stage-link.js?v=companion-1';
-import { createBeaconStringsStage } from './beacon-strings-stage.js';
+import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=capture-rests-1';
 import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=home-1';
@@ -43,7 +43,7 @@ import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js
 import { createPerformanceMapper } from './performance-mapping.js';
 import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
 import { captureFrame } from './frame-capture.js?v=frame-strings-20261204.1';
-import { createFrameStrings } from './frame-strings.js?v=frame-strings-20261204.1';
+import { createFrameStrings } from './frame-strings.js?v=duet-20261205.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
 import { createFrameObjectCrop } from './frame-object-crop.js';
@@ -1879,9 +1879,11 @@ const samplerSession = createSamplerSession();
 const beaconScore = bindBeaconScore({
   panel: $('[data-beacon-score-panel]'), toggle: $('[data-light-agent]'),
   session: samplerSession, storage: localStorage, announce: setStatus,
+  stringIsActive: instrument => instrument === 'Frame Strings' ? frameStrings.canAccompany : stringStage.canAccompany,
 });
 frameStrings = createFrameStrings({
   session: samplerSession,
+  onSound: (hit, name, point) => beaconScore.stringPlayed(hit, name, 'Frame Strings', point),
   onHistory(state, enabled) {
     framePanel.querySelector('[data-frame-strings-undo]').disabled = !enabled || !state.canUndo;
     framePanel.querySelector('[data-frame-strings-redo]').disabled = !enabled || !state.canRedo;
@@ -1901,6 +1903,7 @@ const sectorSelect = $('[data-sector-slot]');
 const stringStage = createBeaconStringsStage({
   panel: sectorPanel, canvas: overlayCanvas, stage, session: samplerSession,
   config: CONFIG.kosmodrom.stringAudio, read: readLocal, write: writeLocal,
+  onSound: (hit, name, point) => beaconScore.stringPlayed(hit, name, 'String Field', point),
   levelFor(layer) {
     const input = musicLayerLevelInput(layer === 'air' ? 'atmosphere' : layer === 'particles' ? 'orchestra' : 'hands');
     return clamp(Number(input.value) / (Number(input.max) || 1));
@@ -8795,7 +8798,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'beacon-gesture-20261205.1';
+const publicBuild = 'string-duet-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

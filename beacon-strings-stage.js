@@ -5,7 +5,7 @@ const storageKey = 'mythtrace.beacon-strings.v1';
 const voices = ['hands', 'air', 'particles'];
 const noteNames = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 
-export function createBeaconStringsStage({panel, canvas, stage, session, config, read, write, onNote, levelFor}) {
+export function createBeaconStringsStage({panel, canvas, stage, session, config, read, write, onNote, onSound = () => {}, levelFor}) {
   const viewButtons = [...panel.querySelectorAll('[data-beacon-view]')];
   const voiceButtons = [...panel.querySelectorAll('[data-beacon-layer]')];
   const drawButton = panel.querySelector('[data-beacon-draw]');
@@ -38,7 +38,9 @@ export function createBeaconStringsStage({panel, canvas, stage, session, config,
       const wire = hit.id.toUpperCase().replace(':', '–');
       note.value = pitchName + ' · ' + wire;
       onNote(hit, pitchName);
-      void audio.pluck(hit);
+      void audio.pluck(hit).then(played => {
+        if (played && playable && !silenced) onSound(hit, pitchName, { x: hit.x, y: hit.y });
+      });
     },
     onChange() {
       if (!restoring) { save(); refresh(); }
@@ -169,5 +171,6 @@ export function createBeaconStringsStage({panel, canvas, stage, session, config,
     draw: time => { if (visible && active && strings) field.draw(context,time); },
     resumeSound() { silenced = false; refresh(); },
     get playable() { return playable; },
+    get canAccompany() { return playable && !drawing && !silenced && voices.some(key => mix[key] && levelFor(key) > 0); },
   };
 }
