@@ -4,6 +4,8 @@ import { CONFIG } from './config.js';
 const scores = {
   portrait: { title: 'Portrait halo', bpm: 48, notes: [55, 62, 65, 62], beats: [0, 3], answer: { rising: 74, falling: 62, sweeping: 69 }, color: '#b2cfe1', wave: 'sine' },
   veil: { title: 'Grain veil', bpm: 54, notes: [50, 57, 60, 64], beats: [0, 2], answer: { rising: 76, falling: 64, sweeping: 69 }, color: '#d8b484', wave: 'triangle' },
+  platform: { title: 'Last platform', bpm: 56, color: '#b5c5b7', wave: 'sine', attack: .18, decay: 1.55,
+    phrases: { sweeping: [62, 57], rising: [67, 62], falling: [62, 55] } },
   train: { title: 'Night train', bpm: 64, notes: [43, 50, 55, 57], beats: [0, 2, 3], answer: { rising: 67, falling: 55, sweeping: 62 }, color: '#b9adc9', wave: 'sine' },
 };
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
@@ -85,12 +87,18 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   }
   let glowStyle = null;
   let pendingString = null;
+  let platformPhrase = null;
   let glowDirection = 'held';
   let lastReply = null;
   let generation = 0, bus = null, starting = false, beat = 0, next = 0;
   let lastPointer = null, pointerUntil = 0, glowAt = -Infinity, glowPoint = null;
   const voices = new Set();
 
+  function showMovementHint() {
+    panel.querySelector('[data-score-movement-hint]').textContent = choose.value === 'platform'
+      ? 'Sweep, lift or lower, then pause. Two notes answer on successive beats.'
+      : 'Move up for a higher note, down for a lower one.';
+  }
   function showVoicing(reply) {
     if (reply?.palette) {
       const chord = [reply.note, reply.harmonyNote].filter(Boolean).join(' + ');
@@ -130,7 +138,8 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     geometryMode.value = value.geometryMode;
     travelValue.textContent = travel.value;
     panel.querySelector('[data-bpm-value]').textContent = tempo.value;
-    pendingString = lastReply = glowPoint = glowStyle = null;
+    platformPhrase = pendingString = lastReply = glowPoint = glowStyle = null;
+    showMovementHint();
     gesture.reset();
     lastPointer = null;
     pointerUntil = beat = next = 0;
@@ -160,7 +169,12 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     setMixLevel();
   }
   function stringPlayed(hit, sourceNote, instrument, point) {
-    if (!bus || document.hidden || !followStrings.checked || !stringIsActive(instrument)) return;
+    if (!bus || document.hidden || !stringIsActive(instrument)) return;
+    if (platformPhrase) {
+      platformPhrase = null;
+      gesture.reset();
+    }
+    if (!followStrings.checked) return;
     pendingString = { midi: hit.midi, velocity: hit.velocity, sourceNote, instrument, point, at: performance.now() };
     gesture.reset();
     setMixLevel();
@@ -186,7 +200,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   }
   function stop() {
     generation++;
-    pendingString = null;
+    platformPhrase = pendingString = null;
     const old = bus;
     bus = null;
     starting = false;
@@ -229,12 +243,13 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     osc.type = score.wave;
     osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
     envelope.gain.setValueAtTime(0, now);
-    envelope.gain.linearRampToValueAtTime(.08 * strength, now + .09);
-    envelope.gain.exponentialRampToValueAtTime(.0001, now + 1.15);
+    const decay = score.decay ?? 1.15;
+    envelope.gain.linearRampToValueAtTime(.08 * strength, now + (score.attack ?? .09));
+    envelope.gain.exponentialRampToValueAtTime(.0001, now + decay);
     osc.connect(envelope).connect(bus);
     voices.add(osc);
     osc.onended = () => { voices.delete(osc); osc.disconnect(); envelope.disconnect(); };
-    osc.start(now); osc.stop(now + 1.2);
+    osc.start(now); osc.stop(now + decay + .05);
   }
   function playGesture(midi, direction, input, score) {
     const reply = { direction, input, midi, note:pitchName(midi) };
@@ -252,6 +267,47 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
       reply.harmonyNote = pitchName(midi + interval);
     }
     return reply;
+  }
+  function platformPhase() {
+    if (!bus) return 'off';
+    if (pendingString) return 'strings';
+    if (!platformPhrase) return 'listening';
+    return platformPhrase.step === 0 ? 'waiting' : 'resolving';
+  }
+  function playPlatformBeat(direction, input, point, identity, score, time, beatMs) {
+    if (platformPhrase && time - platformPhrase.at > beatMs * 2.5) platformPhrase = null;
+    if (direction !== 'held') {
+      platformPhrase = { direction, input, identity, point: { x: point.x, y: point.y }, step: 0, at: time };
+      glowPoint = platformPhrase.point;
+      glowAt = time;
+      glowDirection = direction;
+      glowStyle = gestureStyle();
+      report(score.title + ' · ' + input + ' ' + direction + ' · waiting for a pause');
+      return;
+    }
+    const phrase = platformPhrase;
+    if (!phrase) {
+      report(score.title + ' · listening · ' + tempo.value + ' BPM');
+      return;
+    }
+    const midi = score.phrases[phrase.direction][phrase.step];
+    if (phrase.step === 0) {
+      lastReply = playGesture(midi, phrase.direction, phrase.input, score);
+      phrase.step = 1;
+      phrase.at = time;
+      if (lastReply.palette) showVoicing(lastReply);
+    } else {
+      note(midi, .27, score);
+      lastReply = { direction: phrase.direction, input: phrase.input, midi, note: pitchName(midi) };
+      platformPhrase = null;
+    }
+    lastReply.phraseStep = platformPhrase ? 1 : 2;
+    glowStyle = lastReply.palette ? lastReply : gestureStyle();
+    glowPoint = phrase.point;
+    glowDirection = phrase.direction;
+    glowAt = time;
+    report(score.title + ' · ' + phrase.input + ' · reply ' + lastReply.phraseStep + '/2 · ' +
+      [lastReply.note, lastReply.harmonyNote].filter(Boolean).join(' + '));
   }
   function update(ctx, time, tracking, pointer, width, height) {
     if (!bus || document.hidden) return;
@@ -272,9 +328,14 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     const input = livePointer ? 'pointer' : !target ? 'rest' : target === hand ? 'hand' : target === face ? 'face' : 'body';
     const beatMs = 60000 / Number(tempo.value);
     if (pendingString && time >= next && (!stringIsActive(pendingString.instrument) || time - pendingString.at > 2 * beatMs)) forgetString();
-    if (!pendingString) gesture.observe(point, livePointer ? 'pointer' : input + ':' + (target?.id ?? ''), time);
+    const identity = livePointer ? 'pointer' : input + ':' + (target?.id ?? '');
+    if (platformPhrase && point && platformPhrase.identity !== identity) platformPhrase = null;
+    if (!pendingString) gesture.observe(point, identity, time);
     if (time >= next) {
-      if (!playStringBeat(time, beatMs, score)) {
+      const stringBeat = playStringBeat(time, beatMs, score);
+      if (!stringBeat && mode === 'platform') {
+        playPlatformBeat(gesture.onBeat(point, Number(travel.value) / 100), input, point, identity, score, time, beatMs);
+      } else if (!stringBeat) {
         const direction = gesture.onBeat(point, Number(travel.value) / 100);
         const answering = direction !== 'held';
         const pulse = (point || mode === 'train') && score.beats.includes(beat % 4);
@@ -309,7 +370,10 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     const radius = Math.min(width,height) * (.03 + age * .11);
     for (let i=1; i<=3; i++) {
       ctx.beginPath();
-      if (mode === 'train') { ctx.moveTo(-radius, i*4); ctx.lineTo(radius, i*4); }
+      if (mode === 'platform') {
+        const offset = (i - 2) * radius * .55;
+        ctx.rect(offset - radius * .16, -radius * .15, radius * .32, radius * .3);
+      } else if (mode === 'train') { ctx.moveTo(-radius, i*4); ctx.lineTo(radius, i*4); }
       else ctx.ellipse(0,0,radius*i/3,radius*i/(mode === 'veil' ? 8 : 3),-.22,0,Math.PI*2);
       ctx.stroke();
     }
@@ -324,7 +388,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     ctx.restore();
   }
   geometryMode.onchange = () => {
-    glowStyle = glowPoint = null;
+    platformPhrase = glowStyle = glowPoint = null;
     gesture.reset();
     if (lastReply?.input !== 'string') lastReply = null;
     showVoicing();
@@ -337,10 +401,11 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   };
   travel.oninput = () => {
     travelValue.textContent = travel.value;
+    platformPhrase = null;
     gesture.reset();
     save();
   };
-  choose.onchange = () => { forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
+  choose.onchange = () => { platformPhrase = null; showMovementHint(); forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -350,7 +415,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     if (!bus) return;
     // Keep an explicitly started score armed across a tab switch. Drop old gestures
     // and begin at the next visible frame, without replaying missed beats.
-    pendingString = null;
+    platformPhrase = pendingString = null;
     const now = bus.context.currentTime;
     bus.gain.cancelScheduledValues(now);
     bus.gain.setTargetAtTime(document.hidden ? 0 : +level.value / 100, now, .025);
@@ -364,6 +429,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     report(document.hidden ? 'Waiting for visible stage' : 'Listening for movement');
   });
   window.addEventListener('pagehide', stop);
+  showMovementHint();
   showVoicing();
   report('Off');
   return {
@@ -371,6 +437,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     update, stop, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
+      ...(choose.value === 'platform' ? { phrasePhase: platformPhase() } : {}),
       geometryMode: geometryMode.value, followStrings: followStrings.checked, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply } : null,
     }),
   };

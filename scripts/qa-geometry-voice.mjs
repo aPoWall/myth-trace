@@ -25,12 +25,13 @@ try {
   await start.click();
 
   async function rise() {
-    await page.mouse.move(600, 540);
+    assert.equal(await page.evaluate(() => document.elementFromPoint(300, 540)?.id), 'gl');
+    await page.mouse.move(300, 540);
     await page.mouse.down();
     // Give the gesture a stationary origin before crossing the threshold.
     await page.waitForTimeout(800);
     for (let y = 520; y >= 210; y -= 10) {
-      await page.mouse.move(600, y);
+      await page.mouse.move(300, y);
       await page.waitForTimeout(42);
     }
     await page.mouse.up();
