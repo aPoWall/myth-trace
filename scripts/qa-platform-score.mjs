@@ -22,6 +22,11 @@ try {
   await template.selectOption('platform');
   assert.match(await template.locator('option:checked').textContent(), /Last platform/i);
   assert.equal(await page.locator('[data-score-tempo]').inputValue(), '56');
+  const rest = page.locator('[data-score-rest-beats]');
+  assert.deepEqual(await rest.locator('option').evaluateAll(options => options.map(o => o.value)), ['1','2']);
+  assert.equal(await rest.inputValue(), '1', 'legacy default is one quiet beat');
+  await rest.selectOption('2');
+  assert.equal((await page.evaluate(() => window.mythTraceStage.observe('Codex').lightAgent)).restBeats, 2);
   await page.locator('[data-score-level]').fill('100');
   await page.evaluate(() => {
     window.qaStatus = [];
@@ -122,25 +127,33 @@ try {
     document.body.append(panel);
     const choose = panel.querySelector('[data-score-template]');
     choose.value = 'platform';
-    const notes = [];
+    const rest = panel.querySelector('[data-score-rest-beats]');
+    const notes = []; let frameTime = 0;
     const param = () => ({value:0, cancelScheduledValues(){}, setTargetAtTime(){}, setValueAtTime(){}, linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){}});
     const audio = { currentTime:0, createGain(){return {context:audio, gain:param(), connect(){return this;}, disconnect(){}};},
-      createOscillator(){const oscillator={frequency:param(), connect(){return this;}, disconnect(){}, start(){notes.push(oscillator.frequency.value);}, stop(){}};return oscillator;} };
+      createOscillator(){const oscillator={frequency:param(), connect(){return this;}, disconnect(){}, start(){notes.push({frequency:oscillator.frequency.value, time:frameTime});}, stop(){}};return oscillator;} };
     const output = {context:audio};
     const fakeStorage = {getItem(){return null;},setItem(){}};
     const score = bindBeaconScore({panel, toggle:document.createElement('button'), session:{async getOutputDestination(){return output;}},
       storage:fakeStorage, announce(){}, stringIsActive: name => name === 'Frame Strings', readGeometry(){return null;}});
+    const legacy = {version:1, ...score.preferences()}; delete legacy.restBeats;
+    score.restorePreferences(legacy);
+    const legacyRest = score.preferences().restBeats;
+    rest.value='2'; rest.dispatchEvent(new Event('change'));
+    const savedRest = score.preferences().restBeats;
+    const snapshotRest = score.snapshot().restBeats;
     panel.querySelector('[data-score-start]').click();
     await Promise.resolve(); await Promise.resolve();
     const ctx = new Proxy({}, {get:(_, key) => key === 'canvas' ? {} : () => {}, set:()=>true});
-    const frame = (t,x) => score.update(ctx,t,{hands:[{id:'one',palm:{x,y:.6}}],faces:[],poses:[]},null,1100,720);
+    const frame = (t,x) => { frameTime=t; return score.update(ctx,t,{hands:[{id:'one',palm:{x,y:.6}}],faces:[],poses:[]},null,1100,720); };
     const move = base => { for(let i=0;i<=6;i++) frame(base+i*200,.1+i*.06); };
-    let t = performance.now()-1000;
+    let t = performance.now()-2400;
     move(t);
+    for (let i=7;i<=12;i++) frame(t+i*200,.46);
     const waiting = score.snapshot().phrasePhase;
     score.stringPlayed({midi:48,velocity:1},'C3','Frame Strings',{x:.5,y:.5});
     const cancelled = score.snapshot().phrasePhase;
-    for (let i=7;i<=24;i++) frame(t+i*200,.46);
+    for (let i=13;i<=30;i++) frame(t+i*200,.46);
     const afterString = score.snapshot().phrasePhase;
     const reply = score.snapshot().lastReply;
     const played = [...notes];
@@ -161,15 +174,42 @@ try {
     const count = notes.length;
     for (let i=7;i<=18;i++) frame(t+i*200,.46);
     const noReplay = notes.length === count;
+    // Exact frame clock compares first answer after one versus two quiet beats.
+    function measure(restBeats, base) {
+      choose.value='portrait'; choose.dispatchEvent(new Event('change'));
+      choose.value='platform'; choose.dispatchEvent(new Event('change'));
+      rest.value=String(restBeats); rest.dispatchEvent(new Event('change'));
+      const startCount=notes.length;
+      move(base);
+      for(let i=7;i<=30;i++) frame(base+i*200,.46);
+      return notes.slice(startCount).map(n => ({...n, time:n.time-base}));
+    }
+    const one = measure(1,t+10000), two = measure(2,t+20000);
+    // Interrupt during the extra quiet beat. The old phrase must not sound at its due time.
+    choose.value='portrait'; choose.dispatchEvent(new Event('change'));
+    choose.value='platform'; choose.dispatchEvent(new Event('change'));
+    rest.value='2'; rest.dispatchEvent(new Event('change'));
+    const interruptBase=t+30000; const beforeInterrupt=notes.length;
+    move(interruptBase);
+    for(let i=7;i<=12;i++) frame(interruptBase+i*200,.46);
+    for(let i=13;i<=18;i++) frame(interruptBase+i*200,.46-(i-12)*.06);
+    const noOldAfterGesture=notes.length===beforeInterrupt;
     score.stop(); panel.remove();
-    return {waiting,cancelled,afterString,reply,played,beforeTemplate,afterTemplate,beforeHidden,afterVisible,noReplay};
+    return {legacyRest,savedRest,snapshotRest,one,two,noOldAfterGesture,waiting,cancelled,afterString,reply,played,beforeTemplate,afterTemplate,beforeHidden,afterVisible,noReplay};
   });
+  assert.equal(collision.legacyRest, 1, 'legacy imported settings default to one quiet beat');
+  assert.equal(collision.savedRest, 2, 'preferences retain the selected quiet beats');
+  assert.equal(collision.snapshotRest, 2, 'snapshot exposes selected quiet beats');
+  assert.equal(collision.one.length, 2);
+  assert.equal(collision.two.length, 2);
+  assert.ok(collision.two[0].time - collision.one[0].time >= 1000 && collision.two[0].time - collision.one[0].time <= 1300, 'two quiet beats delay reply by one beat');
+  assert.ok(collision.noOldAfterGesture, 'new gesture cancels the previous delayed answer');
   assert.equal(collision.waiting, 'waiting');
   assert.ok(!['waiting','resolving'].includes(collision.cancelled));
   assert.ok(!['waiting','resolving'].includes(collision.afterString));
   assert.equal(collision.reply?.note,'C2');
   assert.equal(collision.played.length,1);
-  assert.ok(Math.abs(collision.played[0]-65.406)<.01, 'only C2 plays after string strike');
+  assert.ok(Math.abs(collision.played[0].frequency-65.406)<.01, 'only C2 plays after string strike');
   assert.equal(collision.beforeTemplate,'waiting');
   assert.ok(!['waiting','resolving'].includes(collision.afterTemplate));
   assert.equal(collision.beforeHidden,'waiting');
@@ -178,5 +218,5 @@ try {
   await duet.close();
   assert.deepEqual(await page.evaluate(() => window.qaDevices), []);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({result:'PASS', idlePeak, dPeak, aPeak, beatMs:Math.round(a.at-d.at), sweepToD:Math.round(d.at-sweepEnd)}));
+  console.log(JSON.stringify({result:'PASS', idlePeak, dPeak, aPeak, beatMs:Math.round(a.at-d.at), sweepToD:Math.round(d.at-sweepEnd), restOneFirst:collision.one[0].time, restTwoFirst:collision.two[0].time, legacyRest:collision.legacyRest, noOldAfterGesture:collision.noOldAfterGesture}));
 } finally { await browser.close(); await rm(folder,{recursive:true,force:true}); }

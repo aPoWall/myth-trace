@@ -70,6 +70,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   const status = panel.querySelector('[data-beacon-score-status]');
   const followStrings = panel.querySelector('[data-score-follow-strings]');
   const travel = panel.querySelector('[data-score-travel]');
+  const restBeats = panel.querySelector('[data-score-rest-beats]');
   const travelValue = panel.querySelector('[data-travel-value]');
   const gesture = createScoreGesture();
   const transport = panel.querySelector('[data-score-start]');
@@ -78,6 +79,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   try { preferences = JSON.parse(storage.getItem(storageKey)) || {}; } catch {}
   if (Object.hasOwn(scores, preferences.template)) choose.value = preferences.template;
   tempo.value = Number.isFinite(preferences.bpm) ? clamp(preferences.bpm, 36, 90) : scores[choose.value].bpm;
+  restBeats.value = preferences.restBeats === 2 ? '2' : '1';
   if (Number.isFinite(preferences.level)) level.value = clamp(preferences.level, 0, 100);
   if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
   travelValue.textContent = travel.value;
@@ -95,6 +97,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   const voices = new Set();
 
   function showMovementHint() {
+    restBeats.closest('label').hidden = choose.value !== 'platform';
     panel.querySelector('[data-score-movement-hint]').textContent = choose.value === 'platform'
       ? 'Sweep, lift or lower, then pause. Two notes answer on successive beats.'
       : 'Move up for a higher note, down for a lower one.';
@@ -117,7 +120,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   function getPreferences() {
     return {
       template:choose.value, bpm:Number(tempo.value), level:Number(level.value),
-      travel:Number(travel.value), followStrings:followStrings.checked, geometryMode:geometryMode.value,
+      restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, geometryMode:geometryMode.value,
     };
   }
   function save() {
@@ -128,12 +131,14 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     if (value?.version !== 1 || typeof value.template !== 'string' || !Object.hasOwn(scores, value.template) ||
         ![...geometryMode.options].some(option => option.value === value.geometryMode) ||
         !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
+        (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
         typeof value.followStrings !== 'boolean') throw new Error('Invalid Beacon score settings');
 
     choose.value = value.template;
     tempo.value = value.bpm;
     level.value = value.level;
     travel.value = value.travel;
+    restBeats.value = String(value.restBeats ?? 1);
     followStrings.checked = value.followStrings;
     geometryMode.value = value.geometryMode;
     travelValue.textContent = travel.value;
@@ -277,7 +282,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   function playPlatformBeat(direction, input, point, identity, score, time, beatMs) {
     if (platformPhrase && time - platformPhrase.at > beatMs * 2.5) platformPhrase = null;
     if (direction !== 'held') {
-      platformPhrase = { direction, input, identity, point: { x: point.x, y: point.y }, step: 0, at: time };
+      platformPhrase = { direction, input, identity, point: { x: point.x, y: point.y }, step: 0, quietBeatsLeft: Number(restBeats.value) - 1, at: time };
       glowPoint = platformPhrase.point;
       glowAt = time;
       glowDirection = direction;
@@ -288,6 +293,12 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     const phrase = platformPhrase;
     if (!phrase) {
       report(score.title + ' · listening · ' + tempo.value + ' BPM');
+      return;
+    }
+    if (phrase.quietBeatsLeft > 0) {
+      phrase.quietBeatsLeft--;
+      phrase.at = time;
+      report(score.title + ' · ' + phrase.input + ' · pause 1/2');
       return;
     }
     const midi = score.phrases[phrase.direction][phrase.step];
@@ -399,6 +410,11 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     if (lastReply?.input === 'string') lastReply = null;
     save();
   };
+  restBeats.onchange = () => {
+    platformPhrase = null;
+    gesture.reset();
+    save();
+  };
   travel.oninput = () => {
     travelValue.textContent = travel.value;
     platformPhrase = null;
@@ -437,7 +453,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     update, stop, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
-      ...(choose.value === 'platform' ? { phrasePhase: platformPhase() } : {}),
+      ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),
       geometryMode: geometryMode.value, followStrings: followStrings.checked, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply } : null,
     }),
   };

@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "last-platform-20261205.1",
+  "stamp": "platform-pause-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "5a1d2ed96d8091d90956db8095d930180bb71a8003929d11b1a8d35d2055ddbb",
+  "mainSourceSha256": "4a3340913e0d19754e53e2ec085b33ea5a0339d8fde01be0021931cc1bf4ba12",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"
