@@ -169,6 +169,7 @@ export function createBeaconStringsStage({panel, canvas, stage, session, config,
   refresh();
   return {
     setActive, update, pointer, panic,
+    releaseHands: time => field.updateHands([], time),
     resize: (width,height) => field.resize(width,height),
     draw: time => { if (visible && active && strings) field.draw(context,time); },
     resumeSound() { silenced = false; refresh(); },

@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=film-performer-20261205.1';
 import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=film-performer-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=film-performer-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=film-phrase-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js?v=film-performer-20261205.1';
@@ -19,7 +19,7 @@ import { createDemoAccompaniment } from './demo-accompaniment.js';
 import { createHeldFingerRanges } from './finger-score.js';
 import { rehearsalCurls } from './performance-etching.js';
 import { createShaperDemoScore, aftervoiceAnswer } from './shaper-demo-score.js';
-import { bindClips } from './clips.js?v=film-performer-20261205.1';
+import { bindClips } from './clips.js?v=film-phrase-20261205.1';
 import { createStoryPractice } from './story-practice.js?v=film-performer-20261205.1';
 import { createSacredPattern } from './sacred-pattern.js';
 import { createVersionLibrary } from './experiment-versions.js';
@@ -36,7 +36,7 @@ import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=clip-scan-20261205.1';
 import { bindStageLink } from './stage-link.js?v=hud-score-20261205.1';
-import { createBeaconStringsStage } from './beacon-strings-stage.js?v=film-performer-20261205.1';
+import { createBeaconStringsStage } from './beacon-strings-stage.js?v=film-phrase-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=clip-scan-20261205.1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
 import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=clip-scan-20261205.1';
@@ -45,7 +45,7 @@ import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js
 import { createPerformanceMapper } from './performance-mapping.js';
 import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
 import { captureFrame, filmSourceBox } from './frame-capture.js?v=film-frame-20261205.1';
-import { createFrameStrings } from './frame-strings.js?v=film-performer-20261205.1';
+import { createFrameStrings } from './frame-strings.js?v=film-phrase-20261205.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
 import { createFrameObjectCrop } from './frame-object-crop.js';
@@ -2122,6 +2122,13 @@ const orchestraButton = $('[data-orchestra]');
 const orchestraNote = $('[data-orchestra-note]');
 const ORCHESTRA_SETTINGS = 'mythtrace.orchestra.v1';
 const localClip = $('#clip-local');
+localClip.addEventListener('seeking', () => {
+  if (!controls.clipPerformer) return;
+  const time = performance.now();
+  frameStrings.releaseHands(time);
+  stringStage.releaseHands(time);
+  beaconScore.resetFilmMotion();
+});
 const performerStatus = $('[data-clip-performer-status]');
 const performerButton = $('[data-clip-performer]');
 function clipStagePoint(point) {

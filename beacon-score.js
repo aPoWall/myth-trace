@@ -780,6 +780,13 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   report('Off');
   return {
     preferences:getPreferences, restorePreferences,
+    resetFilmMotion() {
+      tide.reset();
+      gesture.reset();
+      mouth.reset();
+      trainIdentity = null;
+      trainArmed = false;
+    },
     setRadioActive(active) {
       if (radioActive === active) return;
       radioActive = active;

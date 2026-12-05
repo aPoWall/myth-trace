@@ -1,5 +1,8 @@
 import { createPlaybackMeter } from './playback-meter.js?v=clip-scan-20261205.1';
+import { bindClipPhrase } from './clip-phrase.js?v=film-phrase-20261205.1';
+
 export function bindClips({ panel, localVideo, session, useLocal, onPerformerSource, onShown, onEffects }) {
+  const phrase = bindClipPhrase(panel, localVideo);
   let blobUrl = '';
   let localSource = '';
   const danceUrl = './assets/dance-4882-stage.mp4';
@@ -49,6 +52,7 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
     onPerformerSource(null);
     releaseMeter();
     localVideo.pause();
+    phrase.reset();
     localVideo.hidden = true;
     useLocal(null);
     playButton.disabled = stopButton.disabled = true;
@@ -81,6 +85,7 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
   gain.addEventListener('input', () => { if (audioRoute) audioRoute.gain.gain.value = Number(gain.value); });
   let audioRouteRequest;
   async function showFile(url, name) {
+    phrase.reset();
     localSource = url;
     localVideo.src = url;
     localVideo.hidden = false;

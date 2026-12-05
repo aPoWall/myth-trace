@@ -138,6 +138,6 @@ export function createFrameStrings({ session, storage, onNote = () => {}, onSoun
       applyLayout();
     };
   }
-  return { exportLayout: field.exportLayout, prepareLayout, rippleAt, setEnabled, setSupport, stopAll, setDrawing, update, pointer, draw,
+  return { releaseHands: time => field.updateHands([], time), exportLayout: field.exportLayout, prepareLayout, rippleAt, setEnabled, setSupport, stopAll, setDrawing, update, pointer, draw,
     undo: () => enabled && field.undo(), redo: () => enabled && field.redo(), get canAccompany() { return enabled && !!box && !drawing; }, get support() { return support; }, get enabled() { return enabled; }, get drawing() { return drawing; } };
 }
