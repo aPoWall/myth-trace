@@ -91,7 +91,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
   travelValue.textContent = travel.value;
   followStrings.checked = preferences.followStrings !== false;
-  stringReply.value = preferences.stringReply === 'pair' ? 'pair' : 'last';
+  stringReply.value = ['pair', 'anchor'].includes(preferences.stringReply) ? preferences.stringReply : 'last';
   showStringHint();
   mouthVoice.checked = preferences.mouthVoice !== false;
   mouth.setSoundEnabled(mouthVoice.checked);
@@ -103,6 +103,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   let previousString = null;
   let stringTail = null;
   let stringTrace = null;
+  let rememberedPair = null;
   let platformPhrase = null;
   let glowDirection = 'held';
   let lastReply = null;
@@ -123,6 +124,10 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     const hint = panel.querySelector('[data-score-string-hint]');
     stringReply.disabled = !followStrings.checked;
     hint.hidden = !followStrings.checked;
+    if (stringReply.value === 'anchor') {
+      hint.textContent = 'Play two strings within a beat, then pause for the echo. Repeat the same notes and rhythm within 24 beats for one soft bass note.';
+      return;
+    }
     hint.textContent = stringReply.value === 'pair'
       ? 'Cross two strings within one beat, then pause. Light travels between the plucks as Beacon echoes your rhythm one octave lower.'
       : 'Pause after a string note to hear it one octave lower.';
@@ -180,7 +185,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
         !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
         (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
         (Object.hasOwn(value, 'mouthVoice') && typeof value.mouthVoice !== 'boolean') ||
-        (Object.hasOwn(value, 'stringReply') && !['last','pair'].includes(value.stringReply)) ||
+        (Object.hasOwn(value, 'stringReply') && !['last','pair','anchor'].includes(value.stringReply)) ||
         typeof value.followStrings !== 'boolean') throw new Error('Invalid Beacon score settings');
 
     tide.reset();
@@ -236,6 +241,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     stringTail = null;
   }
   function resetStrings() {
+    rememberedPair = null;
     cancelStringTail();
     forgetString();
   }
@@ -254,11 +260,14 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       gesture.reset();
     }
     if (!followStrings.checked) return;
+    // The audio clock may have reached the second note between animation frames.
+    if (stringTail && bus.context.currentTime >= stringTail.due && stringTail.memory) rememberedPair = stringTail.memory;
+    if (rememberedPair && rememberedPair.instrument !== instrument) rememberedPair = null;
     cancelStringTail();
     const at = performance.now(), beatMs = 60000 / Number(tempo.value);
     const previous = pendingString;
     let onset = at;
-    if (stringReply.value !== 'pair' || previous?.instrument !== instrument || at - previous.onset > beatMs) {
+    if (stringReply.value === 'last' || previous?.instrument !== instrument || at - previous.onset > beatMs) {
       previousString = null;
     } else if (previous.midi === hit.midi || at - previous.onset < 80) {
       // Fingers striking together form one onset. Repeated contact extends the pause.
@@ -282,11 +291,24 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     forgetString();
     if (first && hit.onset - first.onset <= beatMs) {
       const intervalMs = Math.round(hit.onset - first.onset);
+      const memory = stringReply.value === 'anchor'
+        ? { instrument: hit.instrument, firstMidi: first.midi, nextMidi: hit.midi, intervalMs, at: hit.onset }
+        : null;
+      if (memory && rememberedPair && memory.instrument === rememberedPair.instrument &&
+          memory.firstMidi === rememberedPair.firstMidi && memory.nextMidi === rememberedPair.nextMidi &&
+          memory.at - rememberedPair.at <= 24 * beatMs &&
+          Math.abs(intervalMs - rememberedPair.intervalMs) <= Math.max(45, rememberedPair.intervalMs * .2)) {
+        rememberedPair = memory;
+        const bass = first.midi <= hit.midi ? first : hit;
+        note(Math.max(0, bass.midi - 12), .13 * bass.velocity, { ...score, wave: 'sine', attack: .08, decay: Math.min(1.2, beatMs / 1000) });
+        showStringReply(bass, score, time, null, intervalMs, [first.sourceNote, hit.sourceNote]);
+        return true;
+      }
       const now = bus.context.currentTime, due = now + intervalMs / 1000;
       const shape = { ...score, attack: .035, decay: Math.min(.85, intervalMs / 1000 + .14) };
       note(Math.max(0, first.midi - 12), .22 * first.velocity, shape, bus, now);
       const voice = note(Math.max(0, hit.midi - 12), .22 * hit.velocity, shape, bus, due);
-      stringTail = { hit, due, voice, intervalMs };
+      stringTail = { hit, due, voice, intervalMs, memory };
       if (first.point && hit.point) {
         stringTrace = { from: first.point, to: hit.point, instrument: hit.instrument, start: now, due };
       }
@@ -323,16 +345,17 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     ctx.fill();
     ctx.restore();
   }
-  function showStringReply(hit, score, time, step, intervalMs) {
+  function showStringReply(hit, score, time, step, intervalMs, sourceNotes) {
     const midi = Math.max(0, hit.midi - 12);
     const name = pitchName(midi);
     lastReply = { direction: 'echo', input: 'string', instrument: hit.instrument, sourceNote: hit.sourceNote, midi, note: name };
+    if (sourceNotes) Object.assign(lastReply, { response: 'anchor', sourceNotes, intervalMs });
     if (step) Object.assign(lastReply, { phraseStep: step, intervalMs });
     glowAt = time;
     glowPoint = hit.point;
     glowStyle = null;
     glowDirection = 'held';
-    report(score.title + ' · ' + hit.instrument + ' · ' + hit.sourceNote + ' → ' + name + (step ? ' · ' + step + '/2' : '') + ' · ' + tempo.value + ' BPM');
+    report(score.title + ' · ' + hit.instrument + ' · ' + (sourceNotes ? sourceNotes.join(' / ') : hit.sourceNote) + ' → ' + name + (sourceNotes ? ' · repeat bass' : '') + (step ? ' · ' + step + '/2' : '') + ' · ' + tempo.value + ' BPM');
   }
   function stop() {
     tide.reset();
@@ -475,8 +498,10 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     const beatMs = 60000 / Number(tempo.value);
     if (pendingString && time >= next && (!stringIsActive(pendingString.instrument) || time - pendingString.at > 2 * beatMs)) forgetString();
     if (stringTail && !stringIsActive(stringTail.hit.instrument)) cancelStringTail();
+    if (rememberedPair && (!stringIsActive(rememberedPair.instrument) || (pendingString?.onset ?? time) - rememberedPair.at > 24 * beatMs)) rememberedPair = null;
     const playingPair = Boolean(stringTail);
     if (stringTail && bus.context.currentTime >= stringTail.due) {
+      if (stringTail.memory) rememberedPair = stringTail.memory;
       showStringReply(stringTail.hit, score, time, 2, stringTail.intervalMs);
       stringTail = null;
     }
@@ -672,7 +697,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),
-      geometryMode: geometryMode.value, followStrings: followStrings.checked, stringReply: stringReply.value, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply } : null,
+      geometryMode: geometryMode.value, followStrings: followStrings.checked, stringReply: stringReply.value, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply, ...(lastReply.sourceNotes ? { sourceNotes: [...lastReply.sourceNotes] } : {}) } : null,
     }),
   };
 }

@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "home-carriage-20261205.1",
+  "stamp": "repeat-bass-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "e4ca39bf1d43fb425fb4f82ade4b8506a5f98b1ebc0a7020f23c22f18e0df64d",
+  "mainSourceSha256": "f4b3517bcf096efce9410c68cc81536be932bfe524f68201d060ea996276aa86",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

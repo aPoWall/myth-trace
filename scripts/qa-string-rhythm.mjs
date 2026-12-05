@@ -7,7 +7,9 @@ const browser = await chromium.launch({
   args: ['--use-angle=metal', '--mute-audio', '--autoplay-policy=no-user-gesture-required'],
 });
 try {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 760 } }),
+  const page = await browser.newPage({
+      viewport: { width: 1200, height: 760 },
+    }),
     errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -23,16 +25,20 @@ try {
   assert.deepEqual(await select.locator('option').evaluateAll((a) => a.map((x) => x.value)), [
     'last',
     'pair',
+    'anchor',
   ]);
   assert.equal(await select.inputValue(), 'last');
-  await select.selectOption('pair');
+  await select.selectOption('anchor');
   await page.reload();
   await select.waitFor();
-  assert.equal(await select.inputValue(), 'pair', 'mode persists in UI');
+  assert.equal(await select.inputValue(), 'anchor', 'anchor mode persists in UI');
   const results = await page.evaluate(async () => {
     const { bindBeaconScore } = await import('./beacon-score.js');
     let t = 10000;
-    Object.defineProperty(performance, 'now', { configurable: true, value: () => t });
+    Object.defineProperty(performance, 'now', {
+      configurable: true,
+      value: () => t,
+    });
     async function harness(mode = 'pair') {
       const canvas = document.createElement('canvas');
       canvas.width = 1200;
@@ -72,11 +78,14 @@ try {
       const notes = [];
       const param = () => ({
         value: 0,
+        events: [],
         cancelScheduledValues() {},
         cancelAndHoldAtTime() {},
         setTargetAtTime() {},
         setValueAtTime() {},
-        linearRampToValueAtTime() {},
+        linearRampToValueAtTime(value, when) {
+          this.events.push({ value, when });
+        },
         exponentialRampToValueAtTime() {},
       });
       let frozenAudioTime = null;
@@ -98,14 +107,22 @@ try {
           let entry;
           const v = {
             frequency: param(),
-            connect() {
-              return this;
+            connect(target) {
+              v.envelope = target;
+              return target;
             },
             disconnect() {
               if (entry) entry.disconnected = true;
             },
             start(when) {
-              entry = { frequency: v.frequency.value, time: t, when, stops: [], disconnected: false };
+              entry = {
+                frequency: v.frequency.value,
+                time: t,
+                when,
+                stops: [],
+                disconnected: false,
+                ramps: structuredClone(v.envelope?.gain?.events || []),
+              };
               notes.push(entry);
             },
             stop(when) {
@@ -244,9 +261,15 @@ try {
     await disabledTrace.close();
     const hiddenTrace = await setupLine();
     hiddenTrace.advance(100);
-    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    Object.defineProperty(document, 'hidden', {
+      value: true,
+      configurable: true,
+    });
     document.dispatchEvent(new Event('visibilitychange'));
-    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    Object.defineProperty(document, 'hidden', {
+      value: false,
+      configurable: true,
+    });
     document.dispatchEvent(new Event('visibilitychange'));
     hiddenTrace.advance(20);
     const afterHidden = lineFor(hiddenTrace);
@@ -270,6 +293,88 @@ try {
       afterDisable,
       afterHidden,
       singleLine,
+    };
+    async function motif(h, first = 48, second = 50, gap = 260) {
+      const names = { 48: 'C3', 50: 'D3', 52: 'E3' };
+      h.hit(first, names[first], p1);
+      h.advance(gap);
+      h.hit(second, names[second], p2);
+      h.advance(2400);
+    }
+    const memory = await harness('anchor');
+    await motif(memory);
+    const learned = structuredClone(memory.changes),
+      learnedNotes = structuredClone(memory.notes);
+    const n0 = memory.changes.length;
+    await motif(memory);
+    const repeat = structuredClone(memory.changes.slice(n0)),
+      repeatNotes = structuredClone(memory.notes.slice(learnedNotes.length));
+    await memory.close();
+    const reverseTest = await harness('anchor');
+    await motif(reverseTest);
+    const revStart = reverseTest.changes.length;
+    await motif(reverseTest, 50, 48);
+    const reverse = structuredClone(reverseTest.changes.slice(revStart));
+    const afterRevStart = reverseTest.changes.length;
+    await motif(reverseTest);
+    const afterReverse = structuredClone(reverseTest.changes.slice(afterRevStart));
+    await reverseTest.close();
+    const tempoTest = await harness('anchor');
+    await motif(tempoTest);
+    const badStart = tempoTest.changes.length;
+    await motif(tempoTest, 48, 50, 420);
+    const differentTempo = structuredClone(tempoTest.changes.slice(badStart));
+    const afterTempoStart = tempoTest.changes.length;
+    await motif(tempoTest);
+    const afterDifferentTempo = structuredClone(tempoTest.changes.slice(afterTempoStart));
+    await tempoTest.close();
+    const toleranceTest = await harness('anchor');
+    await motif(toleranceTest);
+    const toleranceStart = toleranceTest.changes.length;
+    await motif(toleranceTest, 48, 50, 300);
+    const tolerance = structuredClone(toleranceTest.changes.slice(toleranceStart));
+    await toleranceTest.close();
+    const expires = await harness('anchor');
+    await motif(expires);
+    expires.advance(30000);
+    const expStart = expires.changes.length;
+    await motif(expires);
+    const expiredMemory = structuredClone(expires.changes.slice(expStart));
+    await expires.close();
+    const restart = await harness('anchor');
+    await motif(restart);
+    restart.score.stop();
+    restart.panel.querySelector('[data-score-start]').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    const restartAt = restart.changes.length;
+    await motif(restart);
+    const restarted = structuredClone(restart.changes.slice(restartAt));
+    await restart.close();
+    const interruptedMemory = await harness('anchor');
+    interruptedMemory.hit(48, 'C3');
+    interruptedMemory.advance(260);
+    interruptedMemory.hit(50, 'D3');
+    for (let i = 0; i < 200 && !interruptedMemory.changes.length; i++) interruptedMemory.advance(20);
+    interruptedMemory.hit(52, 'E3');
+    interruptedMemory.advance(2400);
+    const interruptAt = interruptedMemory.changes.length;
+    await motif(interruptedMemory);
+    const notLearned = structuredClone(interruptedMemory.changes.slice(interruptAt));
+    await interruptedMemory.close();
+    const anchorResult = {
+      learned,
+      learnedNotes,
+      repeat,
+      repeatNotes,
+      reverse,
+      afterReverse,
+      differentTempo,
+      afterDifferentTempo,
+      tolerance,
+      expiredMemory,
+      restarted,
+      notLearned,
     };
     const normal = await harness();
     const pref = normal.score.preferences().stringReply;
@@ -328,6 +433,7 @@ try {
     await switched.close();
     return {
       traceResult,
+      anchorResult,
       pref,
       phrase,
       scheduled,
@@ -343,6 +449,39 @@ try {
       disabled,
     };
   });
+  const ar = results.anchorResult;
+  assert.deepEqual(
+    ar.learned.map((x) => [x.sourceNote, x.note, x.phraseStep]),
+    [
+      ['C3', 'C2', 1],
+      ['D3', 'D2', 2],
+    ],
+    'first motif plays normal two-note echo',
+  );
+  assert.equal(ar.repeat.length, 1, 'repeated motif produces exactly one response');
+  assert.equal(ar.repeat[0].input, 'string');
+  assert.equal(ar.repeat[0].response, 'anchor');
+  assert.equal(ar.repeat[0].note, 'C2');
+  assert.deepEqual(ar.repeat[0].sourceNotes, ['C3', 'D3']);
+  assert.equal(ar.repeat[0].intervalMs, 260);
+  assert.equal(ar.repeatNotes.length, 1);
+  assert.ok(Math.abs(ar.repeatNotes[0].frequency - 65.406) < 0.01);
+  assert.ok(
+    ar.repeatNotes[0].ramps[0].value < ar.learnedNotes[0].ramps[0].value,
+    'anchor is quieter than the pair',
+  );
+  assert.equal(ar.tolerance.length, 1);
+  assert.equal(ar.tolerance[0].response, 'anchor', '20% timing tolerance recognizes matching motif');
+  for (const key of [
+    'reverse',
+    'afterReverse',
+    'differentTempo',
+    'afterDifferentTempo',
+    'expiredMemory',
+    'restarted',
+    'notLearned',
+  ])
+    assert.ok(!ar[key].some((x) => x.response === 'anchor'), `${key} must not be recognized`);
   const tr = results.traceResult;
   assert.ok(tr.half && tr.end && tr.fading, 'pair draws a visible line while growing and fading');
   const end = tr.end.path[1],
