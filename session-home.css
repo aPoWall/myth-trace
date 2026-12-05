@@ -446,3 +446,5 @@
 .beacon-score select, .beacon-score input { display: block; box-sizing: border-box; width: 100%; min-width: 0; margin-top: .25rem; }
 .beacon-score output { grid-column: 1 / -1; }
 [data-light-agent][aria-pressed="true"], [data-score-start][aria-pressed="true"] { background: #bad6ca; color: #10191a; }
+
+.beacon-gesture-hint { color: #b6c8cd; font-size: .85em; align-self: center; }

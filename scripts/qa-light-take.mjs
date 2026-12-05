@@ -36,7 +36,8 @@ try {
   await page.waitForTimeout(resizedMs);
   assert.ok((await page.locator('[data-capture-status]').textContent()).includes(initialSize.join('×')));
   await page.setViewportSize({width: 920, height: 700});
-  await page.waitForTimeout(1400);
+  await page.locator('[data-light-agent]').click();
+  await page.waitForTimeout(3400);
   await record.click();
   const [file] = await Promise.all([
     page.waitForEvent('download'), page.locator('.capture-take a').first().click(),
@@ -46,6 +47,9 @@ try {
   const streams = JSON.parse(execFileSync('ffprobe', ['-v','error','-show_streams','-of','json',path])).streams;
   assert.ok(streams.some(s => s.codec_type === 'video'));
   assert.ok(streams.some(s => s.codec_type === 'audio'));
+  const audioDuration = Number(streams.find(s => s.codec_type === 'audio').duration);
+  const videoDuration = Number(streams.find(s => s.codec_type === 'video').duration);
+  assert.ok(Math.abs(audioDuration - videoDuration) < .35, 'The silent end must last as long as the picture');
   const frames = JSON.parse(execFileSync('ffprobe', ['-v','error','-select_streams','v:0','-show_entries','frame=width,height,best_effort_timestamp_time','-of','json',path])).frames;
   assert.ok(frames.length > 10 && Number(frames.at(-1).best_effort_timestamp_time) > 2 + resizedMs / 1000, 'Incomplete recorded video');
   execFileSync('ffmpeg', ['-v','error','-xerror','-i',path,'-map','0:v:0','-f','null','-']);
@@ -53,6 +57,9 @@ try {
   const pcm = execFileSync('ffmpeg', ['-v','error','-xerror','-i',path,'-vn','-ac','1','-ar','16000','-f','s16le','-'], {maxBuffer: 4 * 1024 * 1024});
   let peak = 0;
   for (let i = 0; i < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
+  let tail = 0;
+  for (let i = Math.max(0, pcm.length - 32000); i < pcm.length; i += 2) tail = Math.max(tail, Math.abs(pcm.readInt16LE(i)));
+  assert.ok(tail < 20, 'The last second should be silent');
   assert.ok(peak > 100 && peak < 32767, 'Expected a clear, unclipped signal in the downloaded take');
   await page.evaluate(() => {
     AudioContext.prototype.createMediaStreamDestination = () => { throw new Error('Simulated route failure'); };

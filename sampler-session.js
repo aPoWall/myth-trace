@@ -18,6 +18,7 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
   const stageWave = new Float32Array(1024);
   const stageSignal = { rms: 0, bass: 0 };
   let performanceDestination = null;
+  let captureSilence = null;
   let performanceStream = null;
   const mediaElementRoutes = new Map();
   let destroyed = false;
@@ -130,7 +131,18 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
       performanceStream = null;
       throw new Error('Web Audio performance capture stream is unavailable');
     }
-    mixLimiter.connect(performanceDestination);
+    try {
+      // Chrome may end the encoded audio at the last sounding phrase. A silent
+      // source keeps timestamps flowing to the recorder during musical rests.
+      captureSilence = context.createConstantSource();
+      captureSilence.offset.value = 0;
+      captureSilence.connect(performanceDestination);
+      captureSilence.start();
+      mixLimiter.connect(performanceDestination);
+    } catch (error) {
+      releasePerformanceCaptureStream();
+      throw error;
+    }
     return performanceStream;
   }
 
@@ -168,6 +180,11 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
   }
 
   function releasePerformanceCaptureStream() {
+    if (captureSilence) {
+      try { captureSilence.stop(); } catch { /* start may have failed */ }
+      captureSilence.disconnect();
+      captureSilence = null;
+    }
     const destination = performanceDestination;
     const stream = performanceStream;
     performanceDestination = null;

@@ -1,4 +1,4 @@
-import { bindBeaconScore } from './beacon-score.js?v=20261205.2';
+import { bindBeaconScore } from './beacon-score.js?v=gesture-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -36,7 +36,7 @@ import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js
 import { bindStageLink } from './stage-link.js?v=companion-1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
-import { createSamplerSession } from './sampler-session.js?v=voice-loop-1';
+import { createSamplerSession } from './sampler-session.js?v=capture-rests-1';
 import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=home-1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
@@ -8795,7 +8795,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'capture-resize-20261205.1';
+const publicBuild = 'beacon-gesture-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -8916,7 +8916,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
   const inputs = tracking.getFrame();
   return {
     scene: currentStory(), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
-    strength: controls.lightScore.strength,
+    strength: controls.lightScore.strength, lightAgent: beaconScore.snapshot(),
     tracking: { camera: inputs.camera.active, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
     frame: {
       phase: frozenFramePixels ? 'frozen' : gestureFrameState?.confirmed ? 'placed' : framePerformanceArmed ? 'armed' : 'off',

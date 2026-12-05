@@ -23,6 +23,7 @@ try {
   const template = page.locator('[data-score-template]');
   const tempo = page.locator('[data-score-tempo]');
   const level = page.locator('[data-score-level]');
+  const travel = page.locator('[data-score-travel]');
   const start = page.locator('[data-score-start]');
   const status = page.locator('[data-beacon-score-status]');
   await template.waitFor({state:'visible'});
@@ -31,6 +32,7 @@ try {
     assert.equal(await tempo.inputValue(), bpm, `${name} default tempo`);
   }
   await template.selectOption('portrait');
+  await travel.fill('4');
   await level.fill('100');
   await start.click();
   await assertEventually(async () => assert.equal(await start.getAttribute('aria-pressed'),'true'));
@@ -60,12 +62,17 @@ try {
   await page.keyboard.press('x');
   assert.equal(await start.getAttribute('aria-pressed'), 'false');
   await page.setViewportSize({width:390,height:844});
-  for (const el of [template, tempo, level, start, status]) {
+  for (const el of [template, tempo, level, travel, start, status]) {
     await el.scrollIntoViewIfNeeded();
     const box = await el.boundingBox();
     assert.ok(box && box.x >= -1 && box.x + box.width <= 391, 'mobile control overflows viewport');
   }
   assert.deepEqual(await page.evaluate(() => window.qaDevices), []);
+  await page.reload();
+  await travel.waitFor({state:'visible'});
+  assert.equal(await travel.inputValue(), '4', 'Gesture travel must survive reopening');
+  const summary = await page.evaluate(() => window.mythTraceStage.observe('Beacon').lightAgent);
+  assert.deepEqual(summary, {active:false, template:'portrait', bpm:48, travelPercent:4, lastReply:null});
   assert.deepEqual(errors, []);
   console.log('PASS: templates, BPM, pointer reaction, real output signal, start/stop, X, visibility, 390px, no device requests. Export audio not tested.');
 } finally { await browser.close(); }

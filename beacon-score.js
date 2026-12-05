@@ -1,16 +1,57 @@
 // Short musical phrases on the same output bus used by the local take recorder.
 const scores = {
-  portrait: { title: 'Portrait halo', bpm: 48, notes: [55, 62, 65, 62], beats: [0, 3], color: '#b2cfe1', wave: 'sine' },
-  veil: { title: 'Grain veil', bpm: 54, notes: [50, 57, 60, 64], beats: [0, 2], color: '#d8b484', wave: 'triangle' },
-  train: { title: 'Night train', bpm: 64, notes: [43, 50, 55, 57], beats: [0, 2, 3], color: '#b9adc9', wave: 'sine' },
+  portrait: { title: 'Portrait halo', bpm: 48, notes: [55, 62, 65, 62], beats: [0, 3], answer: { rising: 74, falling: 62, sweeping: 69 }, color: '#b2cfe1', wave: 'sine' },
+  veil: { title: 'Grain veil', bpm: 54, notes: [50, 57, 60, 64], beats: [0, 2], answer: { rising: 76, falling: 64, sweeping: 69 }, color: '#d8b484', wave: 'triangle' },
+  train: { title: 'Night train', bpm: 64, notes: [43, 50, 55, 57], beats: [0, 2, 3], answer: { rising: 67, falling: 55, sweeping: 62 }, color: '#b9adc9', wave: 'sine' },
 };
 const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
+
+// Keep only the origin and furthest excursion. A stationary tracker can
+// accumulate a long zigzag path while staying inside a very small area.
+export function createScoreGesture() {
+  let origin = null;
+  let identity = null;
+  let lastTime = -Infinity;
+  let dx = 0, dy = 0;
+
+  function reset() {
+    origin = null;
+    identity = null;
+    lastTime = -Infinity;
+    dx = dy = 0;
+  }
+  function observe(point, id, time) {
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+      reset();
+      return;
+    }
+    if (!origin || identity !== id || time - lastTime > 500) {
+      origin = { x: point.x, y: point.y };
+      identity = id;
+      dx = dy = 0;
+    }
+    lastTime = time;
+    const x = point.x - origin.x, y = point.y - origin.y;
+    if (x*x + y*y > dx*dx + dy*dy) { dx = x; dy = y; }
+  }
+  function onBeat(point, threshold) {
+    if (!origin || !point || Math.hypot(dx, dy) < threshold) return 'held';
+    const direction = Math.abs(dx) > Math.abs(dy) ? 'sweeping' : dy < 0 ? 'rising' : 'falling';
+    origin = { x: point.x, y: point.y };
+    dx = dy = 0;
+    return direction;
+  }
+  return { observe, onBeat, reset };
+}
 
 export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
   const choose = panel.querySelector('select');
   const tempo = panel.querySelector('[data-score-tempo]');
   const level = panel.querySelector('[data-score-level]');
   const status = panel.querySelector('[data-beacon-score-status]');
+  const travel = panel.querySelector('[data-score-travel]');
+  const travelValue = panel.querySelector('[data-travel-value]');
+  const gesture = createScoreGesture();
   const transport = panel.querySelector('[data-score-start]');
   const storageKey = 'mythtrace.beacon.score.v1';
   let preferences = {};
@@ -18,12 +59,16 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
   if (Object.hasOwn(scores, preferences.template)) choose.value = preferences.template;
   tempo.value = Number.isFinite(preferences.bpm) ? clamp(preferences.bpm, 36, 90) : scores[choose.value].bpm;
   if (Number.isFinite(preferences.level)) level.value = clamp(preferences.level, 0, 100);
-  let generation = 0, bus = null, starting = false, beat = 0, next = 0, last = null, motion = 0;
-  let source = '', lastPointer = null, pointerUntil = 0, glowAt = -Infinity, glowPoint = null;
+  if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
+  travelValue.textContent = travel.value;
+  let glowDirection = 'held';
+  let lastReply = null;
+  let generation = 0, bus = null, starting = false, beat = 0, next = 0;
+  let lastPointer = null, pointerUntil = 0, glowAt = -Infinity, glowPoint = null;
   const voices = new Set();
 
   function save() {
-    try { storage.setItem(storageKey, JSON.stringify({template:choose.value, bpm:+tempo.value, level:+level.value})); } catch {}
+    try { storage.setItem(storageKey, JSON.stringify({template:choose.value, bpm:+tempo.value, level:+level.value, travel:+travel.value})); } catch {}
   }
   function report(message) {
     if (status.textContent !== message) announce('Light agent · ' + message);
@@ -46,9 +91,10 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
       setTimeout(() => old.disconnect(), 90);
     }
     voices.clear();
-    last = lastPointer = glowPoint = null;
-    motion = pointerUntil = 0;
-    source = '';
+    lastPointer = glowPoint = null;
+    pointerUntil = 0;
+    lastReply = null;
+    gesture.reset();
     report('Off');
   }
   async function start() {
@@ -87,29 +133,43 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
     if (lastPointer && Math.hypot(pointer.x-lastPointer.x,pointer.y-lastPointer.y) > .002) pointerUntil = time + 1200;
     lastPointer = { x:pointer.x, y:pointer.y };
     const mode = choose.value, score = scores[mode];
-    const hand = tracking.hands?.find(h => !h.stale)?.palm;
-    const face = tracking.faces?.find(f => !f.stale)?.center, body = tracking.poses?.find(p => !p.stale)?.center;
+    const hand = tracking.hands?.find(h => !h.stale && h.palm);
+    const face = tracking.faces?.find(f => !f.stale && f.center);
+    const body = tracking.poses?.find(p => !p.stale && p.center);
+    const target = mode === 'portrait' ? face || hand || body : hand || body || face;
     const livePointer = pointer.down || time < pointerUntil;
-    const point = livePointer ? pointer : mode === 'portrait' ? face || hand || body : hand || body || face;
-    const input = !point ? 'rest' : livePointer ? 'pointer' : point === hand ? 'hand' : point === face ? 'face' : 'body';
-    if (point && last && source === input) motion += Math.hypot(point.x-last.x,point.y-last.y);
-    last = point ? { x:point.x, y:point.y } : null;
-    source = input;
+    const point = livePointer ? pointer : target?.palm || target?.center;
+    const input = livePointer ? 'pointer' : !target ? 'rest' : target === hand ? 'hand' : target === face ? 'face' : 'body';
+    gesture.observe(point, livePointer ? 'pointer' : input + ':' + (target?.id ?? ''), time);
     if (time >= next) {
-      const moving = motion > .045;
-      if ((point || mode === 'train') && (score.beats.includes(beat % 4) || (moving && beat % 4 === 1))) {
-        const degree = (Math.floor(beat / 4) + (moving ? 1 : 0) + (point && point.y < .38 ? 2 : 0)) % score.notes.length;
-        note(score.notes[degree], moving ? .85 : .55, score);
+      const direction = gesture.onBeat(point, Number(travel.value) / 100);
+      const answering = direction !== 'held';
+      const pulse = (point || mode === 'train') && score.beats.includes(beat % 4);
+      if (pulse) {
+        const degree = (Math.floor(beat / 4) + (point && point.y < .38 ? 2 : 0)) % score.notes.length;
+        note(score.notes[degree], .55, score);
+      }
+      if (answering) {
+        const midi = score.answer[direction];
+        const pitch = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][midi % 12];
+        lastReply = { direction, input, midi, note: pitch + (Math.floor(midi / 12) - 1) };
+        note(midi, .46, score);
+      }
+      if (pulse || answering) {
         glowPoint = point ? { x:point.x, y:point.y } : { x:.25 + .16 * (beat % 4), y:.58 };
         glowAt = time;
+        glowDirection = direction;
       }
-      const description = score.title + ' · ' + input + (point ? moving ? ' moving' : ' held' : '') + ' · ' + tempo.value + ' BPM';
+      const description = score.title + ' · ' + input + (point ? ' ' + direction : '') + (answering ? ' · ' + lastReply.note : '') + ' · ' + tempo.value + ' BPM';
       if (description !== status.textContent) report(description);
-      beat++; motion = 0; next = time + 60000 / Number(tempo.value);
+      beat++; next = time + 60000 / Number(tempo.value);
     }
     const age = (time - glowAt) / 1250;
     if (!glowPoint || age >= 1) return;
     ctx.save(); ctx.translate(glowPoint.x*width, glowPoint.y*height);
+    if (glowDirection === 'sweeping') ctx.scale(1 + .6 * age, 1);
+    if (glowDirection === 'rising') ctx.translate(0, -age * height * .065);
+    if (glowDirection === 'falling') ctx.translate(0, age * height * .065);
     ctx.strokeStyle = score.color; ctx.lineWidth = 1.4; ctx.globalAlpha = .68 * (1-age);
     const radius = Math.min(width,height) * (.03 + age * .11);
     for (let i=1; i<=3; i++) {
@@ -120,7 +180,12 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
     }
     ctx.restore();
   }
-  choose.onchange = () => { tempo.value = scores[choose.value].bpm; beat = next = 0; save(); };
+  travel.oninput = () => {
+    travelValue.textContent = travel.value;
+    gesture.reset();
+    save();
+  };
+  choose.onchange = () => { gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; save(); };
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -137,12 +202,18 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
       for (const voice of voices) voice.stop(now + .06);
       voices.clear();
     }
-    last = lastPointer = glowPoint = null;
-    source = '';
-    pointerUntil = motion = next = 0;
+    lastPointer = glowPoint = null;
+    gesture.reset();
+    pointerUntil = next = 0;
     report(document.hidden ? 'Waiting for visible stage' : 'Listening for movement');
   });
   window.addEventListener('pagehide', stop);
   report('Off');
-  return { update, stop, active: () => Boolean(bus || starting) };
+  return {
+    update, stop, active: () => Boolean(bus || starting),
+    snapshot: () => ({
+      active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
+      travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply } : null,
+    }),
+  };
 }

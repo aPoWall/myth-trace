@@ -42,6 +42,7 @@ class FakeAudioContext {
     this.compressors = [];
     this.mediaElementSources = [];
     this.mediaDestinations = [];
+    this.constants = [];
     FakeAudioContext.instances.push(this);
   }
 
@@ -57,6 +58,15 @@ class FakeAudioContext {
     for (const name of ['threshold', 'knee', 'ratio', 'attack', 'release']) node[name] = { value: 0 };
     this.compressors.push(node);
     return node;
+  }
+
+  createConstantSource() {
+    const source = new FakeAudioNode('constant');
+    source.offset = {value: 1};
+    source.start = () => { source.started = true; };
+    source.stop = () => { source.stopped = true; };
+    this.constants.push(source);
+    return source;
   }
 
   createMediaStreamDestination() {
@@ -154,9 +164,15 @@ const performanceStream = await session.getPerformanceCaptureStream();
 assert.equal(performanceStream, await session.getPerformanceCaptureStream(), 'an active capture stream is reused');
 assert.equal(context.mediaDestinations.length, 1);
 const firstPerformanceDestination = context.mediaDestinations[0];
+assert.equal(context.constants.length, 1);
+assert.equal(context.constants[0].offset.value, 0);
+assert.equal(context.constants[0].started, true);
+assert.deepEqual(context.constants[0].connections, [firstPerformanceDestination]);
 assert.equal(limiter.connections.includes(firstPerformanceDestination), true, 'capture receives the same protected mix as speakers');
 assert.equal(mediaRequests, 0, 'performance capture never calls getUserMedia');
 session.releasePerformanceCaptureStream();
+assert.equal(context.constants[0].stopped, true);
+assert.deepEqual(context.constants[0].connections, []);
 assert.equal(firstPerformanceDestination.stream.track.stopCalls, 1, 'releasing capture stops its output track');
 assert.equal(limiter.connections.includes(firstPerformanceDestination), false, 'releasing capture detaches only capture routing');
 assert.deepEqual(limiter.connections, [context.destination], 'speaker routing survives capture release');
