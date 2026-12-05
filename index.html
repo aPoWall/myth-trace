@@ -22,7 +22,7 @@
 
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050609'/%3E%3Cpath d='M10 48V16h8l14 21 14-21h8v32h-8V29L32 50 18 29v19z' fill='%23e2e8f2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=named-setups-20261205.1">
+  <link rel="stylesheet" href="./styles.css?v=portrait-capture-20261205.1">
 <title>Alex Named · Myth Trace / Live Session</title>
   <meta name="description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take.">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/">
@@ -39,6 +39,7 @@
     <canvas id="gl" aria-label="Realtime shader output"></canvas>
     <video id="clip-local" playsinline hidden aria-label="Local clip"></video>
     <canvas id="overlay" aria-hidden="true"></canvas>
+    <div data-capture-guide aria-hidden="true" hidden></div>
     <canvas id="diffusion-layer" width="384" height="384" aria-hidden="true" hidden></canvas>
 
 
@@ -1423,13 +1424,16 @@
         </div>
         <button type="button" data-capture-close>close</button>
       </header>
+      <label class="capture-console__format">Format
+        <select data-capture-format><option value="stage">Full stage</option><option value="portrait">Portrait reel · 9:16</option></select>
+      </label>
       <section class="capture-console__transport">
         <button type="button" data-capture-record>Record silent video</button>
         <output data-capture-status>capture idle · no stream at boot</output>
       </section>
       <label class="capture-console__audio"><input type="checkbox" data-capture-audio> <span>Include sound · stage mix</span><small>never raw microphone input</small></label>
       <section class="capture-console__map" aria-label="Capture explanation">
-        <div><b>WHAT IS SAVED</b><span>Stage + tracking overlay. The take keeps its starting dimensions.</span></div>
+        <div><b>WHAT IS SAVED</b><span data-capture-framing>Stage + tracking overlay. The take keeps its starting dimensions.</span></div>
         <div><b>OPTIONAL SOUND</b><span>Light agent, strings, samples and voice loops on the stage mix</span></div>
         <div><b>STOP / X</b><span>stops the local take; X discards an unfinished one</span></div>
       </section>
@@ -1559,7 +1563,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=named-setups-20261205.1"></script>
+  <script type="module" src="./main.js?v=portrait-capture-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>

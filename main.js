@@ -280,6 +280,9 @@ const mpeOutputActivity = $('[data-mpe-activity]');
 const capturePanel = $('#capture-console');
 const captureRecordButton = $('[data-capture-record]');
 const captureAudioToggle = $('[data-capture-audio]');
+const captureFormat = $('[data-capture-format]');
+const captureGuide = $('[data-capture-guide]');
+const captureFraming = $('[data-capture-framing]');
 const captureStatusOutput = $('[data-capture-status]');
 const captureTakes = $('[data-capture-takes]');
 const captureCapacity = $('[data-capture-capacity]');
@@ -700,6 +703,8 @@ let micCalibrationRevision = -1;
 let micMonitorPresetId = CONFIG.audio.monitor.defaultPreset;
 let captureStream = null;
 let captureStartPending = false;
+const portraitRaster = { width: 720, height: 1280 };
+let recordingCrop = null;
 let captureVisualStream = null;
 let captureIncludesAudio = false;
 let captureRouteError = '';
@@ -4056,6 +4061,7 @@ function setCaptureConsole(active) {
   if (open && !musicPanel.hidden) setMusicConsole(false);
   if (open && !patchPanel.hidden) setPatchConsole(false);
   capturePanel.hidden = !open;
+  if (!open) captureGuide.hidden = true;
   capturePanel.dataset.open = String(open);
   setButtonState('capture', open);
   if (open) {
@@ -4614,6 +4620,7 @@ async function configureSamplerClip(event) {
 }
 
 function stopCaptureStream() {
+  recordingCrop = null;
   for (const track of captureVisualStream?.getTracks?.() || []) {
     try { track.stop?.(); } catch { /* stream release is best-effort */ }
   }
@@ -4630,7 +4637,45 @@ function mediaCover(media, width, height) {
   return [(width - w) / 2, (height - h) / 2, w, h];
 }
 
+function selectedCrop() {
+  if (captureFormat.value !== 'portrait') return null;
+  const frame = framePerformanceArmed && gestureFrameState?.confirmed ? gestureFrameState.bbox : null;
+  return frame?.w > 0 && frame.h > 0
+    ? { x: clamp(frame.x + frame.w / 2), y: clamp(frame.y + frame.h / 2), framed: true }
+    : { x: .5, y: .5, framed: false };
+}
+
+function capturePlacement(width, height, output, crop) {
+  const horizontal = output.width / width;
+  const vertical = output.height / height;
+  const scale = crop ? Math.max(horizontal, vertical) : Math.min(horizontal, vertical);
+  const position = (target, source, center) => crop
+    ? Math.min(0, Math.max(target - source * scale, target / 2 - center * source * scale))
+    : (target - source * scale) / 2;
+  return { scale, x: position(output.width, width, crop?.x), y: position(output.height, height, crop?.y) };
+}
+
+function updateCaptureGuide() {
+  const crop = capturePanel.hidden ? null : recordingCrop || selectedCrop();
+  if (captureGuide.hidden !== !crop) captureGuide.hidden = !crop;
+  if (!crop) return;
+  const width = Math.max(1, glCanvas.width), height = Math.max(1, glCanvas.height);
+  const { scale, x, y } = capturePlacement(width, height, portraitRaster, crop);
+  const rect = [-x / (width * scale), -y / (height * scale),
+    portraitRaster.width / (width * scale), portraitRaster.height / (height * scale)];
+  const bounds = rect.map(value => (value * 100).toFixed(3) + '%');
+  const signature = bounds.join(' ');
+  if (captureGuide.dataset.bounds !== signature) {
+    [captureGuide.style.left, captureGuide.style.top, captureGuide.style.width, captureGuide.style.height] = bounds;
+    captureGuide.dataset.bounds = signature;
+  }
+  const framing = crop.framed ? 'selected frame' : 'stage center';
+  const hint = `720 × 1280 · ${framing}. The dashed area is recorded. Framing locks when recording starts.`;
+  if (captureFraming.textContent !== hint) captureFraming.textContent = hint;
+}
+
 function compositeCaptureFrame(time, force = false) {
+  if (!capturePanel.hidden && captureFormat.value === 'portrait') updateCaptureGuide();
   if (!captureContext || (!force && !performanceRecorder?.getState?.().active)) return false;
   const width = Math.max(1, Number(glCanvas.width) || 1);
   const height = Math.max(1, Number(glCanvas.height) || 1);
@@ -4642,9 +4687,7 @@ function compositeCaptureFrame(time, force = false) {
   captureContext.globalAlpha = 1;
   // The recorder keeps one raster for this take, even when the sidebar or
   // quality changes the stage dimensions. Fit all layers into the same box.
-  const scale = Math.min(captureCanvas.width / width, captureCanvas.height / height);
-  const x = (captureCanvas.width - width * scale) / 2;
-  const y = (captureCanvas.height - height * scale) / 2;
+  const { scale, x, y } = capturePlacement(width, height, captureCanvas, recordingCrop);
   captureContext.fillStyle = '#050609';
   captureContext.fillRect(0, 0, captureCanvas.width, captureCanvas.height);
   captureContext.save();
@@ -4690,8 +4733,9 @@ async function createCaptureStream() {
   captureRouteError = '';
   if (typeof captureCanvas.captureStream !== 'function') return null;
   // Even dimensions are accepted by both H.264 and the WebM fallback.
-  captureCanvas.width = Math.max(2, 2 * Math.ceil(glCanvas.width / 2));
-  captureCanvas.height = Math.max(2, 2 * Math.ceil(glCanvas.height / 2));
+  recordingCrop = selectedCrop();
+  captureCanvas.width = recordingCrop ? portraitRaster.width : Math.max(2, 2 * Math.ceil(glCanvas.width / 2));
+  captureCanvas.height = recordingCrop ? portraitRaster.height : Math.max(2, 2 * Math.ceil(glCanvas.height / 2));
   compositeCaptureFrame(performance.now(), true);
   try {
     captureVisualStream = captureCanvas.captureStream(CONFIG.performanceCapture.frameRate);
@@ -4838,6 +4882,9 @@ function renderCaptureSurface() {
   capturePanel.dataset.open = String(!capturePanel.hidden);
   capturePanel.dataset.recording = String(state.active);
   captureRecordButton.dataset.recording = String(state.active);
+  captureFormat.disabled = captureStartPending || state.active || state.pendingWrites > 0;
+  if (captureFormat.value === 'stage') captureFraming.textContent = 'Stage + tracking overlay. The take keeps its starting dimensions.';
+  updateCaptureGuide();
   captureRecordButton.disabled = !state.storageLoaded || state.pendingWrites > 0;
   captureRecordButton.textContent = state.active
     ? `stop + save ${captureIncludesAudio ? 'AV' : 'visual'} take`
@@ -4888,6 +4935,7 @@ async function toggleCaptureRecording() {
     return;
   }
   captureStartPending = true;
+  captureFormat.disabled = true;
   try {
     const stream = await createCaptureStream();
     if (!stream || !performanceRecorder.start(stream)) {
@@ -7320,6 +7368,7 @@ localBridgeConnect?.addEventListener('click', connectLocalBridge);
 localBridgeDisconnect?.addEventListener('click', disconnectLocalBridge);
 capturePanel.querySelector('[data-capture-close]').addEventListener('click', () => setCaptureConsole(false));
 captureRecordButton.addEventListener('click', () => { void toggleCaptureRecording(); });
+captureFormat.addEventListener('change', renderCaptureSurface);
 captureAudioToggle?.addEventListener('change', () => { captureRouteError = ''; renderCaptureSurface(); });
 captureTakes.addEventListener('click', handleCaptureTakesClick);
 scoreRecordButton?.addEventListener('click', startScoreRecording);
@@ -8811,7 +8860,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'named-setups-20261205.1';
+const publicBuild = 'portrait-capture-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

@@ -1654,6 +1654,10 @@ body[data-frame-drawing="true"] #stage { cursor: crosshair; touch-action: none; 
   scrollbar-color: #59616a transparent;
 }
 .capture-console[hidden] { display: none; }
+.capture-console__format { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 11px; border-bottom: 1px solid rgba(255,255,255,.16); color: #d3d9de; font-size: 10px; }
+.capture-console__format select { min-width: 0; padding: 5px 8px; color: inherit; background: #10191e; border: 1px solid #52616a; font: inherit; }
+[data-capture-guide] { position: absolute; z-index: 3; box-sizing: border-box; border: 1px dashed #d7e5e9; box-shadow: 0 0 0 100vmax rgba(5,6,9,.4); pointer-events: none; }
+[data-capture-guide][hidden] { display: none; }
 .capture-console button { cursor: pointer; font: inherit; }
 .capture-console__header { display: flex; justify-content: space-between; align-items: stretch; border-bottom: 1px solid rgba(255,255,255,.2); }
 .capture-console__header div { min-width: 0; padding: 11px 12px; }
