@@ -114,9 +114,10 @@ export function loadSectorBuffer(ctx, file) {
   return buffers.get(file);
 }
 
-export function createSectorDeck(session, {status = () => {}} = {}) {
+export function createSectorDeck(session, {status = () => {}, previewChanged = () => {}} = {}) {
   const voices = {stage: new Set(), preview: new Set()};
   const generation = {stage: 0, preview: 0};
+  const pending = {stage: 0, preview: 0};
   const wave = new Float32Array(256);
   let selected = 0, armed = false, active = false;
   let graph, site = 0, level = settings.level, bank = settings.banks[0];
@@ -139,6 +140,8 @@ export function createSectorDeck(session, {status = () => {}} = {}) {
     if (!slot || (lane === 'stage' && !active)) return;
     if (lane === 'preview') stop('preview');
     const epoch = generation[lane];
+    pending[lane]++;
+    if (lane === 'preview') previewChanged(true);
     try {
       const ctx = await session.getAudioContext();
       if (epoch !== generation[lane]) return;
@@ -160,6 +163,7 @@ export function createSectorDeck(session, {status = () => {}} = {}) {
       envelope.connect(lane === 'stage' ? graph.meter : graph.gain);
       src.onended = () => {
         voices[lane].delete(src);
+        if (lane === 'preview' && epoch === generation.preview) previewChanged(false);
         src.disconnect();
         envelope.disconnect();
       };
@@ -169,13 +173,20 @@ export function createSectorDeck(session, {status = () => {}} = {}) {
       status(slot.name);
     } catch (error) {
       if (epoch === generation[lane]) status('Sample unavailable · ' + error.message);
+    } finally {
+      if (epoch === generation[lane]) {
+        pending[lane]--;
+        if (lane === 'preview' && !voices.preview.size) previewChanged(false);
+      }
     }
   }
 
   function stop(lane) {
     generation[lane]++;
+    pending[lane] = 0;
     for (const src of voices[lane]) src.stop();
     voices[lane].clear();
+    if (lane === 'preview') previewChanged(false);
   }
 
   function exit() {
@@ -214,6 +225,15 @@ export function createSectorDeck(session, {status = () => {}} = {}) {
   }
 
   return {play, stop, exit, signal, midi, select, arm,
+    stopSamples() {
+      armed = false;
+      stop('stage');
+      stop('preview');
+    },
+    get playback() {
+      return {stage: voices.stage.size, preview: voices.preview.size,
+        loading: pending.stage + pending.preview, padsArmed: armed};
+    },
     setActive(value) {
       if (active && !value) exit();
       active = value;

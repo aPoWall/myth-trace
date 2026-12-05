@@ -37,9 +37,9 @@ import { createOverlay } from './overlay.js?v=frame-labels-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=clip-scan-20261205.1';
-import { bindStageLink } from './stage-link.js?v=hud-score-20261205.1';
+import { bindStageLink } from './stage-link.js?v=sector-silence-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=film-phrase-20261205.1';
-import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=clip-scan-20261205.1';
+import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=sector-silence-20261205.1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
 import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=clip-scan-20261205.1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
@@ -1969,7 +1969,14 @@ const stringStage = createBeaconStringsStage({
 });
 const sectorArm = $('[data-sector-arm]');
 const sectorStatus = $('[data-sector-status]');
-const sectorDeck = createSectorDeck(samplerSession, {status: message => { sectorStatus.value = message; }});
+const sectorPreview = $('[data-sector-preview]');
+const sectorDeck = createSectorDeck(samplerSession, {
+  status: message => { sectorStatus.value = message; },
+  previewChanged: active => {
+    sectorPreview.setAttribute('aria-pressed', String(active));
+    sectorPreview.textContent = active ? 'Stop preview' : 'Hear transmission';
+  },
+});
 for (const {name, start, size} of CONFIG.kosmodrom.banks) {
   const group = document.createElement('optgroup');
   group.label = name;
@@ -2002,8 +2009,15 @@ sectorPanel.addEventListener('keydown', event => {
   if (!event.repeat) void sectorDeck.play(index);
 });
 $('[data-sector-play]').onclick = () => void sectorDeck.play();
-$('[data-sector-preview]').onclick = () => void sectorDeck.play(sectorDeck.selected, .8, 'preview');
-$('[data-sector-stop]').onclick = () => { sectorDeck.stop('stage'); sectorStatus.value = 'Stopped'; };
+sectorPreview.onclick = () => {
+  if (sectorPreview.getAttribute('aria-pressed') === 'true') sectorDeck.stop('preview');
+  else void sectorDeck.play(sectorDeck.selected, .8, 'preview');
+};
+$('[data-sector-stop]').onclick = () => {
+  sectorDeck.stopSamples();
+  sectorArm.setAttribute('aria-pressed', 'false');
+  sectorStatus.value = 'Samples stopped';
+};
 $('[data-sector-level]').oninput = event => sectorDeck.setLevel(Number(event.target.value));
 sectorArm.onclick = async () => {
   await sectorDeck.arm(!sectorDeck.armed);
@@ -6922,8 +6936,7 @@ function panicOutputs() {
   roomMusicActive = airMicReactive = roomMusicOwnedInput = airMicOwnedInput = false;
   endPhraseCapture();
   orchestra.stop();
-  sectorDeck.stop('stage'); sectorDeck.stop('preview');
-  void sectorDeck.arm(false);
+  sectorDeck.stopSamples();
   sectorArm.setAttribute('aria-pressed', 'false');
   sectorInput.reset();
   wagnerScore.panic('panic · Tristan stopped · exact silence');
@@ -9523,6 +9536,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
   const inputs = tracking.getFrame();
   return {
     scene: currentStory(), pigmentView: stopPigment.hidden ? null : closeFilm ? 'close' : 'full', pigment: measuredPigment(inputs), previewFilm: filmChapters.snapshot(previewStory), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
+    sectorSamples: sectorDeck.playback,
     strength: controls.lightScore.strength, lightAgent: beaconScore.snapshot(),
     tracking: { camera: inputs.camera.active, performerSource: inputs.performerSource, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
     frame: {
@@ -9533,7 +9547,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
       status: framePanel.querySelector('[data-frame-strings-status]').textContent,
     },
   };
-}, strength => configureLightScore({strength}), beaconScore.snapshot);
+}, strength => configureLightScore({strength}), beaconScore.snapshot, () => sectorDeck.playback);
 entry.dataset.stageReady = 'true';
 const instrumentRoute = new URLSearchParams(location.search).get('panel');
 if (homeScores.has(instrumentRoute)) {
