@@ -156,6 +156,7 @@
     <nav id="stage-workflows" aria-label="Scene templates">
       <button type="button" data-home-open aria-controls="entry" aria-expanded="false" title="Session home (Home)">Home</button>
       <button type="button" data-stop-pigment aria-label="Stop film rehearsal" hidden>Stop rehearsal · <span data-rehearsal-hand>Finding hand</span></button>
+      <button type="button" data-pigment-sound aria-pressed="false" hidden>Pigment sound</button>
       <button type="button" data-stop-dance hidden>Stop dance phrase</button>
       <select id="card-deck" aria-label="Card collection"><option value="live">Live scenes</option><option value="scores">Scored demos</option></select>
       <div data-card-set="live">
@@ -1105,7 +1106,7 @@
         <button type="button" data-music-close>close</button>
       </header>
       <section class="beacon-score" data-beacon-score-panel aria-label="Beacon light score">
-        <label>Light score <select data-score-template><option value="portrait">Portrait halo</option><option value="veil">Grain veil</option><option value="train">Night train</option><option value="platform">Last platform</option><option value="tide">Low tide</option></select></label>
+        <label>Light score <select data-score-template><option value="portrait">Portrait halo</option><option value="veil">Grain veil</option><option value="train">Night train</option><option value="platform">Last platform</option><option value="tide">Low tide</option><option value="pigment">Pigment duet</option></select></label>
         <button type="button" data-score-start aria-pressed="false">Start Beacon</button>
         <label>Tempo · <span data-bpm-value>48</span> BPM <input type="range" min="36" max="90" value="48" data-score-tempo></label>
         <label>Level <input type="range" min="0" max="100" value="32" data-score-level></label>
@@ -1631,7 +1632,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=pigment-rehearsal-20261205.1"></script>
+  <script type="module" src="./main.js?v=pigment-score-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=radio-room-20261205.1"></script>
 
 </body>
