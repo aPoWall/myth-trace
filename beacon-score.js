@@ -1,10 +1,12 @@
 import { createPortraitMouth } from './portrait-mouth.js?v=portrait-loop-20261205.1';
+import { createBodyTide } from './body-tide.js?v=body-tide-20261205.1';
 import { CONFIG } from './config.js';
 
 // Short musical phrases on the same output bus used by the local take recorder.
 const scores = {
   portrait: { title: 'Portrait halo', bpm: 48, notes: [55, 62, 65, 62], beats: [0, 3], answer: { rising: 74, falling: 62, sweeping: 69 }, color: '#b2cfe1', wave: 'sine' },
   veil: { title: 'Grain veil', bpm: 54, notes: [50, 57, 60, 64], beats: [0, 2], answer: { rising: 76, falling: 64, sweeping: 69 }, color: '#d8b484', wave: 'triangle' },
+  tide: { title: 'Low tide', bpm: 52, color: '#a5c4bc', wave: 'sine', attack: .16, decay: 1.65 },
   platform: { title: 'Last platform', bpm: 56, color: '#b5c5b7', wave: 'sine', attack: .18, decay: 1.55,
     phrases: { sweeping: [62, 57], rising: [67, 62], falling: [62, 55] } },
   train: { title: 'Night train', bpm: 64, notes: [43, 50, 55, 57], beats: [0, 2, 3], answer: { rising: 67, falling: 55, sweeping: 62 }, color: '#b9adc9', wave: 'sine' },
@@ -101,12 +103,23 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   let generation = 0, bus = null, starting = false, beat = 0, next = 0;
   let lastPointer = null, pointerUntil = 0, glowAt = -Infinity, glowPoint = null;
   const voices = new Set();
+  let tideOutput = null;
+  const tide = createBodyTide(() => {
+    glowPoint = null;
+    if (!tideOutput) return;
+    const output = tideOutput;
+    tideOutput = null;
+    output.gain.setTargetAtTime(0, output.context.currentTime, .02);
+    setTimeout(() => output.disconnect(), 120);
+  });
 
   function showMovementHint() {
     mouthVoice.closest('label').hidden = choose.value !== 'portrait';
     restBeats.closest('label').hidden = choose.value !== 'platform';
     const hint = panel.querySelector('[data-score-movement-hint]');
-    if (choose.value === 'platform') {
+    if (choose.value === 'tide') {
+      hint.textContent = 'Lower your body for D3, rise for A3. Or press and drag vertically. Hold still for silence.';
+    } else if (choose.value === 'platform') {
       hint.textContent = 'Sweep, lift or lower, then pause. Two notes answer on successive beats.';
     } else if (choose.value !== 'portrait') {
       hint.textContent = 'Move up for a higher note, down for a lower one.';
@@ -151,6 +164,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
         (Object.hasOwn(value, 'mouthVoice') && typeof value.mouthVoice !== 'boolean') ||
         typeof value.followStrings !== 'boolean') throw new Error('Invalid Beacon score settings');
 
+    tide.reset();
     mouth.reset();
     choose.value = value.template;
     tempo.value = value.bpm;
@@ -195,6 +209,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   }
   function stringPlayed(hit, sourceNote, instrument, point) {
     if (!bus || document.hidden || !stringIsActive(instrument)) return;
+    tide.reset();
     mouth.reset();
     if (platformPhrase) {
       platformPhrase = null;
@@ -225,6 +240,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     return true;
   }
   function stop() {
+    tide.reset();
     mouth.reset();
     generation++;
     platformPhrase = pendingString = null;
@@ -264,7 +280,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
       if (ticket === generation) { stop(); report('Sound unavailable · press Start to retry'); }
     }
   }
-  function note(midi, strength, score) {
+  function note(midi, strength, score, output = bus) {
     const ctx = bus.context, now = ctx.currentTime;
     const osc = ctx.createOscillator(), envelope = ctx.createGain();
     osc.type = score.wave;
@@ -273,24 +289,24 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     const decay = score.decay ?? 1.15;
     envelope.gain.linearRampToValueAtTime(.08 * strength, now + (score.attack ?? .09));
     envelope.gain.exponentialRampToValueAtTime(.0001, now + decay);
-    osc.connect(envelope).connect(bus);
+    osc.connect(envelope).connect(output);
     voices.add(osc);
     osc.onended = () => { voices.delete(osc); osc.disconnect(); envelope.disconnect(); };
     osc.start(now); osc.stop(now + decay + .05);
   }
-  function playGesture(midi, direction, input, score) {
+  function playGesture(midi, direction, input, score, output = bus) {
     const reply = { direction, input, midi, note:pitchName(midi) };
     const style = gestureStyle();
     if (!style) {
-      note(midi, .46, score);
+      note(midi, .46, score, output);
       return reply;
     }
     const interval = { fifths:7, octaves:12 }[style.harmony];
-    note(midi, interval ? .35 : .46, score);
+    note(midi, interval ? .35 : .46, score, output);
     reply.palette = style.palette;
     reply.harmony = style.harmony;
     if (interval) {
-      note(midi + interval, .11, score);
+      note(midi + interval, .11, score, output);
       reply.harmonyNote = pitchName(midi + interval);
     }
     return reply;
@@ -375,12 +391,45 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
       return;
     }
     if (status.textContent === 'Portrait halo · mouth · A4') report('Portrait halo · mouth released');
-    if (!pendingString) gesture.observe(point, identity, time);
+    if (mode === 'tide' && !pendingString) {
+      let pose = null;
+      if (tracking.camera?.active !== false) {
+        for (const candidate of tracking.poses || []) {
+          if (candidate.id == null || candidate.stale || !(candidate.score >= .58) ||
+              !Number.isFinite(candidate.center?.x) || !Number.isFinite(candidate.center.y) ||
+              !Number.isFinite(candidate.lastSeen) || time - candidate.lastSeen > 350) continue;
+          if (!pose) pose = candidate;
+          if (candidate.id === tide.id) { pose = candidate; break; }
+        }
+      }
+      const dragging = pointer?.down;
+      const source = dragging ? 'pointer' : 'body';
+      const center = dragging ? pointer : pose?.center;
+      const direction = tide.observe(center, dragging ? 'pointer' : pose?.id,
+        dragging ? time : pose?.lastSeen, time, Number(travel.value) / 100, beatMs);
+      if (direction) {
+        if (!tideOutput) {
+          tideOutput = bus.context.createGain();
+          tideOutput.connect(bus);
+        }
+        lastReply = playGesture(direction === 'falling' ? 50 : 57, direction, source, score, tideOutput);
+        glowPoint = { x: center.x, y: center.y };
+        glowAt = time;
+        glowStyle = lastReply.palette ? lastReply : null;
+        glowDirection = direction;
+        if (glowStyle) showVoicing(lastReply);
+        report('Low tide · ' + source + ' ' + direction + ' · ' + [lastReply.note, lastReply.harmonyNote].filter(Boolean).join(' + '));
+      } else if (!center || !glowPoint || time - glowAt > 1650) {
+        const message = center ? 'Low tide · listening for vertical movement' : 'Low tide · waiting for body or drag';
+        if (status.textContent !== message) report(message);
+      }
+    }
+    if (!pendingString && mode !== 'tide') gesture.observe(point, identity, time);
     if (time >= next) {
       const stringBeat = playStringBeat(time, beatMs, score);
       if (!stringBeat && mode === 'platform') {
         playPlatformBeat(gesture.onBeat(point, Number(travel.value) / 100), input, point, identity, score, time, beatMs);
-      } else if (!stringBeat) {
+      } else if (!stringBeat && mode !== 'tide') {
         const direction = gesture.onBeat(point, Number(travel.value) / 100);
         const answering = direction !== 'held';
         const pulse = (point || mode === 'train') && score.beats.includes(beat % 4);
@@ -415,7 +464,13 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     const radius = Math.min(width,height) * (.03 + age * .11);
     for (let i=1; i<=3; i++) {
       ctx.beginPath();
-      if (mode === 'platform') {
+      if (mode === 'tide') {
+        const reach = radius * (1 + i * .24);
+        const lift = (glowDirection === 'rising' ? -1 : 1) * radius * .4;
+        const y = (i - 2) * 4;
+        ctx.moveTo(-reach, y);
+        ctx.bezierCurveTo(-reach * .4, y + lift, reach * .4, y + lift, reach, y);
+      } else if (mode === 'platform') {
         const offset = (i - 2) * radius * .55;
         ctx.rect(offset - radius * .16, -radius * .15, radius * .32, radius * .3);
       } else if (mode === 'train') { ctx.moveTo(-radius, i*4); ctx.lineTo(radius, i*4); }
@@ -433,6 +488,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     ctx.restore();
   }
   geometryMode.onchange = () => {
+    tide.reset();
     platformPhrase = glowStyle = glowPoint = null;
     gesture.reset();
     if (lastReply?.input !== 'string') lastReply = null;
@@ -461,12 +517,13 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     save();
   };
   travel.oninput = () => {
+    tide.reset();
     travelValue.textContent = travel.value;
     platformPhrase = null;
     gesture.reset();
     save();
   };
-  choose.onchange = () => { mouth.reset(); platformPhrase = null; showMovementHint(); forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
+  choose.onchange = () => { tide.reset(); mouth.reset(); platformPhrase = null; showMovementHint(); forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -474,6 +531,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   toggle.onclick = transport.onclick = start;
   document.addEventListener('visibilitychange', () => {
     if (!bus) return;
+    tide.reset();
     mouth.reset();
     // Keep an explicitly started score armed across a tab switch. Drop old gestures
     // and begin at the next visible frame, without replaying missed beats.

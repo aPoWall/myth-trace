@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js';
 import { bindSetupLibrary } from './setup-library.js';
-import { bindBeaconScore } from './beacon-score.js?v=portrait-loop-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=body-tide-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -6248,7 +6248,7 @@ function resumeFromHome() {
   homeButton.focus({ preventScroll: true });
 }
 
-const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platform']]);
+const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platform'], ['low-tide', 'tide']]);
 
 function openHomeTool(tool) {
   const score = homeScores.get(tool);
@@ -8982,7 +8982,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'portrait-loop-20261205.1';
+const publicBuild = 'body-tide-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -9114,7 +9114,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
 }, strength => configureLightScore({strength}));
 entry.dataset.stageReady = 'true';
 const instrumentRoute = new URLSearchParams(location.search).get('panel');
-if (['frame', 'light'].includes(instrumentRoute)) openHomeTool(instrumentRoute);
+if (['frame', 'light'].includes(instrumentRoute) || homeScores.has(instrumentRoute)) openHomeTool(instrumentRoute);
 if (!restoredPerformance && !entry.dataset.earlyEnter) void startGrantedCamera();
 if (new URLSearchParams(location.search).get('rap') === '1') location.replace('./rap.html');
 renderStageTracking(tracking.getFrame());

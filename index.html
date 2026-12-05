@@ -91,6 +91,9 @@
             <button type="button" data-home-tool="night-train">
               <b>Night train</b><span>64 BPM · Move over a slow pulse of light and bass.</span>
             </button>
+            <button type="button" data-home-tool="low-tide">
+              <b>Low tide</b><span>52 BPM · Lower and lift your body to play two soft tones.</span>
+            </button>
             <button type="button" data-home-tool="last-platform">
               <b>Last platform</b><span>56 BPM · Sweep, then pause for two beats to hear the answer.</span>
             </button>
@@ -1070,7 +1073,7 @@
         <button type="button" data-music-close>close</button>
       </header>
       <section class="beacon-score" data-beacon-score-panel aria-label="Beacon light score">
-        <label>Light score <select data-score-template><option value="portrait">Portrait halo</option><option value="veil">Grain veil</option><option value="train">Night train</option><option value="platform">Last platform</option></select></label>
+        <label>Light score <select data-score-template><option value="portrait">Portrait halo</option><option value="veil">Grain veil</option><option value="train">Night train</option><option value="platform">Last platform</option><option value="tide">Low tide</option></select></label>
         <button type="button" data-score-start aria-pressed="false">Start light agent</button>
         <label>Tempo · <span data-bpm-value>48</span> BPM <input type="range" min="36" max="90" value="48" data-score-tempo></label>
         <label>Level <input type="range" min="0" max="100" value="32" data-score-level></label>
@@ -1579,7 +1582,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=portrait-loop-20261205.1"></script>
+  <script type="module" src="./main.js?v=body-tide-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>
