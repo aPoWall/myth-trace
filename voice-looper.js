@@ -161,6 +161,12 @@ export function createVoiceLooper({
       && typeof environment.navigator?.mediaDevices?.getUserMedia === 'function';
   }
 
+  function getPositionSeconds() {
+    if (!graph || !layers.length) return 0;
+    const elapsed = Math.max(0, graph.context.currentTime - anchorTime);
+    return elapsed % layers[0].buffer.duration;
+  }
+
   function getState() {
     const duration = layers[0]?.buffer.duration || 0;
     return Object.freeze({
@@ -465,5 +471,5 @@ export function createVoiceLooper({
   environment.document?.addEventListener('visibilitychange', onVisibilityChange);
   environment.addEventListener?.('pagehide', onPageHide);
   return Object.freeze({ startRecording, finishRecording, play, stop, panic: () => stop('panic'), clear,
-    undo, setEffect, exportLoop, getState, destroy });
+    undo, setEffect, exportLoop, getState, getPositionSeconds, destroy });
 }

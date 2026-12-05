@@ -122,6 +122,25 @@ async function firstLoop(rig) {
   await finish;
 }
 
+test('phrase position follows the audio clock through pre-roll, wraps and transport changes', async () => {
+  const rig = fixture();
+  const { looper, context, sources } = rig;
+  assert.equal(looper.getPositionSeconds(), 0);
+  await firstLoop(rig);
+  const start = sources[0].at;
+  assert.equal(looper.getPositionSeconds(), 0, 'scheduled pre-roll');
+  context.currentTime = start + 3.375;
+  assert.ok(Math.abs(looper.getPositionSeconds() - .375) < 1 / rig.rate);
+  looper.stop();
+  assert.equal(looper.getPositionSeconds(), 0);
+  await looper.play();
+  assert.equal(looper.getPositionSeconds(), 0, 'replay starts a new phrase');
+  context.currentTime = sources.at(-1).at + .5;
+  assert.ok(Math.abs(looper.getPositionSeconds() - .5) < 1 / rig.rate);
+  looper.undo();
+  assert.equal(looper.getPositionSeconds(), 0, 'removing the final layer clears the clock');
+});
+
 test('requested device records without monitor and releases before playback', async () => {
   const rig = fixture();
   const { looper, requests, mic, captures, sources, bus, context, statuses } = rig;

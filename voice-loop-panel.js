@@ -1,4 +1,4 @@
-import { createVoiceLooper } from './voice-looper.js';
+import { createVoiceLooper } from './voice-looper.js?v=phrase-clock-20261205.1';
 
 export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDevices, saveLoop, onVisibilityChange, onCaptureChange }) {
   const button = name => root.querySelector('[data-loop-' + name + ']');
@@ -7,6 +7,9 @@ export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDe
   const effect = button('effect');
   const status = button('status');
   const openers = [...document.querySelectorAll('[data-loop-open]')];
+  const clock = button('clock');
+  const clockRow = clock.closest('label');
+  let clockFrame = null;
   let opener = null;
   let revision = 0;
   let savedRevision = -1;
@@ -32,8 +35,26 @@ export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDe
     device.value = micSelect.value;
   }
 
+  function drawClock() {
+    clock.value = engine.getPositionSeconds();
+    clockFrame = requestAnimationFrame(drawClock);
+  }
+
+  function syncClock(playing, duration) {
+    clockRow.hidden = root.hidden || !playing || !duration;
+    if (clockRow.hidden) {
+      if (clockFrame !== null) cancelAnimationFrame(clockFrame);
+      clockFrame = null;
+      clock.value = 0;
+      return;
+    }
+    clock.max = duration;
+    if (clockFrame === null) drawClock();
+  }
+
   function render(state) {
     const { phase, layerCount, maxLayers, duration, error, playing, busy, supported } = state;
+    syncClock(playing, duration);
     const full = layerCount >= maxLayers;
     root.dataset.phase = phase;
     root.dataset.layers = String(layerCount);

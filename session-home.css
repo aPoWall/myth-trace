@@ -337,6 +337,24 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+#voice-looper .voice-loop__clock[hidden] { display: none; }
+#voice-looper .voice-loop__clock {
+  gap: 12px;
+  color: #b7c8ce;
+}
+#voice-looper [data-loop-clock] {
+  flex: 1;
+  min-width: 0;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  background: #2d3d45;
+  color: #b7d9ca;
+}
+#voice-looper progress::-webkit-progress-bar { background: #2d3d45; }
+#voice-looper progress::-webkit-progress-value { background: #b7d9ca; }
+#voice-looper progress::-moz-progress-bar { background: #b7d9ca; }
+
 #voice-looper label select {
   min-width: 0;
   max-width: 67%;
