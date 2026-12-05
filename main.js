@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
 import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=tide-root-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=tide-root-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=hud-score-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -35,7 +35,7 @@ import { createOverlay } from './overlay.js?v=frame-ripple-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=beacon-1';
-import { bindStageLink } from './stage-link.js?v=voice-status-20261205.1';
+import { bindStageLink } from './stage-link.js?v=hud-score-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
@@ -9044,7 +9044,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'tide-root-20261205.1';
+const publicBuild = 'hud-score-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -9173,7 +9173,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
       status: framePanel.querySelector('[data-frame-strings-status]').textContent,
     },
   };
-}, strength => configureLightScore({strength}));
+}, strength => configureLightScore({strength}), beaconScore.snapshot);
 entry.dataset.stageReady = 'true';
 const instrumentRoute = new URLSearchParams(location.search).get('panel');
 if (homeScores.has(instrumentRoute)) {

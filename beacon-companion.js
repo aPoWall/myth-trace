@@ -61,6 +61,12 @@ const panelMarkup = `
     .rec { color: #ffb6a9; }
     .mini { width: auto; }
     .mini main { display: none; }
+    main { max-height: calc(76dvh - 56px); overflow-y: auto; overscroll-behavior: contain; }
+    #score { margin-top: 9px; padding-top: 8px; border-top: 1px solid #536059; }
+    #score .bar { gap: 6px; }
+    #score button { flex-shrink: 0; }
+    #score button[aria-pressed="true"] { border-color: #9bc6ad; }
+    [data-hud-score-reply]:not(:empty) { margin-top: 5px; font-size: 11px; }
     #pw { margin-top: 10px; padding-top: 9px; border-top: 1px solid #536059; color: #dec9fb; }
     #pw .head {
       display: flex;
@@ -88,6 +94,13 @@ const panelMarkup = `
         <small id="rec"></small>
         <button id="tap" type="button" title="Нажми несколько раз в ритм. Только измерение, без звука.">Tap BPM</button>
       </div>
+      <section id="score" aria-label="Музыкальное сопровождение" hidden>
+        <div class="bar">
+          <small data-hud-score-status></small>
+          <button type="button" data-hud-score-toggle aria-pressed="false">Пуск музыки</button>
+        </div>
+        <small data-hud-score-reply></small>
+      </section>
       <section id="pw">
         <div class="head">PALM WALK <span>AGENT INPUT</span></div>
         <div class="blocks" role="group" aria-label="Блоки геометрии"></div>
@@ -386,6 +399,12 @@ function mountBeacon() {
   const tap = root.querySelector('#tap');
   const fold = root.querySelector('#fold');
   const box = root.querySelector('.box');
+  const scoreRow = root.querySelector('#score');
+  const scoreLabel = root.querySelector('[data-hud-score-status]');
+  const scoreToggle = root.querySelector('[data-hud-score-toggle]');
+  const scoreReply = root.querySelector('[data-hud-score-reply]');
+  const transport = document.querySelector('[data-score-start]');
+  const entry = document.querySelector('#entry');
   const savedTempo = Number(readPreference(CONFIG.tempoStorageKey));
   const hasSavedTempo = Number.isSafeInteger(savedTempo) && savedTempo > 0;
   let tempo = hasSavedTempo ? savedTempo : CONFIG.defaultTempo;
@@ -395,13 +414,39 @@ function mountBeacon() {
   const walk = bindPalmWalk(root, signal, () => tempo);
   const watch = bindPalmWatch(host, root.querySelector('#pw-watch'));
 
+  function paintScore() {
+    const onStage = entry?.dataset.hidden === 'true' && entry.dataset.sessionHome !== 'true';
+    const score = onStage && transport && window.mythTraceStage?.readScore?.();
+    scoreRow.hidden = !score;
+    if (!score) return;
+    text(scoreLabel, [score.title, score.bpm + ' BPM', score.tideRootName].filter(Boolean).join(' · '));
+    text(scoreToggle, score.active ? 'Стоп музыки' : 'Пуск музыки');
+    scoreToggle.setAttribute('aria-pressed', String(score.active));
+    scoreToggle.disabled = transport.disabled;
+    const reply = score.active && score.lastReply;
+    let answer = '';
+    if (reply) {
+      const chord = [reply.note, reply.harmonyNote].filter(Boolean).join(' + ');
+      const source = reply.sourceNotes?.join(' / ') || reply.sourceNote;
+      answer = 'Ответ · ' + (source ? source + ' → ' : '') + chord;
+    }
+    text(scoreReply, answer);
+  }
+
+  scoreToggle.addEventListener('click', () => {
+    transport?.click();
+    paintScore();
+  }, { signal });
+
   function paint() {
     const scene = readScene();
     const recording = readRecordingState();
     text(sceneNode, scene.label);
     const framePlaying = document.querySelector('[data-frame-strings]')?.getAttribute('aria-pressed') === 'true';
     const frameStatus = framePlaying && document.querySelector('[data-frame-strings-status]')?.textContent.trim();
-    text(cueNode, frameStatus || cueFor(scene.active, stageStatus()));
+    const cue = frameStatus || cueFor(scene.active, stageStatus());
+    text(cueNode, frameStatus && /^[A-G][♭♯#b]?\d+ ·/.test(cue) ? 'Струна · ' + cue : cue);
+    paintScore();
     let label = recording.active === null ? 'ЗАПИСЬ: ?' : '○ БЕЗ ЗАПИСИ';
     if (recording.active) {
       label = '● ЗАПИСЬ · ' + recording.sources.map(source => recordingNames[source]).join(' + ');
@@ -447,7 +492,11 @@ function mountBeacon() {
     fold.setAttribute('aria-label', mini ? 'Развернуть Beacon' : 'Свернуть Beacon');
     text(fold, mini ? '+' : '−');
   }, { signal });
-  for (const type of STAGE_EVENTS) host.addEventListener(type, event => event.stopPropagation(), { signal });
+  for (const type of STAGE_EVENTS) host.addEventListener(type, event => {
+    // After using the music transport the performer can still mute or open Capture by key.
+    if (type.startsWith('key') && event.composedPath()[0] === scoreToggle && /^[a-z]$/i.test(event.key)) return;
+    event.stopPropagation();
+  }, { signal });
   document.addEventListener('visibilitychange', visibility, { signal });
   visibility();
 

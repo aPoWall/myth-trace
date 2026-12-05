@@ -710,8 +710,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     },
     update, start, stop, setVoiceCapture, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
-      active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
-      ...(choose.value === 'tide' ? { tideRoot: Number(tideRoot.value) } : {}),
+      active: Boolean(bus || starting), template: choose.value, title: scores[choose.value].title, bpm: +tempo.value,
+      ...(choose.value === 'tide' ? { tideRoot: Number(tideRoot.value), tideRootName: pitchName(Number(tideRoot.value)) } : {}),
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),
       geometryMode: geometryMode.value, followStrings: followStrings.checked, stringReply: stringReply.value, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply, ...(lastReply.sourceNotes ? { sourceNotes: [...lastReply.sourceNotes] } : {}) } : null,
     }),
