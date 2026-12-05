@@ -267,13 +267,14 @@ function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTim
   ctx.fillStyle = `rgba(16,14,12,${0.82 * clamp(content.opacity)})`;
   ctx.fillRect(box.x, box.y, box.w, box.h);
   const trace = !content.cameraSnapshot && content.cameraLayer === 'trace' && feedbackCanvas?.width > 0;
-  const surface = trace ? feedbackCanvas : (content.cameraSnapshot || video);
-  const source = trace ? crop?.displayBBox : crop?.sourceBBox;
+  const inputVideo = content.filmVideo || video;
+  const surface = trace ? feedbackCanvas : (content.cameraSnapshot || inputVideo);
+  const source = trace ? crop?.displayBBox : (content.filmBox || crop?.sourceBBox);
   const sourceWidth = trace || content.cameraSnapshot ? surface?.width : surface?.videoWidth;
   const sourceHeight = trace || content.cameraSnapshot ? surface?.height : surface?.videoHeight;
-  const ready = crop?.active
+  const ready = (crop?.active || (content.cameraSnapshot && content.filmBox))
     && source
-    && (trace || content.cameraSnapshot || video?.readyState >= 2)
+    && (trace || content.cameraSnapshot || inputVideo?.readyState >= 2)
     && sourceWidth > 0
     && sourceHeight > 0;
   if (!ready) {
@@ -301,7 +302,7 @@ function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTim
   if (!content.cameraSnapshot && content.cameraLayer !== 'camera' && !trace) {
     ctx.filter = `contrast(${contrast}) brightness(${brightness}) saturate(.68)`;
   }
-  const mirrored = crop?.mirrored && !trace;
+  const mirrored = crop?.mirrored && !trace && !content.filmBox;
   ctx.save();
   if (mirrored) {
     ctx.translate(2 * box.x + box.w, 0);
@@ -515,10 +516,11 @@ export function createFrameOverlayArt(options = {}) {
     ctx.fillRect(box.x, Math.max(0, box.y - 16), Math.min(box.w, 230), 16);
     ctx.fillStyle = 'rgba(235,240,244,.82)';
     ctx.font = '9px "SFMono-Regular", Menlo, monospace';
+    const heldLabel = content.filmBox ? 'FROZEN FILM' : 'FROZEN CAMERA';
     const view = content.mode === 'object'
-      ? content.cameraSnapshot ? 'FROZEN CAMERA' : { camera: 'CUTOUT', mixed: 'GRAIN', trace: 'SHADER' }[content.cameraLayer] || 'OBJECT'
+      ? content.cameraSnapshot ? heldLabel : { camera: 'CUTOUT', mixed: 'GRAIN', trace: 'SHADER' }[content.cameraLayer] || 'OBJECT'
       : String(content.mode).toUpperCase();
-    const frameLabel = content.cameraSnapshot ? 'FRAME · FROZEN CAMERA' : `FRAME · ${view} · ${String(content.phase).toUpperCase()}`;
+    const frameLabel = content.cameraSnapshot ? `FRAME · ${heldLabel}` : `FRAME · ${view} · ${String(content.phase).toUpperCase()}`;
     ctx.fillText(frameLabel, box.x + 4, Math.max(10, box.y - 5));
     ctx.restore();
     return true;

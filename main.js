@@ -31,7 +31,7 @@ import { createTrackingEngine } from './tracking.js?v=film-performer-20261205.1'
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
 import { createRenderer } from './renderer.js?v=film-performer-20261205.1';
-import { createOverlay } from './overlay.js?v=film-performer-20261205.1';
+import { createOverlay } from './overlay.js?v=film-frame-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=clip-scan-20261205.1';
@@ -44,7 +44,7 @@ import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
 import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
-import { captureFrame } from './frame-capture.js?v=frame-strings-20261204.1';
+import { captureFrame, filmSourceBox } from './frame-capture.js?v=film-frame-20261205.1';
 import { createFrameStrings } from './frame-strings.js?v=film-performer-20261205.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
@@ -693,6 +693,7 @@ let gestureFrameState = null;
 let framePerformanceArmed = false;
 let frozenFramePixels = null;
 let frozenFrameCamera = null;
+let frozenFilmBox = null;
 let frameStrings = null;
 let framePointerId = null;
 let manualFrame = null;
@@ -2383,7 +2384,7 @@ function renderFrameSurface(settings = frameConfigurator.getState()) {
       : settings.focusSource === 'roi' && featureState?.phase === 'waiting'
         ? 'author ROI · hold still to lock local features'
         : objectCrop?.active
-    ? `${focusName} · ${objectCrop.featureLocked ? `feature ${objectCrop.featurePhase}` : objectCrop.held ? 'held' : 'live'} · ${Math.round((objectCrop.score || 0) * 100)}% · ${objectCrop.mirrored ? 'mirrored' : 'camera direct'}`
+    ? `${focusName} · ${objectCrop.featureLocked ? `feature ${objectCrop.featurePhase}` : objectCrop.held ? 'held' : 'live'} · ${Math.round((objectCrop.score || 0) * 100)}% · ${(frozenFramePixels ? frozenFilmBox : controls.clipActive) ? 'film direct' : objectCrop.mirrored ? 'mirrored' : 'camera direct'}`
       : settings.focusSource === 'roi'
         ? 'draw + hold a two-hand frame for author ROI'
         : `waiting for ${settings.focusSource || 'person'} · ${settings.focusDetail || 'whole'}`;
@@ -2405,8 +2406,8 @@ function renderFrameSurface(settings = frameConfigurator.getState()) {
     off: 'move hands to wake',
   }[phase] || 'show both hands';
   frameStatusOutput.textContent = `${phase} · ${phaseHelp} · ${settings.mode} · ${routeState}`;
-  framePanel.querySelector('[data-stage-frame-status]').textContent = framePerformanceArmed && !tracking.getFrame().camera.active && !frozenFramePixels
-    ? 'Camera unavailable · start camera to show or freeze its image.'
+  framePanel.querySelector('[data-stage-frame-status]').textContent = framePerformanceArmed && !controls.clipActive && !tracking.getFrame().camera.active && !frozenFramePixels
+    ? 'Choose a stage video or start the camera to show or freeze its image.'
     : objectCrop?.active ? objectState
       : framePerformanceArmed ? phaseHelp : 'Choose frame content, then draw the frame.';
 }
@@ -2682,18 +2683,22 @@ function updateRoiFeatureLock(time, tracking, content) {
   if (time - lastRoiFeatureSampleAt < roiFeatureSettings.sampleIntervalMs) return roiFeatureState;
   lastRoiFeatureSampleAt = time;
   let pixels = null;
-  if (roiFeatureContext && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+  const source = controls.clipActive ? localClip : video;
+  if (roiFeatureContext && source.readyState >= 2 && source.videoWidth > 0 && source.videoHeight > 0) {
     let saved = false;
     try {
       roiFeatureContext.save();
       saved = true;
       roiFeatureContext.setTransform(1, 0, 0, 1, 0, 0);
       roiFeatureContext.clearRect(0, 0, roiFeatureCanvas.width, roiFeatureCanvas.height);
-      if (tracking?.camera?.mirrored === true) {
+      if (!controls.clipActive && tracking?.camera?.mirrored === true) {
         roiFeatureContext.translate(roiFeatureCanvas.width, 0);
         roiFeatureContext.scale(-1, 1);
       }
-      roiFeatureContext.drawImage(video, 0, 0, roiFeatureCanvas.width, roiFeatureCanvas.height);
+      const {width, height} = roiFeatureCanvas;
+      const cover = controls.clipActive && controls.clipCover;
+      if (cover) roiFeatureContext.drawImage(source, cover[0] * width, cover[1] * height, cover[2] * width, cover[3] * height);
+      else roiFeatureContext.drawImage(source, 0, 0, width, height);
       roiFeatureContext.restore();
       saved = false;
       pixels = roiFeatureContext.getImageData(0, 0, roiFeatureCanvas.width, roiFeatureCanvas.height).data;
@@ -3465,6 +3470,7 @@ function clearAuthoredFrame() {
   framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
   frozenFramePixels = null;
   frozenFrameCamera = null;
+  frozenFilmBox = null;
   framePanel.querySelector('[data-frame-freeze]').setAttribute('aria-pressed', 'false');
   if (framePointerId !== null && stage.hasPointerCapture?.(framePointerId)) stage.releasePointerCapture(framePointerId);
   framePointerId = null;
@@ -4538,18 +4544,24 @@ function handleFrameControl(event) {
       if (frozenFramePixels) {
         frozenFramePixels = null;
         frozenFrameCamera = null;
+        frozenFilmBox = null;
         event.target.closest('[data-frame-freeze]').setAttribute('aria-pressed', 'false');
-        setStatus('frame live · camera moving');
+        setStatus('frame live');
       } else if (!gestureFrameState?.confirmed || !gestureFrameState.bbox.w || !gestureFrameState.bbox.h) {
         setStatus('draw or confirm a frame first');
       } else {
-        const pixels = captureFrame(video);
-        if (!pixels) { setStatus('camera unavailable · start camera before freezing'); return; }
+        const pixels = captureFrame(controls.clipActive ? localClip : video);
+        if (!pixels) { setStatus('choose a playing video or start the camera before freezing'); return; }
+        if (controls.clipActive) {
+          const box = frameObjectCropState?.active ? frameObjectCropState.displayBBox : gestureFrameState.bbox;
+          frozenFilmBox = filmSourceBox(box, controls.clipCover);
+          if (!frozenFilmBox) { setStatus('waiting for the video image'); return; }
+        }
         frozenFramePixels = pixels;
-        frozenFrameCamera = { ...tracking.getFrame().camera };
+        frozenFrameCamera = controls.clipActive ? { width: pixels.width, height: pixels.height, mirrored: false } : { ...tracking.getFrame().camera };
         manualFrame = { ...gestureFrameState.bbox, committed: true };
         event.target.closest('[data-frame-freeze]').setAttribute('aria-pressed', 'true');
-        setStatus('frame frozen · press freeze again for live camera');
+        setStatus(frozenFilmBox ? 'film frame held · press Freeze for live video' : 'frame frozen · press freeze again for live camera');
       }
       return;
     }
@@ -5438,9 +5450,13 @@ function frame(time) {
       candidates: collectFocusCandidates(visibleTracking, frameContentState),
       frame: gestureFrameState,
       content: frameContentState,
-      camera: frozenFrameCamera || visibleTracking.camera,
+      camera: frozenFrameCamera || (controls.clipActive
+        ? {width: localClip.videoWidth, height: localClip.videoHeight, mirrored: false} : visibleTracking.camera),
       featureLock: roiFeatureState,
     });
+    frameContentState.filmVideo = !frozenFramePixels && controls.clipActive ? localClip : null;
+    frameContentState.filmBox = frozenFilmBox || (frameContentState.filmVideo && frameObjectCropState.active
+      ? filmSourceBox(frameObjectCropState.displayBBox, controls.clipCover) : null);
     subjectRouteState = subjectRoute.update({
       timestamp: time,
       enabled: controls.trace !== false,
