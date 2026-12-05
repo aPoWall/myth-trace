@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
-import { bindSetupLibrary } from './setup-library.js?v=string-motif-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=string-light-20261205.1';
+import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=home-carriage-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=home-carriage-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -4466,6 +4466,13 @@ function frameInputValue(input) {
     : input.value;
 }
 
+function setFrameStringsEnabled(value) {
+  const active = frameStrings.setEnabled(value);
+  glCanvas.style.touchAction = active ? 'none' : '';
+  if (!active) framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
+  framePanel.querySelector('[data-frame-strings]').setAttribute('aria-pressed', String(active));
+}
+
 function handleFrameControl(event) {
   if (event.type === 'click') {
     if (event.target.closest('[data-frame-arm]')) {
@@ -4475,10 +4482,7 @@ function handleFrameControl(event) {
     if (event.target.closest('[data-frame-draw]')) { drawFrameWithPointer(); return; }
     if (event.target.closest('[data-frame-strings]')) {
       if (!frameStrings.enabled && !gestureFrameState?.confirmed) { setStatus('draw or confirm a frame first'); return; }
-      const active = frameStrings.setEnabled(!frameStrings.enabled);
-      glCanvas.style.touchAction = active ? 'none' : '';
-      if (!active) framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
-      event.target.closest('[data-frame-strings]').setAttribute('aria-pressed', String(active));
+      setFrameStringsEnabled(!frameStrings.enabled);
       return;
     }
     if (event.target.closest('[data-frame-support]')) {
@@ -6266,7 +6270,7 @@ const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platfor
 
 function openHomeTool(tool) {
   const score = homeScores.get(tool);
-  if (!score && !['frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
+  if (!score && !['quiet-carriage','frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
   if (entry.dataset.hidden !== 'true') enterSystem();
   else leaveSessionHome();
   if (tool === 'voice-loop') {
@@ -6276,6 +6280,23 @@ function openHomeTool(tool) {
     return;
   }
   voiceLoopPanel.hideForNavigation();
+  if (tool === 'quiet-carriage') {
+    closeSetupPanel();
+    closeInstrumentPanels();
+    geometryPresets.applyPreset(quietCarriage.preset);
+    if (!manualFrame?.committed && !gestureFrameState?.confirmed) {
+      applyFramePreset('crop');
+      manualFrame = { x: .20, y: .20, w: .60, h: .60, committed: true };
+    }
+    setFrameDrawing(false);
+    setFramePerformance(true);
+    frameStrings.setDrawing(false);
+    framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
+    setFrameStringsEnabled(true);
+    void beaconScore.start();
+    homeButton.focus({ preventScroll: true });
+    return;
+  }
   if (tool === 'setups') {
     setMusicConsole(true);
     const library = musicPanel.querySelector('[data-setup-library]');
@@ -9004,7 +9025,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'string-light-20261205.1';
+const publicBuild = 'home-carriage-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

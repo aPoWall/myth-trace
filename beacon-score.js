@@ -212,8 +212,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     if (status.textContent !== message) announce('Light agent · ' + message);
     status.textContent = message;
     const active = Boolean(bus || starting);
+    const label = active ? 'Stop Beacon' : 'Start Beacon';
     for (const button of transports) {
-      const label = (active ? 'Stop ' : 'Start ') + (button === captureToggle ? 'Beacon' : 'light agent');
       if (button.textContent !== label) button.textContent = label;
       if (button.getAttribute('aria-pressed') !== String(active)) button.setAttribute('aria-pressed', String(active));
     }
@@ -359,7 +359,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     report('Off');
   }
   async function start() {
-    if (starting || bus) return stop();
+    if (starting || bus) return;
     const ticket = ++generation;
     starting = true;
     report('Starting sound…');
@@ -633,7 +633,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
   level.oninput = () => { setMixLevel(); save(); };
-  for (const button of transports) button.onclick = start;
+  for (const button of transports) button.onclick = () => bus || starting ? stop() : start();
   labelCaptureScore();
   document.addEventListener('visibilitychange', () => {
     if (!bus) return;
@@ -668,7 +668,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
         mouthVoice: mouthVoice.checked, restBeats: platform ? 2 : 1, followStrings: true, geometryMode: 'frost',
       });
     },
-    update, stop, setVoiceCapture, stringPlayed, active: () => Boolean(bus || starting),
+    update, start, stop, setVoiceCapture, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),

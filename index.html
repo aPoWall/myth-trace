@@ -88,6 +88,9 @@
             </li>
           </ul>
           <div class="entry__tools" role="group" aria-label="Session tools">
+            <button type="button" data-home-tool="quiet-carriage">
+              <b>Play Quiet carriage</b><span>58 BPM · Pluck the strings. Beacon echoes your rhythm in light and bass.</span>
+            </button>
             <button type="button" data-home-tool="night-train">
               <b>Night train</b><span>64 BPM · Move over a slow pulse of light and bass.</span>
             </button>
@@ -95,7 +98,7 @@
               <b>Low tide</b><span>52 BPM · Lower and lift your body to play two soft tones.</span>
             </button>
             <button type="button" data-home-tool="setups">
-              <b>Saved setups</b><span>Recall Quiet carriage or bring your own strings and score.</span>
+              <b>Saved setups</b><span>Save or recall your strings and score.</span>
             </button>
             <button type="button" data-home-tool="last-platform">
               <b>Last platform</b><span>56 BPM · Sweep, then pause for two beats to hear the answer.</span>
@@ -110,7 +113,7 @@
               <b id="entry-capture-title">Local Capture</b><span id="entry-capture-detail">Record a take and save it on this device.</span>
             </button>
             <button type="button" data-home-tool="light">
-              <b>Light agent</b><span>Play light and quiet notes with your movement.</span>
+              <b>Beacon score</b><span>Play light and quiet notes with your movement.</span>
             </button>
             <button type="button" data-home-tool="beacon" aria-labelledby="entry-beacon-title" aria-describedby="entry-beacon-detail" data-pointer-label="stage pulse · palm walk">
               <b id="entry-beacon-title">Beacon Live</b><span id="entry-beacon-detail">Watch the pulse and step through Palm Walk geometry.</span>
@@ -276,7 +279,7 @@
         <button type="button" class="camera-source-open" data-open-cameras aria-expanded="false" aria-controls="camera-sources">Sources</button>
         <button type="button" data-action="patch">geometry <kbd>Q</kbd></button>
         <button type="button" data-action="frame-setup">frame <kbd>G</kbd></button>
-        <button type="button" data-light-agent aria-pressed="false">Start light agent</button>
+        <button type="button" data-light-agent aria-pressed="false">Start Beacon</button>
         <button type="button" data-action="music">music <kbd>I</kbd></button>
         <button type="button" data-action="scene">visual <kbd>T</kbd></button>
         <button type="button" data-action="advanced">setup</button>
@@ -1078,7 +1081,7 @@
       </header>
       <section class="beacon-score" data-beacon-score-panel aria-label="Beacon light score">
         <label>Light score <select data-score-template><option value="portrait">Portrait halo</option><option value="veil">Grain veil</option><option value="train">Night train</option><option value="platform">Last platform</option><option value="tide">Low tide</option></select></label>
-        <button type="button" data-score-start aria-pressed="false">Start light agent</button>
+        <button type="button" data-score-start aria-pressed="false">Start Beacon</button>
         <label>Tempo · <span data-bpm-value>48</span> BPM <input type="range" min="36" max="90" value="48" data-score-tempo></label>
         <label>Level <input type="range" min="0" max="100" value="32" data-score-level></label>
         <label>Gesture travel · <span data-travel-value>6</span>% <input type="range" min="3" max="20" value="6" data-score-travel aria-label="Minimum gesture travel in percent"></label>
@@ -1592,7 +1595,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=string-light-20261205.1"></script>
+  <script type="module" src="./main.js?v=home-carriage-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>

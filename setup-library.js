@@ -1,7 +1,7 @@
 import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js';
 
 const SETUP_PREFIX = 'mythtrace.setup.';
-const quietCarriage = {
+export const quietCarriage = {
   key: 'builtin:quiet-carriage',
   name: 'Quiet carriage',
   preset: {
