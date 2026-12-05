@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "train-rest-20261205.2",
+  "stamp": "voice-room-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "bd175b9c2fb64df0589598dc6451b571b18b56fe95d48346be2dd68610c947df",
+  "mainSourceSha256": "d68942087c2d45df5ceb6445ac6b34e7add17cc9d5fbefedffe33d0a430b72ce",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
 import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=train-rest-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=train-rest-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=voice-room-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -39,7 +39,7 @@ import { bindStageLink } from './stage-link.js?v=hud-score-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
-import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=train-rest-20261205.2';
+import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=voice-room-20261205.1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
@@ -1906,7 +1906,7 @@ let setupStorage;
 try { setupStorage = window.localStorage; } catch { /* File import and export remain available. */ }
 const beaconScore = bindBeaconScore({
   panel: $('[data-beacon-score-panel]'), toggle: $('[data-light-agent]'),
-  captureToggle: $('[data-capture-beacon]'), captureLabel: $('[data-capture-beacon-score]'),
+  captureToggle: $('[data-capture-beacon]'), captureLabel: $('[data-capture-beacon-score]'), loopMixLabel: $('[data-loop-mix]'),
   session: samplerSession, storage: setupStorage, announce: setStatus,
   readGeometry: () => controls.lightScore,
   stringIsActive: instrument => instrument === 'Frame Strings' ? frameStrings.canAccompany : stringStage.canAccompany,
@@ -9044,7 +9044,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'train-rest-20261205.2';
+const publicBuild = 'voice-room-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

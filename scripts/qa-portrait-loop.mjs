@@ -39,6 +39,7 @@ try {
   await mouth.waitFor({state:'visible'});
   assert.equal(await mouth.isChecked(),true,'mouth voice on survives reload');
   assert.deepEqual(await page.evaluate(()=>window.loopQA.requests),[]);
+  await page.locator('[data-score-start]').click();
   await page.locator('#music-console [data-loop-open]').click();
   const panel=page.locator('#voice-looper'), device=panel.locator('[data-loop-device]'), record=panel.locator('[data-loop-record]');
   await panel.waitFor();await device.locator('option',{hasText:'QA microphone'}).waitFor({state:'attached'});await device.selectOption({label:'QA microphone'});
@@ -46,6 +47,7 @@ try {
   await record.click();
   await page.locator('#voice-looper[data-phase="recording"]').waitFor({state:'attached'});
   await page.waitForFunction(()=>document.querySelector('[data-score-movement-hint]').textContent.includes('Voice Loop is recording'));
+  assert.match(await panel.locator('[data-loop-mix]').innerText(),/Portrait halo · −12 dB/);
   await page.waitForTimeout(1000);
   await record.click();
   await page.locator('#voice-looper[data-layers="1"][data-playing="true"]').waitFor({state:'attached'});
@@ -55,6 +57,7 @@ try {
   await page.waitForFunction(()=>document.querySelector('[data-score-movement-hint]').textContent.includes('Voice Loop is recording'));
   await page.locator('#voice-looper[data-layers="2"][data-playing="true"]').waitFor({state:'attached'});
   await page.waitForFunction(()=>window.loopQA.amplitude(317)>.008);
+  assert.match(await panel.locator('[data-loop-mix]').innerText(),/Portrait halo · −6 dB/);
   const requests=await page.evaluate(()=>window.loopQA.requests);
   assert.equal(requests.length,2,'record and overdub acquire one fake mic each');
   assert.ok(requests.every(c=>!c.video&&c.audio.deviceId.exact==='qa-mic'));

@@ -43,6 +43,8 @@ try {
   await el(page,'score-template').selectOption('train');
   await el(page,'score-tempo').fill('61');
   await el(page,'score-level').fill('39');
+  assert.equal(await el(page,'score-voice-room').isChecked(),true);
+  await el(page,'score-voice-room').uncheck();
   await el(page,'score-travel').fill('8');
   await el(page,'score-follow-geometry').selectOption('live');
   await el(page,'setup-name').fill('Ледяной поезд');
@@ -50,6 +52,7 @@ try {
   const first = await download(page,'setup-export');
   assert.match(first.filename,/Ледяной поезд/u);
   assert.equal(first.data.beaconScore.bpm,61);
+  assert.equal(first.data.beaconScore.voiceRoom,false);
   assert.equal(first.data.palette,'frost');
   assert.equal('active' in first.data.beaconScore,false);
 
@@ -77,6 +80,7 @@ try {
   await loadJSON(fresh,'setup-file',first.data);
   await fresh.waitForFunction(() => document.querySelector('[data-score-tempo]').value === '61');
   assert.deepEqual(await state(fresh),firstState);
+  assert.equal(await el(fresh,'score-voice-room').isChecked(),false);
   await el(fresh,'score-start').click();
   await fresh.waitForFunction(() => document.querySelector('[data-beacon-score-status]').textContent.includes('Night train'));
   await loadJSON(fresh,'geometry-file',second.data);
@@ -290,6 +294,7 @@ try {
   assert.match(await el(template, 'setup-status').innerText(), /soft chord/);
   assert.equal(await el(template, 'score-start').getAttribute('aria-pressed'), 'false');
   await el(template, 'setup-play').click();
+  assert.equal(await el(template,'score-voice-room').isChecked(),true);
   await template.waitForFunction(() => window.mythTraceStage.observe('Codex').lightAgent.active);
   const scene = await template.evaluate(() => window.mythTraceStage.observe('Codex'));
   assert.equal(scene.lightAgent.template, 'tide');

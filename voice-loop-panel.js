@@ -18,7 +18,7 @@ export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDe
   const engine = createVoiceLooper({
     config, getAudioContext: session.getAudioContext, getOutputDestination: session.getOutputDestination,
     onStatus(state) {
-      onCaptureChange?.(['requesting', 'recording', 'finishing'].includes(state.phase));
+      onCaptureChange?.(['requesting', 'recording', 'finishing'].includes(state.phase), state);
       if (['layer-added', 'layer-removed', 'cleared', 'effect-changed'].includes(state.lastEvent)) revision++;
       notice = '';
       clearRequested = false;
