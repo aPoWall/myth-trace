@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "frame-labels-20261205.1",
+  "stamp": "pigment-freeze-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "ac67f4a371936f29093b713ea4855a9746aac4cec775d556cc413a018db8ce06",
+  "mainSourceSha256": "41f0d58ddb8c2b1f8b1e95735d0481aa8b3dc9cd85d2b47f34339af09587ad1f",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

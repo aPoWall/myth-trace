@@ -1,4 +1,4 @@
-import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=frame-labels-20261205.1';
+import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=pigment-freeze-20261205.1';
 
 const RECENT_KEY = 'mythtrace.recentSetup';
 const SETUP_PREFIX = 'mythtrace.setup.';
@@ -92,7 +92,20 @@ const pigmentStrings = {
     frameStrings: quietCarriage.preset.frameStrings,
   },
 };
-const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop, pigmentDuet, pigmentStrings].map(setup => [setup.key, setup]));
+const heldPigment = {
+  key: 'builtin:held-pigment',
+  name: 'Held pigment',
+  hint: 'Play across the still while the dancer moves behind it. Freeze / live releases the image.',
+  preset: {
+    ...pigmentStrings.preset,
+    filmCue: { ...pigmentStrings.preset.filmCue, rehearsal: {
+      ...pigmentStrings.preset.filmCue.rehearsal, frameLabels: false,
+      freeze: { index: 738, box: { ...pigmentStrings.preset.filmCue.rehearsal.frame } },
+    } },
+    beaconScore: { ...pigmentStrings.preset.beaconScore, level: 18 },
+  },
+};
+const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop, pigmentDuet, pigmentStrings, heldPigment].map(setup => [setup.key, setup]));
 
 export function findSetupTemplate(name) {
   return templates.get('builtin:' + name);

@@ -1,3 +1,4 @@
+import { pigmentFilm } from './frame-capture.js?v=pigment-freeze-20261205.1';
 import { createPlaybackMeter } from './playback-meter.js?v=clip-scan-20261205.1';
 import { bindClipPhrase } from './clip-phrase.js?v=pigment-chapters-20261205.1';
 
@@ -5,7 +6,7 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
   const phrase = bindClipPhrase(panel, localVideo);
   let blobUrl = '';
   let localSource = '';
-  const danceUrl = './assets/dance-4882-stage.mp4';
+  const danceUrl = pigmentFilm.url;
   let pendingCue = null;
   let recalledCue = null;
   let managed = false;

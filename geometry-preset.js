@@ -2,6 +2,15 @@ import { normalizeGeometry, normalizeShadow } from './geometry-mix.js?v=film-per
 import { CONFIG } from './config.js';
 import { ORCHESTRA_KEYS } from './particles-orchestra.js';
 
+import { pigmentFilm } from './frame-capture.js?v=pigment-freeze-20261205.1';
+
+function readFilmBox(value) {
+  const { x, y, w, h } = value ?? {};
+  if (![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || w <= 0 || h <= 0 ||
+      x + w > 1 + Number.EPSILON || y + h > 1 + Number.EPSILON) throw new Error('Invalid film frame');
+  return { x, y, w, h };
+}
+
 function readRehearsal(cue, preset) {
   if (!cue || !Object.hasOwn(cue, 'rehearsal')) return null;
   const r = cue.rehearsal;
@@ -13,10 +22,14 @@ function readRehearsal(cue, preset) {
   }
   const rehearsal = { scene: r.scene, view: r.view, sound: r.sound, strings: r.strings, key: r.key };
   if (Object.hasOwn(r, 'frame')) {
-    const { x, y, w, h } = r.frame ?? {};
-    if (![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || w <= 0 || h <= 0 ||
-        x + w > 1 + Number.EPSILON || y + h > 1 + Number.EPSILON) throw new Error('Invalid film frame');
-    rehearsal.frame = { x, y, w, h };
+    rehearsal.frame = readFilmBox(r.frame);
+  }
+  if (Object.hasOwn(r, 'freeze')) {
+    const index = r.freeze?.index;
+    if (!rehearsal.frame || !Number.isInteger(index) || index < 0 || index >= pigmentFilm.frames) {
+      throw new Error('Invalid film frame index');
+    }
+    rehearsal.freeze = { index, box: readFilmBox(r.freeze.box) };
   }
   if (Object.hasOwn(r, 'support')) {
     if (!rehearsal.frame || typeof r.support !== 'boolean') throw new Error('Invalid film frame support');

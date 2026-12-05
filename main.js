@@ -1,6 +1,6 @@
 import { filmPlacement, filmTransform } from './film-framing.js?v=pigment-framing-20261205.1';
-import { createGeometryPresets } from './geometry-preset.js?v=frame-labels-20261205.1';
-import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=frame-labels-20261205.1';
+import { createGeometryPresets } from './geometry-preset.js?v=pigment-freeze-20261205.1';
+import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=pigment-freeze-20261205.1';
 import { bindBeaconScore } from './beacon-score.js?v=pigment-score-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
@@ -21,7 +21,7 @@ import { createHeldFingerRanges } from './finger-score.js';
 import { rehearsalCurls } from './performance-etching.js';
 import { createShaperDemoScore, aftervoiceAnswer } from './shaper-demo-score.js';
 import { bindFilmChapters } from './film-chapters.js?v=pigment-chapters-20261205.1';
-import { bindClips } from './clips.js?v=pigment-setup-20261205.1';
+import { bindClips } from './clips.js?v=pigment-freeze-20261205.1';
 import { createStoryPractice } from './story-practice.js?v=film-performer-20261205.1';
 import { createSacredPattern } from './sacred-pattern.js';
 import { createVersionLibrary } from './experiment-versions.js';
@@ -46,7 +46,7 @@ import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
 import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
-import { captureFrame, filmSourceBox, visibleFilmRegion, projectFilmRegion } from './frame-capture.js?v=pigment-frame-20261205.1';
+import { captureFrame, filmSourceBox, visibleFilmRegion, projectFilmRegion, pigmentFilm, decodePigmentFrame } from './frame-capture.js?v=pigment-freeze-20261205.1';
 import { createFrameStrings } from './frame-strings.js?v=film-phrase-20261205.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
@@ -699,6 +699,10 @@ let framePerformanceArmed = false;
 let frozenFramePixels = null;
 let frozenFrameCamera = null;
 let frozenFilmBox = null;
+let pigmentFreeze = null;
+let freezeRequest = null;
+let presentedFilmTime = null;
+let presentedFrameCallback = null;
 let frameStrings = null;
 let framePointerId = null;
 let manualFrame = null;
@@ -1573,7 +1577,7 @@ function applyBuildUpdate() {
     voiceLoopPanel.open();
     return;
   }
-  if (frozenFramePixels || frameStrings.enabled || frameStrings.support || beaconScore.active()) {
+  if (frozenFramePixels || freezeRequest || frameStrings.enabled || frameStrings.support || beaconScore.active()) {
     applyAfterCapture = false;
     updateNotice.hidden = false;
     updateStamp.textContent = 'Live session active · Open the latest build in a new tab, or release the still and stop the instruments here.';
@@ -2191,12 +2195,22 @@ const clips = bindClips({
   readRehearsal() {
     if (stopPigment.hidden) return null;
     const frameStyle = pigmentFrame && matchingFramePreset(frameConfigurator.getState());
-    return { ...(pigmentFrame && frameStrings.support ? { support: true } : {}),
+    return { ...(pigmentFrame && pigmentFreeze ? { freeze: { index: pigmentFreeze.index, box: { ...pigmentFreeze.box } } } : {}),
+      ...(pigmentFrame && frameStrings.support ? { support: true } : {}),
       ...(pigmentFrame ? { frame: { ...pigmentFrame }, frameLabels: controls.frameLabels } : {}), ...(frameStyle ? { frameStyle } : {}),
       scene: 'pigment', view: closeFilm ? 'close' : 'full', sound: beaconScore.active(),
       strings: frameStrings.enabled, key: guestStageKey || activeDemoKey() || orchestraKey.value };
   },
   onCueChange(active, kind) {
+    if (presentedFrameCallback !== null) localClip.cancelVideoFrameCallback(presentedFrameCallback);
+    presentedFrameCallback = presentedFilmTime = null;
+    if (active && kind === 'pigment' && localClip.requestVideoFrameCallback) {
+      const trackPresentedFrame = (_, metadata) => {
+        presentedFilmTime = metadata.mediaTime;
+        presentedFrameCallback = localClip.requestVideoFrameCallback(trackPresentedFrame);
+      };
+      presentedFrameCallback = localClip.requestVideoFrameCallback(trackPresentedFrame);
+    }
     const stop = $('[data-stop-dance]');
     if (!active && !stopPigment.hidden) {
       if (playingPigmentSetup || beaconScore.preferences().template === 'pigment') beaconScore.stop();
@@ -3548,16 +3562,50 @@ function setFrameDrawing(active) {
   framePanel.querySelector('[data-frame-draw]').setAttribute('aria-pressed', String(active));
 }
 
+function releaseFramePixels() {
+  freezeRequest?.abort();
+  freezeRequest = pigmentFreeze = null;
+  frozenFramePixels = frozenFrameCamera = frozenFilmBox = null;
+  const button = framePanel.querySelector('[data-frame-freeze]');
+  button.removeAttribute('aria-busy');
+  button.setAttribute('aria-pressed', 'false');
+}
+
+async function holdPigmentFrame(freeze) {
+  releaseFramePixels();
+  const request = new AbortController();
+  freezeRequest = request;
+  pigmentFreeze = { index: freeze.index, box: { ...freeze.box } };
+  const button = framePanel.querySelector('[data-frame-freeze]');
+  button.setAttribute('aria-busy', 'true');
+  setStatus('Loading held film frame');
+  try {
+    const pixels = await decodePigmentFrame(freeze.index, request.signal);
+    if (request.signal.aborted) return;
+    frozenFramePixels = pixels;
+    frozenFilmBox = { ...pigmentFreeze.box };
+    frozenFrameCamera = { width: pixels.width, height: pixels.height, mirrored: false };
+    button.setAttribute('aria-pressed', 'true');
+    setStatus('Film frame held · press Freeze for live video');
+  } catch {
+    if (request.signal.aborted) return;
+    pigmentFreeze = null;
+    setStatus('Could not load held film frame · press Freeze to try again');
+  } finally {
+    if (freezeRequest === request) {
+      freezeRequest = null;
+      button.removeAttribute('aria-busy');
+    }
+  }
+}
+
 function clearAuthoredFrame() {
   glCanvas.style.touchAction = '';
   frameStrings?.stopAll();
   framePanel.querySelector('[data-frame-support]').setAttribute('aria-pressed', 'false');
   framePanel.querySelector('[data-frame-strings]').setAttribute('aria-pressed', 'false');
   framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
-  frozenFramePixels = null;
-  frozenFrameCamera = null;
-  frozenFilmBox = null;
-  framePanel.querySelector('[data-frame-freeze]').setAttribute('aria-pressed', 'false');
+  releaseFramePixels();
   if (framePointerId !== null && stage.hasPointerCapture?.(framePointerId)) stage.releasePointerCapture(framePointerId);
   framePointerId = null;
   pigmentFrame = manualFrame = mutedFilmMix = null;
@@ -4633,15 +4681,24 @@ function handleFrameControl(event) {
       return;
     }
     if (event.target.closest('[data-frame-freeze]')) {
-      if (frozenFramePixels) {
-        frozenFramePixels = null;
-        frozenFrameCamera = null;
-        frozenFilmBox = null;
-        event.target.closest('[data-frame-freeze]').setAttribute('aria-pressed', 'false');
+      if (frozenFramePixels || freezeRequest) {
+        releaseFramePixels();
         setStatus('frame live');
       } else if (!gestureFrameState?.confirmed || !gestureFrameState.bbox.w || !gestureFrameState.bbox.h) {
         setStatus('draw or confirm a frame first');
       } else {
+        if (!stopPigment.hidden && clips.isPlaying(pigmentFilm.url)) {
+          const selection = gestureFrameState.bbox;
+          const region = visibleFilmRegion(selection, controls.clipCover);
+          const box = visibleFilmRegion(frameObjectCropState?.active ? frameObjectCropState.displayBBox : selection, controls.clipCover);
+          if (!box || !region || localClip.readyState < 2 || localClip.seeking) { setStatus('Waiting for the film image'); return; }
+          const index = presentedFilmTime === null ? Math.floor(localClip.currentTime * pigmentFilm.fps)
+            : Math.round(presentedFilmTime * pigmentFilm.fps);
+          pigmentFrame ||= region;
+          manualFrame = { ...selection, committed: true };
+          void holdPigmentFrame({ index: Math.max(0, Math.min(index, pigmentFilm.frames - 1)), box });
+          return;
+        }
         const pixels = captureFrame(controls.clipActive ? localClip : video);
         if (!pixels) { setStatus('choose a playing video or start the camera before freezing'); return; }
         if (controls.clipActive) {
@@ -4811,8 +4868,14 @@ function syncFilmPlacement() {
   const view = stopPigment.hidden ? 'cover' : closeFilm ? 'close' : 'full';
   const box = filmPlacement(localClip.videoWidth, localClip.videoHeight, width, height, localClip.currentTime, view);
   controls.clipCover = [box.x / width, box.y / height, box.w / width, box.h / height];
-  if (pigmentFrame && !frozenFramePixels) {
-    manualFrame = { ...projectFilmRegion(pigmentFrame, controls.clipCover), committed: true };
+  if (pigmentFrame) {
+    // A held selection keeps the pan from its own frame, even when the backdrop moves.
+    const placement = pigmentFreeze && closeFilm
+      ? filmPlacement(localClip.videoWidth, localClip.videoHeight, width, height, pigmentFreeze.index / pigmentFilm.fps, view)
+      : box;
+    const cover = placement === box ? controls.clipCover
+      : [placement.x / width, placement.y / height, placement.w / width, placement.h / height];
+    manualFrame = { ...projectFilmRegion(pigmentFrame, cover), committed: true };
   }
   if (closeFilm) {
     const transform = filmTransform(box, width, height);
@@ -6465,6 +6528,7 @@ function playSetup(preset) {
       if (rehearsal.support) setFrameSupport(true);
     }
     setFilmClose(rehearsal.view === 'close');
+    if (rehearsal.freeze) void holdPigmentFrame(rehearsal.freeze);
     applyOrchestraSettings({ key: rehearsal.key });
     if (!rehearsal.strings) setFrameStringsEnabled(false);
     if (!rehearsal.sound) beaconScore.stop();
@@ -9439,6 +9503,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
     tracking: { camera: inputs.camera.active, performerSource: inputs.performerSource, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
     frame: {
       labels: controls.frameLabels, filmRegion: pigmentFrame ? { ...pigmentFrame } : null,
+      heldFilmIndex: pigmentFreeze?.index ?? null,
       phase: frozenFramePixels ? 'frozen' : gestureFrameState?.confirmed ? 'placed' : framePerformanceArmed ? 'armed' : 'off',
       strings: frameStrings.enabled, support: frameStrings.support,
       status: framePanel.querySelector('[data-frame-strings-status]').textContent,

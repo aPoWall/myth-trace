@@ -30,3 +30,32 @@ export function captureFrame(video, createCanvas = () => document.createElement(
   try { ctx.drawImage(video, 0, 0); } catch { return null; }
   return canvas;
 }
+
+
+// DSCF4882 stage master is a constant-rate, 934-frame film.
+export const pigmentFilm = Object.freeze({ url: './assets/dance-4882-stage.mp4', fps: 24, frames: 934 });
+
+export function decodePigmentFrame(index, signal) {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    const decoder = document.createElement('video');
+    decoder.muted = decoder.playsInline = true;
+    decoder.preload = 'auto';
+    function finish(pixels) {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', abort);
+      decoder.onloadedmetadata = decoder.onseeked = decoder.onerror = null;
+      decoder.removeAttribute('src');
+      decoder.load();
+      if (pixels) resolve(pixels);
+      else reject(signal.reason || new Error('Film frame could not be decoded'));
+    }
+    const abort = () => finish(null);
+    const timeout = setTimeout(abort, 15000);
+    signal.addEventListener('abort', abort, { once: true });
+    decoder.onloadedmetadata = () => { decoder.currentTime = (index + 0.5) / pigmentFilm.fps; };
+    decoder.onseeked = () => finish(captureFrame(decoder));
+    decoder.onerror = abort;
+    decoder.src = pigmentFilm.url;
+  });
+}
