@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
-import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=quiet-return-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=repeat-bass-20261205.1';
+import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=tide-root-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=tide-root-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -6967,7 +6967,11 @@ stage.addEventListener('pointermove', (event) => {
   if (document.body.dataset.frameDrawing !== 'true' && stringStage.pointer('move',event,controls.pointer)) return;
   if (event.pointerId === framePointerId) sizePointerFrame();
   if (latticeDrag?.id === event.pointerId) {
-    controls.latticePreview = { ...controls.pointer, index: latticeDrag.index };
+    const origin = latticeDrag.tideOrigin;
+    if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 8) {
+      // The empty-stage drag belongs to the score. A stationary click still places a pin.
+      latticeDrag = controls.latticePreview = null;
+    } else controls.latticePreview = { ...controls.pointer, index: latticeDrag.index };
   }
 }, { passive: true });
 stage.addEventListener('pointerdown', (event) => {
@@ -7003,7 +7007,11 @@ stage.addEventListener('pointerdown', (event) => {
     const anchors = editableLatticeAnchors();
     const points = controls.lightScore.pins.map(pin => pinPosition(pin, anchors));
     const index = nearestNode(points, controls.pointer, stage.clientWidth, stage.clientHeight, CONFIG.lightScore.lattice.grabPx);
-    latticeDrag = { id: event.pointerId, index };
+    const playTide = index === null && !event.shiftKey && beaconScore.active()
+      && musicPanel.querySelector('[data-score-template]').value === 'tide';
+    latticeDrag = { id: event.pointerId, index,
+      tideOrigin: playTide ? { x: event.clientX, y: event.clientY } : null };
+    if (playTide) controls.pointer.down = true;
     stage.setPointerCapture?.(event.pointerId);
   } else controls.pointer.down = true;
 });
@@ -9036,7 +9044,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'quiet-return-20261205.1';
+const publicBuild = 'tide-root-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -9168,7 +9176,11 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
 }, strength => configureLightScore({strength}));
 entry.dataset.stageReady = 'true';
 const instrumentRoute = new URLSearchParams(location.search).get('panel');
-if (['frame', 'light', 'setups'].includes(instrumentRoute) || homeScores.has(instrumentRoute)) openHomeTool(instrumentRoute);
+if (homeScores.has(instrumentRoute)) {
+  const reloadingScore = performance.getEntriesByType('navigation')[0]?.type === 'reload'
+    && beaconScore.preferences().template === homeScores.get(instrumentRoute);
+  openHomeTool(reloadingScore ? 'light' : instrumentRoute);
+} else if (['frame', 'light', 'setups'].includes(instrumentRoute)) openHomeTool(instrumentRoute);
 if (!restoredPerformance && !entry.dataset.earlyEnter) void startGrantedCamera();
 if (new URLSearchParams(location.search).get('rap') === '1') location.replace('./rap.html');
 renderStageTracking(tracking.getFrame());

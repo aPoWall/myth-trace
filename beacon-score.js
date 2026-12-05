@@ -68,6 +68,10 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     if (geometryMode.value === 'live') return readGeometry();
     return voicings[geometryMode.value] || null;
   }
+  const tideRoot = panel.querySelector('[data-score-tide-root]');
+  const defaultTideRoot = 50;
+  tideRoot.replaceChildren(...pitchClasses.map((_, index) => new Option(pitchName(48 + index), String(48 + index))));
+  const validTideRoot = midi => Number.isInteger(midi) && midi >= 48 && midi <= 59;
   const tempo = panel.querySelector('[data-score-tempo]');
   const level = panel.querySelector('[data-score-level]');
   const status = panel.querySelector('[data-beacon-score-status]');
@@ -86,6 +90,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   try { preferences = JSON.parse(storage.getItem(storageKey)) || {}; } catch {}
   if (Object.hasOwn(scores, preferences.template)) choose.value = preferences.template;
   tempo.value = Number.isFinite(preferences.bpm) ? clamp(preferences.bpm, 36, 90) : scores[choose.value].bpm;
+  tideRoot.value = String(validTideRoot(preferences.tideRoot) ? preferences.tideRoot : defaultTideRoot);
   restBeats.value = preferences.restBeats === 2 ? '2' : '1';
   if (Number.isFinite(preferences.level)) level.value = clamp(preferences.level, 0, 100);
   if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
@@ -134,10 +139,12 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   }
   function showMovementHint() {
     mouthVoice.closest('label').hidden = choose.value !== 'portrait';
+    tideRoot.closest('label').hidden = choose.value !== 'tide';
     restBeats.closest('label').hidden = choose.value !== 'platform';
     const hint = panel.querySelector('[data-score-movement-hint]');
     if (choose.value === 'tide') {
-      hint.textContent = 'Lower your body for D3, rise for A3. Or press and drag vertically. Hold still for silence.';
+      const root = Number(tideRoot.value);
+      hint.textContent = `Lower your body for ${pitchName(root)}, rise for ${pitchName(root + 7)}. Or press and drag vertically. Hold still for silence.`;
     } else if (choose.value === 'platform') {
       hint.textContent = 'Sweep, lift or lower, then pause. Two notes answer on successive beats.';
     } else if (choose.value !== 'portrait') {
@@ -168,7 +175,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   function getPreferences() {
     return {
       template:choose.value, bpm:Number(tempo.value), level:Number(level.value),
-      mouthVoice:mouthVoice.checked, restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, stringReply:stringReply.value, geometryMode:geometryMode.value,
+      tideRoot:Number(tideRoot.value), mouthVoice:mouthVoice.checked, restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, stringReply:stringReply.value, geometryMode:geometryMode.value,
     };
   }
   function labelCaptureScore() {
@@ -183,6 +190,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     if (value?.version !== 1 || typeof value.template !== 'string' || !Object.hasOwn(scores, value.template) ||
         ![...geometryMode.options].some(option => option.value === value.geometryMode) ||
         !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
+        (Object.hasOwn(value, 'tideRoot') && !validTideRoot(value.tideRoot)) ||
         (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
         (Object.hasOwn(value, 'mouthVoice') && typeof value.mouthVoice !== 'boolean') ||
         (Object.hasOwn(value, 'stringReply') && !['last','pair','anchor'].includes(value.stringReply)) ||
@@ -194,6 +202,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     tempo.value = value.bpm;
     level.value = value.level;
     travel.value = value.travel;
+    tideRoot.value = String(value.tideRoot ?? defaultTideRoot);
     restBeats.value = String(value.restBeats ?? 1);
     followStrings.checked = value.followStrings;
     stringReply.value = value.stringReply ?? 'last';
@@ -540,7 +549,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
           tideOutput = bus.context.createGain();
           tideOutput.connect(bus);
         }
-        lastReply = playGesture(direction === 'falling' ? 50 : 57, direction, source, score, tideOutput);
+        const midi = Number(tideRoot.value) + (direction === 'rising' ? 7 : 0);
+        lastReply = playGesture(midi, direction, source, score, tideOutput);
         glowPoint = { x: center.x, y: center.y };
         glowAt = time;
         glowStyle = lastReply.palette ? lastReply : null;
@@ -641,6 +651,11 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     if (lastReply?.input === 'string') lastReply = null;
     save();
   };
+  tideRoot.onchange = () => {
+    tide.reset();
+    showMovementHint();
+    save();
+  };
   restBeats.onchange = () => {
     platformPhrase = null;
     gesture.reset();
@@ -696,6 +711,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     update, start, stop, setVoiceCapture, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
+      ...(choose.value === 'tide' ? { tideRoot: Number(tideRoot.value) } : {}),
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),
       geometryMode: geometryMode.value, followStrings: followStrings.checked, stringReply: stringReply.value, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply, ...(lastReply.sourceNotes ? { sourceNotes: [...lastReply.sourceNotes] } : {}) } : null,
     }),

@@ -28,10 +28,10 @@ export const quietCarriage = {
 const quietReturn = {
   key: 'builtin:quiet-return',
   name: 'Quiet return',
-  hint: 'Lower or lift your body for a soft chord. Repeat two strings in rhythm for one bass note.',
+  hint: 'Drag outside the string frame or move your body up and down for a soft chord. Repeat two strings in rhythm for one bass note.',
   preset: {
     ...quietCarriage.preset,
-    beaconScore: { ...quietCarriage.preset.beaconScore, template: 'tide', bpm: 52, travel: 12, stringReply: 'anchor' },
+    beaconScore: { ...quietCarriage.preset.beaconScore, template: 'tide', tideRoot: 51, bpm: 52, travel: 12, stringReply: 'anchor' },
   },
 };
 const templates = new Map([quietCarriage, quietReturn].map(setup => [setup.key, setup]));

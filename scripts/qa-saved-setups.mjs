@@ -295,6 +295,7 @@ try {
   assert.equal(scene.lightAgent.template, 'tide');
   assert.equal(scene.lightAgent.stringReply, 'anchor');
   assert.equal(scene.lightAgent.bpm, 52);
+  assert.equal(scene.lightAgent.tideRoot, 51);
   assert.equal(scene.frame.strings, true);
   await template.close();
   assert.deepEqual(errors,[]);
