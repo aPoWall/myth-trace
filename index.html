@@ -1069,6 +1069,11 @@
         <label>Level <input type="range" min="0" max="100" value="32" data-score-level></label>
         <label>Gesture travel · <span data-travel-value>6</span>% <input type="range" min="3" max="20" value="6" data-score-travel aria-label="Minimum gesture travel in percent"></label>
         <span class="beacon-gesture-hint">Move up for a higher note, down for a lower one.</span>
+        <label>Gesture color &amp; harmony <select data-score-follow-geometry>
+          <option value="score">Original score</option><option value="live">Follow geometry</option>
+          <option value="frost">Frost · fifths</option><option value="trace">Trace · solo</option>
+        </select></label>
+        <span class="beacon-gesture-hint" data-score-geometry-hint>Gesture replies use the selected score.</span>
         <label class="beacon-string-follow"><input type="checkbox" data-score-follow-strings checked> Follow strings</label>
         <span class="beacon-gesture-hint">Play a string phrase. Beacon answers its last note an octave below.</span>
         <output data-beacon-score-status>Off</output>
@@ -1539,7 +1544,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=voice-status-20261205.1"></script>
+  <script type="module" src="./main.js?v=geometry-duet-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>

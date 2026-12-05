@@ -1,4 +1,4 @@
-import { bindBeaconScore } from './beacon-score.js?v=duet-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=geometry-duet-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -1879,6 +1879,7 @@ const samplerSession = createSamplerSession();
 const beaconScore = bindBeaconScore({
   panel: $('[data-beacon-score-panel]'), toggle: $('[data-light-agent]'),
   session: samplerSession, storage: localStorage, announce: setStatus,
+  readGeometry: () => controls.lightScore,
   stringIsActive: instrument => instrument === 'Frame Strings' ? frameStrings.canAccompany : stringStage.canAccompany,
 });
 frameStrings = createFrameStrings({
@@ -8802,7 +8803,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'voice-status-20261205.1';
+const publicBuild = 'geometry-duet-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

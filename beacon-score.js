@@ -1,3 +1,5 @@
+import { CONFIG } from './config.js';
+
 // Short musical phrases on the same output bus used by the local take recorder.
 const scores = {
   portrait: { title: 'Portrait halo', bpm: 48, notes: [55, 62, 65, 62], beats: [0, 3], answer: { rising: 74, falling: 62, sweeping: 69 }, color: '#b2cfe1', wave: 'sine' },
@@ -49,8 +51,18 @@ function pitchName(midi) {
   return pitchClasses[midi % 12] + (Math.floor(midi / 12) - 1);
 }
 
-export function bindBeaconScore({ panel, toggle, session, storage, announce, stringIsActive }) {
-  const choose = panel.querySelector('select');
+export function bindBeaconScore({ panel, toggle, session, storage, announce, stringIsActive, readGeometry }) {
+  const choose = panel.querySelector('[data-score-template]');
+  const geometryMode = panel.querySelector('[data-score-follow-geometry]');
+  const geometryHint = panel.querySelector('[data-score-geometry-hint]');
+  const voicings = {
+    frost: { palette:'frost', harmony:'fifths' },
+    trace: { palette:'trace', harmony:'solo' },
+  };
+  function gestureStyle() {
+    if (geometryMode.value === 'live') return readGeometry();
+    return voicings[geometryMode.value] || null;
+  }
   const tempo = panel.querySelector('[data-score-tempo]');
   const level = panel.querySelector('[data-score-level]');
   const status = panel.querySelector('[data-beacon-score-status]');
@@ -68,6 +80,10 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
   travelValue.textContent = travel.value;
   followStrings.checked = preferences.followStrings !== false;
+  if ([...geometryMode.options].some(option => option.value === preferences.geometryMode)) {
+    geometryMode.value = preferences.geometryMode;
+  }
+  let glowStyle = null;
   let pendingString = null;
   let glowDirection = 'held';
   let lastReply = null;
@@ -75,8 +91,23 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   let lastPointer = null, pointerUntil = 0, glowAt = -Infinity, glowPoint = null;
   const voices = new Set();
 
+  function showVoicing(reply) {
+    if (reply?.palette) {
+      const chord = [reply.note, reply.harmonyNote].filter(Boolean).join(' + ');
+      geometryHint.textContent = 'Last gesture · ' + reply.palette + ' · ' + chord;
+      return;
+    }
+    const hints = {
+      score:'Gesture replies use the selected score.',
+      live:'Gesture replies follow the current geometry palette and harmony.',
+      frost:'Each gesture adds a quiet fifth and a second ring of light.',
+      trace:'Each gesture plays one note with a warm trace.',
+    };
+    geometryHint.textContent = hints[geometryMode.value];
+  }
+
   function save() {
-    try { storage.setItem(storageKey, JSON.stringify({template:choose.value, bpm:+tempo.value, level:+level.value, travel:+travel.value, followStrings:followStrings.checked})); } catch {}
+    try { storage.setItem(storageKey, JSON.stringify({template:choose.value, bpm:+tempo.value, level:+level.value, travel:+travel.value, followStrings:followStrings.checked, geometryMode:geometryMode.value})); } catch {}
   }
   function report(message) {
     if (status.textContent !== message) announce('Light agent · ' + message);
@@ -119,6 +150,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     lastReply = { direction: 'echo', input: 'string', instrument: hit.instrument, sourceNote: hit.sourceNote, midi, note: name };
     glowAt = time;
     glowPoint = hit.point;
+    glowStyle = null;
     glowDirection = 'held';
     report(score.title + ' · ' + hit.instrument + ' · ' + hit.sourceNote + ' → ' + name + ' · ' + tempo.value + ' BPM');
     return true;
@@ -141,6 +173,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     pointerUntil = 0;
     lastReply = null;
     gesture.reset();
+    showVoicing();
     report('Off');
   }
   async function start() {
@@ -174,6 +207,23 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     osc.onended = () => { voices.delete(osc); osc.disconnect(); envelope.disconnect(); };
     osc.start(now); osc.stop(now + 1.2);
   }
+  function playGesture(midi, direction, input, score) {
+    const reply = { direction, input, midi, note:pitchName(midi) };
+    const style = gestureStyle();
+    if (!style) {
+      note(midi, .46, score);
+      return reply;
+    }
+    const interval = { fifths:7, octaves:12 }[style.harmony];
+    note(midi, interval ? .35 : .46, score);
+    reply.palette = style.palette;
+    reply.harmony = style.harmony;
+    if (interval) {
+      note(midi + interval, .11, score);
+      reply.harmonyNote = pitchName(midi + interval);
+    }
+    return reply;
+  }
   function update(ctx, time, tracking, pointer, width, height) {
     if (!bus || document.hidden) return;
     if (lastPointer && Math.hypot(pointer.x-lastPointer.x,pointer.y-lastPointer.y) > .002) pointerUntil = time + 1200;
@@ -200,15 +250,16 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
         }
         if (answering) {
           const midi = score.answer[direction];
-          lastReply = { direction, input, midi, note: pitchName(midi) };
-          note(midi, .46, score);
+          lastReply = playGesture(midi, direction, input, score);
+          if (lastReply.palette) showVoicing(lastReply);
         }
         if (pulse || answering) {
           glowPoint = point ? { x:point.x, y:point.y } : { x:.25 + .16 * (beat % 4), y:.58 };
           glowAt = time;
+          glowStyle = answering && lastReply.palette ? lastReply : null;
           glowDirection = direction;
         }
-        const description = score.title + ' · ' + input + (point ? ' ' + direction : '') + (answering ? ' · ' + lastReply.note : '') + ' · ' + tempo.value + ' BPM';
+        const description = score.title + ' · ' + input + (point ? ' ' + direction : '') + (answering ? ' · ' + [lastReply.note, lastReply.harmonyNote].filter(Boolean).join(' + ') : '') + ' · ' + tempo.value + ' BPM';
         if (description !== status.textContent) report(description);
       }
       beat++; next = time + beatMs;
@@ -219,7 +270,8 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     if (glowDirection === 'sweeping') ctx.scale(1 + .6 * age, 1);
     if (glowDirection === 'rising') ctx.translate(0, -age * height * .065);
     if (glowDirection === 'falling') ctx.translate(0, age * height * .065);
-    ctx.strokeStyle = score.color; ctx.lineWidth = 1.4; ctx.globalAlpha = .68 * (1-age);
+    const palette = glowStyle && CONFIG.lightScore.palettes[glowStyle.palette];
+    ctx.strokeStyle = palette ? 'rgb(' + palette[0] + ')' : score.color; ctx.lineWidth = 1.4; ctx.globalAlpha = .68 * (1-age);
     const radius = Math.min(width,height) * (.03 + age * .11);
     for (let i=1; i<=3; i++) {
       ctx.beginPath();
@@ -227,8 +279,23 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
       else ctx.ellipse(0,0,radius*i/3,radius*i/(mode === 'veil' ? 8 : 3),-.22,0,Math.PI*2);
       ctx.stroke();
     }
+    if (glowStyle?.harmonyNote && palette) {
+      // The soft second voice leaves a second wavefront around the gesture.
+      ctx.strokeStyle = 'rgb(' + palette[1] + ')';
+      ctx.globalAlpha *= .65;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 1.24, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
+  geometryMode.onchange = () => {
+    glowStyle = glowPoint = null;
+    gesture.reset();
+    if (lastReply?.input !== 'string') lastReply = null;
+    showVoicing();
+    save();
+  };
   followStrings.onchange = () => {
     forgetString();
     if (lastReply?.input === 'string') lastReply = null;
@@ -239,7 +306,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     gesture.reset();
     save();
   };
-  choose.onchange = () => { forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; save(); };
+  choose.onchange = () => { forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -263,12 +330,13 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     report(document.hidden ? 'Waiting for visible stage' : 'Listening for movement');
   });
   window.addEventListener('pagehide', stop);
+  showVoicing();
   report('Off');
   return {
     update, stop, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
-      followStrings: followStrings.checked, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply } : null,
+      geometryMode: geometryMode.value, followStrings: followStrings.checked, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply } : null,
     }),
   };
 }
