@@ -94,6 +94,9 @@
             <button type="button" data-home-tool="night-train">
               <b>Night train</b><span>64 BPM · Move over a slow pulse of light and bass.</span>
             </button>
+            <button type="button" data-home-tool="dance-phrase">
+              <b>Dance phrase</b><span>DSCF4882 · Play a loop of the dancer with strings and Low tide.</span>
+            </button>
             <button type="button" data-home-tool="low-tide">
               <b>Low tide</b><span>52 BPM · Lower and lift your body to play two soft tones.</span>
             </button>
@@ -149,6 +152,7 @@
     </aside>
     <nav id="stage-workflows" aria-label="Scene templates">
       <button type="button" data-home-open aria-controls="entry" aria-expanded="false" title="Session home (Home)">Home</button>
+      <button type="button" data-stop-dance hidden>Stop dance phrase</button>
       <select id="card-deck" aria-label="Card collection"><option value="live">Live scenes</option><option value="scores">Scored demos</option></select>
       <div data-card-set="live">
       <button type="button" data-workflow="face" aria-pressed="false" aria-expanded="false" aria-controls="story-preview"><img src="./assets/story-face.jpg" alt=""><span>Body</span></button>
@@ -1616,7 +1620,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=film-phrase-20261205.1"></script>
+  <script type="module" src="./main.js?v=dance-phrase-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=radio-room-20261205.1"></script>
 
 </body>

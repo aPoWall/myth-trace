@@ -1,11 +1,15 @@
 import { createPlaybackMeter } from './playback-meter.js?v=clip-scan-20261205.1';
-import { bindClipPhrase } from './clip-phrase.js?v=film-phrase-20261205.1';
+import { bindClipPhrase } from './clip-phrase.js?v=dance-phrase-20261205.1';
 
-export function bindClips({ panel, localVideo, session, useLocal, onPerformerSource, onShown, onEffects }) {
+export function bindClips({ panel, localVideo, session, useLocal, onPerformerSource, onShown, onEffects, onCueChange }) {
   const phrase = bindClipPhrase(panel, localVideo);
   let blobUrl = '';
   let localSource = '';
   const danceUrl = './assets/dance-4882-stage.mp4';
+  let pendingCue = null;
+  let recalledCue = null;
+  let managed = false;
+  let generation = 0;
   let audioRoute;
   let meter;
   function releaseMeter() {
@@ -48,6 +52,10 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
   });
   const stopButton = find('[data-clip-stop]');
   function close({ keepPerformer = false } = {}) {
+    generation++;
+    pendingCue = recalledCue = null;
+    managed = false;
+    onCueChange?.(false);
     if (!keepPerformer) performerButton.setAttribute('aria-pressed', 'false');
     onPerformerSource(null);
     releaseMeter();
@@ -71,7 +79,9 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
   localVideo.addEventListener('play', updatePlay);
   localVideo.addEventListener('pause', updatePlay);
   localVideo.addEventListener('error', () => {
-    if (localSource) readout.textContent = 'The browser could not play this file. Try MP4 (H.264) or WebM.';
+    if (!localSource || !localVideo.error) return;
+    if (managed) close();
+    readout.textContent = 'The browser could not play this file. Try MP4 (H.264) or WebM.';
   });
   playButton.addEventListener('click', () => {
     if (localVideo.paused) void Promise.all([localVideo.play(), connectSound(localSource)]).catch(error => { if (localSource) readout.textContent = error.message; });
@@ -85,6 +95,7 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
   gain.addEventListener('input', () => { if (audioRoute) audioRoute.gain.gain.value = Number(gain.value); });
   let audioRouteRequest;
   async function showFile(url, name) {
+    const request = ++generation;
     phrase.reset();
     localSource = url;
     localVideo.src = url;
@@ -97,9 +108,12 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
     readout.textContent = `Opening ${name}…`;
     try {
       await Promise.all([localVideo.play(), connectSound(url)]);
-      if (localSource === url) readout.textContent = `${name} · full-stage video`;
+      if (generation === request) readout.textContent = `${name} · full-stage video`;
     } catch (error) {
-      if (localSource === url) readout.textContent = `Stage video · ${error.message}`;
+      if (generation === request) {
+        if (managed) close();
+        readout.textContent = `Stage video · ${error.message}`;
+      }
     }
   }
   async function connectSound(url) {
@@ -120,5 +134,33 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
     void showFile(blobUrl, file.name);
     event.target.value = '';
   });
-  return { close, showFile, readSoundtrack, releaseMeter, isLocal: () => Boolean(localSource), isPlaying: url => localSource === url };
+  localVideo.addEventListener('loadedmetadata', () => {
+    if (!pendingCue || localSource !== danceUrl || !localVideo.readyState) return;
+    const cue = pendingCue;
+    pendingCue = null;
+    if (!phrase.playRange(cue.start, cue.end)) {
+      close();
+      readout.textContent = 'This phrase is outside the film.';
+    }
+  });
+  function playCue(cue) {
+    close();
+    managed = true;
+    pendingCue = cue;
+    performerButton.setAttribute('aria-pressed', String(cue.performer));
+    onCueChange?.(true);
+    void showFile(danceUrl, 'DSCF4882 · dance');
+  }
+  function exportCue() {
+    if (!localSource) return recalledCue;
+    if (localSource !== danceUrl) return null;
+    const range = phrase.range() || pendingCue;
+    return range ? { source: 'dance-4882', start: range.start, end: range.end,
+      performer: performerButton.getAttribute('aria-pressed') === 'true' } : null;
+  }
+  function recallCue(cue) {
+    if (managed) close();
+    recalledCue = cue;
+  }
+  return { close, showFile, playCue, exportCue, recallCue, readSoundtrack, releaseMeter, isLocal: () => Boolean(localSource), isPlaying: url => localSource === url };
 }

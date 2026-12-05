@@ -85,5 +85,13 @@ export function bindClipPhrase(panel, video) {
   video.addEventListener('playing', checkBoundary);
   video.addEventListener('emptied', render);
   reset();
-  return {reset};
+  function playRange(from, to) {
+    if (from < 0 || to > duration() || to - from < .2) return false;
+    start = from;
+    end = to;
+    video.currentTime = from;
+    setRepeat(true);
+    return true;
+  }
+  return { reset, playRange, range: () => enabled ? { start, end } : null };
 }

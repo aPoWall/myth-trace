@@ -14,9 +14,11 @@ export async function readGeometryPresetFile(file) {
   return JSON.parse(await file.text());
 }
 
-export function createGeometryPresets(read, apply, beacon, frameStrings) {
+export function createGeometryPresets(read, apply, beacon, frameStrings, clips) {
   function exportPreset() {
+    const filmCue = clips?.exportCue();
     return {
+      ...(filmCue ? { filmCue } : {}),
       format:'mythtrace-geometry', version:1,
       ...normalizeGeometry(read()),
       frameStrings: frameStrings.exportLayout(),
@@ -29,12 +31,17 @@ export function createGeometryPresets(read, apply, beacon, frameStrings) {
         (preset.shadow != null && !normalizeShadow(preset.shadow))) {
       throw new Error('Invalid Myth Trace geometry');
     }
+    const cue = preset.filmCue;
+    if (cue != null && (cue.source !== 'dance-4882' || !Number.isFinite(cue.start) ||
+        !Number.isFinite(cue.end) || cue.start < 0 || cue.end > 38.917 || cue.end - cue.start < .2 ||
+        typeof cue.performer !== 'boolean')) throw new Error('Invalid dance film phrase');
     const geometry = normalizeGeometry(preset);
     const applyStrings = Object.hasOwn(preset, 'frameStrings')
       ? frameStrings.prepareLayout(preset.frameStrings) : null;
     if (Object.hasOwn(preset, 'beaconScore')) beacon.restorePreferences(preset.beaconScore);
     apply(geometry);
     applyStrings?.();
+    clips?.recallCue(cue ? { source: cue.source, start: cue.start, end: cue.end, performer: cue.performer } : null);
   }
   return { exportPreset, applyPreset };
 }

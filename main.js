@@ -1,5 +1,5 @@
-import { createGeometryPresets } from './geometry-preset.js?v=film-performer-20261205.1';
-import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=film-performer-20261205.1';
+import { createGeometryPresets } from './geometry-preset.js?v=dance-phrase-20261205.1';
+import { bindSetupLibrary, quietCarriage, dancePhrase } from './setup-library.js?v=dance-phrase-20261205.1';
 import { bindBeaconScore } from './beacon-score.js?v=film-phrase-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
@@ -19,7 +19,7 @@ import { createDemoAccompaniment } from './demo-accompaniment.js';
 import { createHeldFingerRanges } from './finger-score.js';
 import { rehearsalCurls } from './performance-etching.js';
 import { createShaperDemoScore, aftervoiceAnswer } from './shaper-demo-score.js';
-import { bindClips } from './clips.js?v=film-phrase-20261205.1';
+import { bindClips } from './clips.js?v=dance-phrase-20261205.1';
 import { createStoryPractice } from './story-practice.js?v=film-performer-20261205.1';
 import { createSacredPattern } from './sacred-pattern.js';
 import { createVersionLibrary } from './experiment-versions.js';
@@ -2136,6 +2136,14 @@ function clipStagePoint(point) {
   return box ? { ...point, x: box[0] + point.x * box[2], y: box[1] + point.y * box[3] } : point;
 }
 const clips = bindClips({
+  onCueChange(active) {
+    const stop = $('[data-stop-dance]');
+    if (!active && !stop.hidden) {
+      beaconScore.stop();
+      setFrameStringsEnabled(false);
+    }
+    stop.hidden = !active;
+  },
   panel: backgroundSettings, localVideo: localClip, session: samplerSession,
   onPerformerSource(source) {
     controls.clipPerformer = Boolean(source);
@@ -6328,16 +6336,24 @@ function resumeFromHome() {
   homeButton.focus({ preventScroll: true });
 }
 
+$('[data-stop-dance]').addEventListener('click', () => {
+  clips.close();
+  homeButton.focus({ preventScroll: true });
+});
+
 const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platform'], ['low-tide', 'tide']]);
 
 function playSetup(preset) {
   geometryPresets.applyPreset(preset);
   closeSetupPanel();
   closeInstrumentPanels();
+  if (preset.filmCue) clips.playCue(preset.filmCue);
   if (preset.frameStrings) {
     if (!manualFrame?.committed && !gestureFrameState?.confirmed) {
       applyFramePreset('crop');
-      manualFrame = { x: .20, y: .20, w: .60, h: .60, committed: true };
+      manualFrame = preset.filmCue
+        ? { x: .30, y: .18, w: .38, h: .57, committed: true }
+        : { x: .20, y: .20, w: .60, h: .60, committed: true };
     }
     setFrameDrawing(false);
     setFramePerformance(true);
@@ -6356,7 +6372,7 @@ function openHomeTool(tool) {
     return;
   }
   const score = homeScores.get(tool);
-  if (!score && !['quiet-carriage','frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
+  if (!score && !['quiet-carriage','dance-phrase','frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
   if (entry.dataset.hidden !== 'true') enterSystem();
   else leaveSessionHome();
   if (tool === 'voice-loop') {
@@ -6366,8 +6382,8 @@ function openHomeTool(tool) {
     return;
   }
   voiceLoopPanel.hideForNavigation();
-  if (tool === 'quiet-carriage') {
-    playSetup(quietCarriage.preset);
+  if (tool === 'quiet-carriage' || tool === 'dance-phrase') {
+    playSetup(tool === 'dance-phrase' ? dancePhrase.preset : quietCarriage.preset);
     return;
   }
   if (tool === 'setups') {
@@ -7546,7 +7562,7 @@ async function applyAgentAction(action, current) {
   }
 }
 
-const geometryPresets = createGeometryPresets(() => controls.lightScore, configureLightScore, beaconScore, frameStrings);
+const geometryPresets = createGeometryPresets(() => controls.lightScore, configureLightScore, beaconScore, frameStrings, clips);
 const setupLibrary = bindSetupLibrary({ panel:$('[data-setup-library]'), homeLibrary:entry.querySelector('[data-home-tool="setups"]'), storage:setupStorage, playSetup, ...geometryPresets });
 $('[data-setup-frame]').addEventListener('click', () => openHomeTool('frame'));
 geometryControls = bindGeometryControls({
@@ -8643,8 +8659,7 @@ function showCardDeck(deck) {
 cardDeck.addEventListener('change', () => { closeStory(); showCardDeck(cardDeck.value); });
 memoryCard.addEventListener('click', () => { setSceneConsole(false); previewTemplate(memoryCard); });
 workflowRail.addEventListener('click', event => {
-  if (event.target.closest('[data-home-open]')) return;
-  const button = event.target.closest('button');
+  const button = event.target.closest('[data-workflow], [data-demo-template], [data-story-cue]');
   if (!button) return;
   if (button.getAttribute('aria-expanded') === 'true') closeStory(true);
   else previewTemplate(button);

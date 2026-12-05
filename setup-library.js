@@ -1,4 +1,4 @@
-import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=film-performer-20261205.1';
+import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=dance-phrase-20261205.1';
 
 const RECENT_KEY = 'mythtrace.recentSetup';
 const SETUP_PREFIX = 'mythtrace.setup.';
@@ -43,7 +43,18 @@ const requestStop = {
     beaconScore: { ...quietCarriage.preset.beaconScore, trainRest: 'wait', stringReply: 'last' },
   },
 };
-const templates = new Map([quietCarriage, quietReturn, requestStop].map(setup => [setup.key, setup]));
+export const dancePhrase = {
+  key: 'builtin:dance-phrase',
+  name: 'Dance phrase',
+  hint: 'Play a six-and-a-half-second movement from DSCF4882. Set A and B in Stage video to shape your own phrase.',
+  preset: {
+    ...quietCarriage.preset,
+    filmCue: { source: 'dance-4882', start: 7.40, end: 13.90, performer: true },
+    beaconScore: { ...quietCarriage.preset.beaconScore, template: 'tide', tideRoot: 50, bpm: 52,
+      level: 24, stringReply: 'last' },
+  },
+};
+const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase].map(setup => [setup.key, setup]));
 
 function setupName(value, limit) {
   const name = typeof value === 'string' ? value.trim().normalize('NFC') : '';
