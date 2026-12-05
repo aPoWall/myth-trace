@@ -5,6 +5,7 @@ const SETUP_PREFIX = 'mythtrace.setup.';
 export const quietCarriage = {
   key: 'builtin:quiet-carriage',
   name: 'Quiet carriage',
+  hint: 'Play A–N1 for F3. Beacon echoes two plucks over a slow train pulse.',
   preset: {
     format: 'mythtrace-geometry', version: 1,
     layers: { trail: .38, lattice: .28 }, strength: .42, palette: 'frost', harmony: 'fifths',
@@ -23,6 +24,17 @@ export const quietCarriage = {
     },
   },
 };
+
+const quietReturn = {
+  key: 'builtin:quiet-return',
+  name: 'Quiet return',
+  hint: 'Lower or lift your body for a soft chord. Repeat two strings in rhythm for one bass note.',
+  preset: {
+    ...quietCarriage.preset,
+    beaconScore: { ...quietCarriage.preset.beaconScore, template: 'tide', bpm: 52, travel: 12, stringReply: 'anchor' },
+  },
+};
+const templates = new Map([quietCarriage, quietReturn].map(setup => [setup.key, setup]));
 
 function setupName(value, limit) {
   const name = typeof value === 'string' ? value.trim().normalize('NFC') : '';
@@ -90,7 +102,7 @@ export function bindSetupLibrary({ panel, homeLibrary, storage, exportPreset, ap
   }
 
   function remember(setup) {
-    if (setup.key === quietCarriage.key) return;
+    if (templates.has(setup.key)) return;
     try { storage.setItem(RECENT_KEY, setup.key); } catch {}
     showRecent(setup);
   }
@@ -111,7 +123,8 @@ export function bindSetupLibrary({ panel, homeLibrary, storage, exportPreset, ap
     let preferred;
     try { preferred = storage?.getItem(RECENT_KEY); } catch {}
     showRecent(setups.find(setup => setup.key === preferred) ?? setups[0]);
-    list.replaceChildren(new Option('Quiet carriage · 58 BPM · template', quietCarriage.key));
+    list.replaceChildren(...Array.from(templates.values(), setup =>
+      new Option(setup.name + ' · ' + setup.preset.beaconScore.bpm + ' BPM · template', setup.key)));
     const occurrences = new Map();
     for (const { key, name } of setups) {
       const canonicalName = name.toLowerCase();
@@ -119,7 +132,8 @@ export function bindSetupLibrary({ panel, homeLibrary, storage, exportPreset, ap
       occurrences.set(canonicalName, rank);
       list.add(new Option(rank === 1 ? name : `${name} (${rank})`, key));
     }
-    list.value = setups.some(setup => setup.key === selectedKey) ? selectedKey : quietCarriage.key;
+    list.value = templates.has(selectedKey) || setups.some(setup => setup.key === selectedKey)
+      ? selectedKey : quietCarriage.key;
     list.disabled = false;
     recall.disabled = !list.value;
     if (unreadable) setStatus(`Skipped ${unreadable} unreadable saved ${unreadable === 1 ? 'setup' : 'setups'}.`);
@@ -167,10 +181,13 @@ export function bindSetupLibrary({ panel, homeLibrary, storage, exportPreset, ap
     }
   });
 
-  list.addEventListener('change', () => { recall.disabled = !list.value; });
+  list.addEventListener('change', () => {
+    recall.disabled = !list.value;
+    setStatus(templates.get(list.value)?.hint ?? '');
+  });
   function useSetup(key, play) {
     try {
-      const setup = key === quietCarriage.key ? quietCarriage : readSetup(storage, key, limit);
+      const setup = templates.get(key) ?? readSetup(storage, key, limit);
       if (!setup) throw new Error('Setup unavailable');
       if (play) playSetup(setup.preset);
       else applyPreset(setup.preset);
@@ -178,9 +195,7 @@ export function bindSetupLibrary({ panel, homeLibrary, storage, exportPreset, ap
       openFrame.hidden = !setup.preset.frameStrings;
       nameInput.value = setup.name;
       if (play) { setStatus(`Opened “${setup.name}” on stage.`); return; }
-      setStatus(setup === quietCarriage
-        ? 'Quiet carriage ready. In Frame, draw an area, enable Frame Strings and pluck A–N1 for F3. Start Beacon for accompaniment.'
-        : `Recalled “${setup.name}”.`);
+      setStatus(`Recalled “${setup.name}”.` + (setup.hint ? ' ' + setup.hint : ''));
     } catch {
       refresh();
       setStatus('Could not recall this setup. Choose an available setup or import JSON.');
@@ -225,6 +240,8 @@ export function bindSetupLibrary({ panel, homeLibrary, storage, exportPreset, ap
   window.addEventListener('storage', event => {
     if (event.storageArea === storage && (event.key === null || event.key === RECENT_KEY || event.key.startsWith(SETUP_PREFIX))) refresh();
   });
-  refresh();
+  const route = new URLSearchParams(location.search);
+  refresh(route.get('panel') === 'setups' ? 'builtin:' + route.get('template') : undefined);
+  if (!status.textContent && templates.has(list.value)) setStatus(templates.get(list.value).hint);
   return { playRecent() { if (recentKey) useSetup(recentKey, true); } };
 }

@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "play-saved-20261205.1",
+  "stamp": "quiet-return-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "79f8002fd708ef05cb7fea1a04c6044a8026e3918bc316e51ec6c1aaf357b873",
+  "mainSourceSha256": "dde11a2bc1a895d229592fedcd24ec533997339275ee90a5b908efe0176fb835",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

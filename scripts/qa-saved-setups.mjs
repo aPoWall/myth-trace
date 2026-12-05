@@ -284,6 +284,19 @@ try {
   assert.deepEqual(recentLayout, playedSetup.data.frameStrings);
   assert.equal(await playPage.evaluate(() => window.deviceRequests), 0);
   await playPage.close();
+  const template = await browser.newPage();
+  await template.goto(origin + '/?panel=setups&template=quiet-return');
+  assert.equal(await el(template, 'setup-list').inputValue(), 'builtin:quiet-return');
+  assert.match(await el(template, 'setup-status').innerText(), /soft chord/);
+  assert.equal(await el(template, 'score-start').getAttribute('aria-pressed'), 'false');
+  await el(template, 'setup-play').click();
+  await template.waitForFunction(() => window.mythTraceStage.observe('Codex').lightAgent.active);
+  const scene = await template.evaluate(() => window.mythTraceStage.observe('Codex'));
+  assert.equal(scene.lightAgent.template, 'tide');
+  assert.equal(scene.lightAgent.stringReply, 'anchor');
+  assert.equal(scene.lightAgent.bpm, 52);
+  assert.equal(scene.frame.strings, true);
+  await template.close();
   assert.deepEqual(errors,[]);
   console.log('PASS · two named local setups after reload, Unicode export, fresh-profile import, old geometry, live recall, invalid score atomic, library Play, direct Home replay, no devices, 390 px');
 } finally { await browser.close(); }
