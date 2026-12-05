@@ -1,4 +1,4 @@
-import { bindFaceInput } from './beacon-face-input.js?v=face-input-20261205.4';
+import { bindFaceInput, cameraMessages } from './beacon-face-input.js?v=face-input-20261205.5';
 import { readRecordingState } from './recording-state.js';
 
 const recordingNames = { video:'ВИДЕО', 'voice-loop':'ГОЛОС', sampler:'СЕМПЛ', 'voice-game':'ФРАЗА', score:'ПАРТИТУРА', geometry:'ГЕОМЕТРИЯ' };
@@ -117,6 +117,7 @@ const panelMarkup = `
           <select id="agent-mode" data-agent-mode><option value="face">Лицо</option><option value="auto">Авто</option><option value="pointer">Указатель</option><option value="route">Palm Walk</option></select>
         </div>
         <p data-auto-status hidden></p>
+        <button type="button" data-camera-retry hidden title="Повторно подключить выбранную камеру">Retry</button>
         <div data-face-controls>
           <p data-face-status></p>
           <div class="blocks"><button type="button" data-face-toggle>Следить за лицом</button><button type="button" data-face-echo aria-pressed="false">Эхо жеста</button></div>
@@ -497,7 +498,9 @@ function mountBeacon() {
     text(sceneNode, scene.label);
     const framePlaying = document.querySelector('[data-frame-strings]')?.getAttribute('aria-pressed') === 'true';
     const frameStatus = framePlaying && document.querySelector('[data-frame-strings-status]')?.textContent.trim();
-    const cue = frameStatus || cueFor(scene.active, stageStatus());
+    const signalText = stageStatus();
+    const cameraCue = /hand tracking lost/i.test(signalText) && cameraMessages[window.mythTraceStage?.readCameraState?.().state];
+    const cue = frameStatus || cameraCue || cueFor(scene.active, signalText);
     text(cueNode, frameStatus && /^[A-G][♭♯#b]?\d+ ·/.test(cue) ? 'Струна · ' + cue : cue);
     paintScore();
     paintSources();

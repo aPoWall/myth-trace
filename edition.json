@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "beacon-auto-20261205.1",
+  "stamp": "beacon-camera-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "96469f7bc738f45d3e723c28a2de97354b28ffd64d175e0492b4560078670e03",
+  "mainSourceSha256": "651fa93d4152784ab7b19651e3f43128046a590969e3b2c9295c77e8721600af",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

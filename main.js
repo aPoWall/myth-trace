@@ -37,7 +37,8 @@ import { createOverlay } from './overlay.js?v=frame-labels-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=clip-scan-20261205.1';
-import { bindStageLink, projectFaceGeometry, projectFocusAnchors } from './stage-link.js?v=beacon-auto-20261205.1';
+import { createCameraStateReader } from './beacon-camera-state.js?v=camera-state-20261205.1';
+import { bindStageLink, projectFaceGeometry, projectFocusAnchors } from './stage-link.js?v=camera-state-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=film-phrase-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=sector-silence-20261205.1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
@@ -166,6 +167,8 @@ const demoFrame = $('[data-demo-frame]');
 const demoLine = $('[data-demo-line]');
 let shaperDemo = null;
 const cameraOnEntryKey = 'mythtrace.camera.on-entry.v1';
+let cameraManuallyStopped = readLocal(cameraOnEntryKey) === 'off';
+let lastPhysicalCamera = '', previewRequested = false;
 const entryPointer = $('#entry-pointer');
 const cameraActionLabel = stage.querySelector('[data-camera-action-label]');
 const entryPointerLabel = entryPointer?.querySelector('span');
@@ -5862,25 +5865,31 @@ function renderCameraControl(camera) {
   if (cameraActionLabel.parentElement.title !== title) cameraActionLabel.parentElement.title = title;
 }
 
+function stopStageCamera() {
+  cameraManuallyStopped = true;
+  writeLocal(cameraOnEntryKey, 'off');
+  ++cameraSelectionRequest;
+  cameraPending = false;
+  tracking.stopCamera();
+  if (sectorDeck.active && !clips.isLocal()) void clips.showFile(CONFIG.kosmodrom.portraitFilm, 'DSCF4882 · rehearsal portrait');
+  objectFocus.clear();
+  controls.objectFocus = null;
+  renderStageTracking(tracking.getFrame());
+  updateInputRitual();
+}
+
 function toggleStageCamera() {
   if (!running) enterSystem();
-  if (tracking.getFrame().camera.active || cameraPending) {
-    writeLocal(cameraOnEntryKey, 'off');
-    ++cameraSelectionRequest;
-    cameraPending = false;
-    tracking.stopCamera();
-    if (sectorDeck.active && !clips.isLocal()) void clips.showFile(CONFIG.kosmodrom.portraitFilm, 'DSCF4882 · rehearsal portrait');
-    objectFocus.clear();
-    controls.objectFocus = null;
-    renderStageTracking(tracking.getFrame());
-    updateInputRitual();
-  } else void enableCamera(preferredCameraDeviceId);
+  if (tracking.getFrame().camera.active || cameraPending) stopStageCamera();
+  else void enableCamera(preferredCameraDeviceId);
 }
 
 async function enableCamera(deviceId = preferredCameraDeviceId) {
   const request = ++cameraSelectionRequest;
   const requested = String(deviceId || '');
   const fromWindow = requested === 'window:preview';
+  cameraManuallyStopped = false;
+  previewRequested = fromWindow;
   if (!fromWindow) preferredCameraDeviceId = requested;
   cameraPending = true;
   setButtonState('camera', true);
@@ -5909,7 +5918,10 @@ async function enableCamera(deviceId = preferredCameraDeviceId) {
     }
     await tracking.startCamera(source);
     if (request !== cameraSelectionRequest) return;
-    if (!fromWindow && tracking.getFrame().camera.active) writeLocal(cameraOnEntryKey, 'on');
+    if (!fromWindow && tracking.getFrame().camera.active) {
+      lastPhysicalCamera = tracking.getFrame().camera.deviceId || requested;
+      writeLocal(cameraOnEntryKey, 'on');
+    }
     if (clips.isPlaying(CONFIG.kosmodrom.portraitFilm)) clips.close();
     controls.mirrored = tracking.getFrame().camera.mirrored;
     setStatus('Live · ' + (tracking.getFrame().camera.label || 'camera'));
@@ -7436,7 +7448,7 @@ async function startGrantedCamera() {
   if (location.search || document.hidden || !navigator.permissions || readLocal(cameraOnEntryKey) === 'off') return;
   try {
     const permission = await navigator.permissions.query({ name: 'camera' });
-    if (permission.state === 'granted' && !document.hidden && entry.dataset.hidden !== 'true'
+    if (permission.state === 'granted' && !cameraManuallyStopped && !document.hidden && entry.dataset.hidden !== 'true'
       && !entry.dataset.earlyEnter && !cameraPending && !tracking.getFrame().camera.active) {
       await enableCamera(preferredCameraDeviceId);
     }
@@ -7472,7 +7484,7 @@ cameraSources.addEventListener('click', event => {
   }
   else if (button.hasAttribute('data-refresh-cameras')) void refreshCameraDevices();
   else if (button.hasAttribute('data-close-cameras')) closeCameraSources();
-  else if (button.hasAttribute('data-stop-camera')) { cameraSwitchError = ''; toggleStageCamera(); }
+  else if (button.hasAttribute('data-stop-camera')) { cameraSwitchError = ''; stopStageCamera(); }
 });
 cameraSources.addEventListener('keydown', event => {
   if (event.key === 'Escape') {event.preventDefault(); event.stopPropagation(); closeCameraSources();}
@@ -9451,7 +9463,7 @@ void sampler.loadClips().then(() => {
   renderSamplerSurface();
   updateInputRitual();
 });
-if (restoredPerformance?.cameraActive) {
+if (restoredPerformance?.cameraActive && !cameraManuallyStopped) {
   setStatus('performance restored · reconnecting camera');
   void enableCamera(preferredCameraDeviceId);
 } else {
@@ -9533,6 +9545,19 @@ function measuredPigment(inputs) {
   return { input: inputs.performerSource, playing, measured,
     openPalm: measured && source.includes('open palm'), copperPinch: measured && source.includes('copper pinch') };
 }
+const readCameraState = createCameraStateReader(video, () => {
+  const camera = tracking.getFrame().camera;
+  return {camera, pending: cameraPending, manualStop: cameraManuallyStopped,
+    preview: camera.active ? camera.deviceId === 'window:preview' : previewRequested};
+});
+function retryStageCamera() {
+  if (cameraPending || readCameraState().state !== 'unavailable') return;
+  const camera = tracking.getFrame().camera;
+  const target = preferredCameraDeviceId || camera.deviceId || lastPhysicalCamera;
+  // A stale active flag would otherwise reuse the same dead stream in startCamera.
+  if (camera.active) tracking.stopCamera();
+  return enableCamera(target);
+}
 window.mythTraceStage = bindStageLink($('#stage-link'), () => {
   const inputs = tracking.getFrame();
   return {
@@ -9562,10 +9587,11 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
     }
     if (source === 'loop') voiceLoopPanel?.stopPlayback();
   },
-}), () => video.readyState >= 2 && !video.paused
+}), () => readCameraState().state === 'live'
   ? projectFaceGeometry(tracking.getFrame(), performance.now(), overlayCanvas) : null,
-() => video.readyState >= 2 && !video.paused
-  ? projectFocusAnchors(tracking.getFrame(), performance.now(), overlayCanvas, controls.lightScore.sources) : []);
+() => readCameraState().state === 'live'
+  ? projectFocusAnchors(tracking.getFrame(), performance.now(), overlayCanvas, controls.lightScore.sources) : [],
+{readCameraState, retryCamera: retryStageCamera});
 entry.dataset.stageReady = 'true';
 const instrumentRoute = new URLSearchParams(location.search).get('panel');
 if (homeScores.has(instrumentRoute)) {

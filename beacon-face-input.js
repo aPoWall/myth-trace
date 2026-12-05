@@ -1,5 +1,7 @@
 import { bindFaceEcho } from './beacon-face-echo.js?v=face-rebound-20261205.1';
-import { bindAutoFocus } from './beacon-auto-focus.js?v=auto-focus-20261205.1';
+import { bindAutoFocus } from './beacon-auto-focus.js?v=auto-focus-20261205.2';
+
+export const cameraMessages = {unavailable: 'Нет видеопотока', stopped: 'Камера остановлена', starting: 'Подключаю камеру…', preview: 'Выбран источник «Окно»'};
 
 export function describeFaceGeometry({leftEye, rightEye, nose, roll}) {
   const [a, b] = leftEye.x <= rightEye.x ? [leftEye, rightEye] : [rightEye, leftEye];
@@ -33,7 +35,10 @@ export function bindFaceInput(root, walk, signal) {
   const echo = bindFaceEcho(layer, root.querySelector('[data-face-invite]'));
   const auto = bindAutoFocus(root, mode, signal);
   const autoStatus = root.querySelector('[data-auto-status]');
-  let echoEnabled = false;
+  const retry = root.querySelector('[data-camera-retry]');
+  retry?.addEventListener('click', () => { void window.mythTraceStage?.retryCamera?.(); }, {signal});
+  let echoEnabled = sessionStorage.getItem('mythTrace.faceEcho') === '1';
+  echoToggle.setAttribute('aria-pressed', String(echoEnabled));
   function clearGeometry() {
     echo.reset();
     layer.style.display = 'none';
@@ -53,11 +58,14 @@ export function bindFaceInput(root, walk, signal) {
   }
   function paint(time) {
     // Limit overlay work on camera-heavy scenes. Tracking has its own acquisition clock.
+    const cameraState = window.mythTraceStage?.readCameraState?.().state;
+    const cameraMessage = cameraMessages[cameraState];
+    if (retry && retry.hidden !== (cameraState !== 'unavailable')) retry.hidden = cameraState !== 'unavailable';
     if (mode.value === 'auto') {
-      auto.paint(time);
+      auto.paint(time, cameraMessage);
     } else if (time - lastPaint >= 33) {
       lastPaint = time;
-      const shape = window.mythTraceStage?.readFaceGeometry?.();
+      const shape = cameraMessage ? null : window.mythTraceStage?.readFaceGeometry?.();
       if (shape) {
         const {leftEye: a, rightEye: b, mouth: m, nose: n} = shape;
         path.setAttribute('d', 'M'+a.x+' '+a.y+'L'+b.x+' '+b.y+'L'+n.x+' '+n.y+'ZM'+n.x+' '+n.y+'L'+m.x+' '+m.y);
@@ -70,7 +78,7 @@ export function bindFaceInput(root, walk, signal) {
         setStatus(describeFaceGeometry(shape));
       } else {
         if (layer.style.display !== 'none') clearGeometry();
-        setStatus('Жду лицо в кадре');
+        setStatus(cameraMessage || 'Жду лицо в кадре');
       }
     }
     frame = requestAnimationFrame(paint);
@@ -80,6 +88,7 @@ export function bindFaceInput(root, walk, signal) {
     frame = 0;
     clearGeometry();
     auto.reset();
+    if (retry) retry.hidden = true;
     walk.suspend();
   }
   function resume() {
@@ -102,6 +111,7 @@ export function bindFaceInput(root, walk, signal) {
   }
   echoToggle.addEventListener('click', () => {
     echoEnabled = !echoEnabled;
+    sessionStorage.setItem('mythTrace.faceEcho', echoEnabled ? '1' : '0');
     echoToggle.setAttribute('aria-pressed', String(echoEnabled));
     resume();
   }, {signal});

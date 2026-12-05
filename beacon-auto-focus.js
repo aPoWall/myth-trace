@@ -93,7 +93,12 @@ export function bindAutoFocus(root, mode, signal) {
       layer.style.display = 'none';
     }
   }
-  function paint(time) {
+  function paint(time, cameraMessage) {
+    if (cameraMessage) {
+      selector.reset();
+      show(null, cameraMessage);
+      return;
+    }
     const target = selector.update(window.mythTraceStage?.readFocusAnchors?.() || [], time);
     show(target, target ? target.label + ' · ' + target.reason : 'Жду измеренную цель');
   }
