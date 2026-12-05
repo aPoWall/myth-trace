@@ -167,6 +167,34 @@ export function createVoiceLooper({
     return elapsed % layers[0].buffer.duration;
   }
 
+  // Sample the audible mix after layer gain and effects. The export path does not need a meter.
+  function readPlaybackSignal() {
+    if (!graph) return null;
+    if (!graph.meter) {
+      const analyser = graph.context.createAnalyser();
+      analyser.fftSize = 1024;
+      graph.master.connect(analyser);
+      graph.nodes.push(analyser);
+      graph.meter = {
+        analyser, samples: new Float32Array(analyser.fftSize),
+        lowpass: 1 - Math.exp(-2 * Math.PI * 850 / graph.context.sampleRate),
+        signal: { rms: 0, brightness: 0, phase: 0 },
+      };
+    }
+    const { analyser, samples, lowpass, signal } = graph.meter;
+    analyser.getFloatTimeDomainData(samples);
+    let low = samples[0], power = 0, treblePower = 0;
+    for (const value of samples) {
+      low += lowpass * (value - low);
+      power += value * value;
+      treblePower += (value - low) ** 2;
+    }
+    signal.rms = Math.sqrt(power / samples.length);
+    signal.brightness = power ? Math.min(1, treblePower / power) : 0;
+    signal.phase = getPositionSeconds() / layers[0].buffer.duration;
+    return signal;
+  }
+
   function getState() {
     const duration = layers[0]?.buffer.duration || 0;
     return Object.freeze({
@@ -471,5 +499,5 @@ export function createVoiceLooper({
   environment.document?.addEventListener('visibilitychange', onVisibilityChange);
   environment.addEventListener?.('pagehide', onPageHide);
   return Object.freeze({ startRecording, finishRecording, play, stop, panic: () => stop('panic'), clear,
-    undo, setEffect, exportLoop, getState, getPositionSeconds, destroy });
+    undo, setEffect, exportLoop, getState, getPositionSeconds, readPlaybackSignal, destroy });
 }

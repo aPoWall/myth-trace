@@ -9,9 +9,9 @@ export function createSectorInput() {
   const levels = new Float32Array(4);
   const centers = new Float32Array([.5, .5, .5, .5]);
   const voice = new Float32Array(2);
-  let source = 'standby';
+  let source = 'standby', micTone = 'Listening';
 
-  function sample({time, dt, hands = [], mic = 0, bass = 0, mid = 0, high = 0, midi = 0, sampleLevel = 0, site = 0,
+  function sample({time, dt, hands = [], mic = 0, bass = 0, mid = 0, high = 0, loop = null, midi = 0, sampleLevel = 0, site = 0,
     bank = settings.banks[0], pads = false, onPad}) {
     let handLevel = 0;
     for (const hand of hands) {
@@ -46,12 +46,17 @@ export function createSectorInput() {
     }
     const micLevel = mic > settings.quiet ? clamp(mic * 3) : 0;
     const weight = 1 - Math.exp(-1000 * dt / settings.voiceSmoothingMs);
-    const energy = micLevel ? clamp(mic * settings.voiceGain) : 0;
+    const micEnergy = micLevel ? clamp(mic * settings.voiceGain) : 0;
+    const loopEnergy = clamp((loop?.rms || 0) * settings.voiceGain);
+    const loopLevel = loopEnergy > settings.quiet ? loopEnergy : 0;
+    const energy = Math.max(micEnergy, loopLevel);
     const spectrum = bass + mid + high;
-    const bright = energy && spectrum > 0 ? clamp((mid + settings.brightnessWeight * high) / spectrum) : 0;
+    const micBright = micEnergy && spectrum > 0 ? clamp((mid + settings.brightnessWeight * high) / spectrum) : 0;
+    micTone = micEnergy ? (micBright > .5 ? 'Bright voice' : 'Low voice') : 'Listening';
+    const bright = loopLevel > micEnergy ? loop.brightness : micBright;
     voice[0] += (energy - voice[0]) * weight;
     voice[1] += (energy * bright - voice[1]) * weight;
-    const signal = Math.max(micLevel, sampleLevel);
+    const signal = Math.max(micLevel, sampleLevel, loopLevel);
     const instant = Math.max(handLevel, midi, signal);
     const decay = Math.exp(-1000 * dt / settings.releaseMs);
     levels[0] = Math.max(instant, levels[0] * decay);
@@ -59,10 +64,18 @@ export function createSectorInput() {
     levels[1] = midi;
     levels[2] = handLevel;
     levels[3] = signal;
-    [centers[0], centers[1]] = settings.sites[site];
+    if (loopLevel > Math.max(micLevel, sampleLevel)) {
+      // The phrase retraces its orbit on each repeat; silence releases the rings.
+      const angle = loop.phase * Math.PI * 2;
+      centers[0] = .5 + .18 * Math.sin(angle);
+      centers[1] = .5 + .08 * Math.cos(angle);
+    } else {
+      [centers[0], centers[1]] = settings.sites[site];
+    }
     if (instant <= 0) source = levels[0] ? 'decay' : 'standby';
     else if (instant === handLevel) source = 'hand';
     else if (instant === midi) source = 'MIDI';
+    else if (loopLevel > Math.max(micLevel, sampleLevel)) source = 'voice-loop';
     else source = sampleLevel >= micLevel ? 'sample' : 'microphone';
   }
 
@@ -71,8 +84,9 @@ export function createSectorInput() {
     levels.fill(0);
     voice.fill(0);
     source = 'standby';
+    micTone = 'Listening';
   }
-  return {sample, reset, levels, centers, voice, get source() { return source; }};
+  return {sample, reset, levels, centers, voice, get micTone() { return micTone; }, get source() { return source; }};
 }
 
 const sampleCaches = new WeakMap();

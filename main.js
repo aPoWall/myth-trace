@@ -34,12 +34,12 @@ import { createRenderer } from './renderer.js?v=beacon-1';
 import { createOverlay } from './overlay.js?v=frame-ripple-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
-import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=radio-room-20261205.1';
+import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=loop-scan-20261205.1';
 import { bindStageLink } from './stage-link.js?v=hud-score-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
-import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
+import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=loop-scan-20261205.1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
-import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=phrase-clock-20261205.1';
+import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=loop-scan-20261205.1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
@@ -1993,13 +1993,14 @@ function updateSector(time, dt, trackingFrame) {
     sectorSampling = true;
     const radio = stageArrangement.radioSignal();
     const pad = sectorDeck.signal();
-    sectorInput.sample({time, dt, hands: !shaperDemo && score?.sources?.hands !== false ? trackingFrame.hands : [],
+    const loop = voiceLoopPanel?.readPlaybackSignal();
+    sectorInput.sample({time, dt, loop, hands: !shaperDemo && score?.sources?.hands !== false ? trackingFrame.hands : [],
       mic: audioFrame?.micActive ? audioFrame.rms : 0, bass: audioFrame?.bass, mid: audioFrame?.mid, high: audioFrame?.high,
       midi: audioFrame?.midiActive ? audioFrame.midiEnergy : 0,
       sampleLevel: Math.max(pad, radio), site: radio > pad ? stageArrangement.site : sectorDeck.site, bank: sectorDeck.bank,
       pads: sectorDeck.armed, onPad: (slot, velocity) => void sectorDeck.play(slot, velocity)});
     const listening = Boolean(audioFrame?.micActive);
-    const micText = !listening ? 'Mic off' : sectorInput.voice[0] < CONFIG.kosmodrom.quiet ? 'Listening' : sectorInput.voice[1] > sectorInput.voice[0] * .5 ? 'Bright voice' : 'Low voice';
+    const micText = (listening ? sectorInput.micTone : 'Mic off') + (loop ? ' · Loop playing' : '');
     if (sectorVoice.value !== micText) sectorVoice.value = micText;
     if (sectorMic.getAttribute('aria-pressed') !== String(listening)) sectorMic.setAttribute('aria-pressed', String(listening));
     if (sectorPanel.dataset.source !== sectorInput.source) sectorPanel.dataset.source = sectorInput.source;
@@ -9046,7 +9047,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'radio-room-20261205.1';
+const publicBuild = 'loop-scan-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

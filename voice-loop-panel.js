@@ -1,4 +1,4 @@
-import { createVoiceLooper } from './voice-looper.js?v=phrase-clock-20261205.1';
+import { createVoiceLooper } from './voice-looper.js?v=loop-scan-20261205.1';
 
 export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDevices, saveLoop, onVisibilityChange, onCaptureChange }) {
   const button = name => root.querySelector('[data-loop-' + name + ']');
@@ -177,7 +177,7 @@ export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDe
   });
   render(engine.getState());
   return {
-    open, syncDevices, panic: engine.panic, destroy: engine.destroy,
+    open, syncDevices, readPlaybackSignal: engine.readPlaybackSignal, panic: engine.panic, destroy: engine.destroy,
     hideForNavigation() {
       if (root.hidden) return;
       root.hidden = true;
