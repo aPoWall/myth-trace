@@ -1,11 +1,12 @@
 import { createBeaconStringsField } from './beacon-strings-field.js';
 import { createBeaconStringsAudio } from './beacon-strings-audio.js';
 
+const layoutKey = 'mythtrace.frame-strings.layout.v1';
 const pitchClasses = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 // A separate, quiet instrument. It shares the stage audio destination but never
 // starts the orchestra, air or particles layers.
-export function createFrameStrings({ session, onNote = () => {}, onSound = () => {}, onStatus = () => {}, onHistory = () => {} }) {
+export function createFrameStrings({ session, storage, onNote = () => {}, onSound = () => {}, onStatus = () => {}, onHistory = () => {} }) {
   let enabled = false, drawing = false, pointerId = null, box = null, width = 1, height = 1;
   let lastHit = null;
   let support = false, supportGeneration = 0, supportVoice = null;
@@ -21,8 +22,20 @@ export function createFrameStrings({ session, onNote = () => {}, onSound = () =>
         if (played && enabled && point) onSound(hit, note, point);
       });
     },
-    onChange(_layout, state) { onHistory(state, enabled); },
+    onChange(layout, state) {
+      onHistory(state, enabled);
+      if (storage) {
+        try {
+          storage.setItem(layoutKey, JSON.stringify(layout));
+          return;
+        } catch { /* Continue playing the current layout in memory. */ }
+      }
+      onStatus('Frame Strings · layout available in this tab only');
+    },
   });
+  let savedLayout;
+  try { savedLayout = JSON.parse(storage?.getItem(layoutKey) ?? 'null'); } catch {}
+  if (savedLayout) field.restore(savedLayout);
   const inside = p => box && p.x >= box.x && p.x <= box.x + box.w && p.y >= box.y && p.y <= box.y + box.h;
   const local = p => ({ x: (p.x - box.x) / box.w, y: (p.y - box.y) / box.h });
   function setEnabled(value) {

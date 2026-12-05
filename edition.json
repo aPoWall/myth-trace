@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "capture-beacon-20261205.1",
+  "stamp": "frame-layout-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "2c655666632d600d93a62f472dff94b369aea79b39ea3e7182735f134120a184",
+  "mainSourceSha256": "0781cd6ce8b3e9412323f2e1bd87ad3704c923c54698c441ab8c0803df55ef3f",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

@@ -45,7 +45,7 @@ import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js
 import { createPerformanceMapper } from './performance-mapping.js';
 import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
 import { captureFrame } from './frame-capture.js?v=frame-strings-20261204.1';
-import { createFrameStrings } from './frame-strings.js?v=frame-ripple-20261205.1';
+import { createFrameStrings } from './frame-strings.js?v=frame-layout-20261205.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
 import { createFrameObjectCrop } from './frame-object-crop.js';
@@ -1912,7 +1912,7 @@ const beaconScore = bindBeaconScore({
   stringIsActive: instrument => instrument === 'Frame Strings' ? frameStrings.canAccompany : stringStage.canAccompany,
 });
 frameStrings = createFrameStrings({
-  session: samplerSession,
+  session: samplerSession, storage: setupStorage,
   onSound: (hit, name, point) => beaconScore.stringPlayed(hit, name, 'Frame Strings', point),
   onHistory(state, enabled) {
     framePanel.querySelector('[data-frame-strings-undo]').disabled = !enabled || !state.canUndo;
@@ -8996,7 +8996,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'capture-beacon-20261205.1';
+const publicBuild = 'frame-layout-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
