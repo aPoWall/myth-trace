@@ -60,11 +60,11 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
       const out = await session.getOutputDestination();
       if (ticket !== generation) return;
       bus = out.context.createGain();
-      bus.gain.value = +level.value / 100;
+      bus.gain.value = document.hidden ? 0 : +level.value / 100;
       bus.connect(out);
       beat = next = 0;
       starting = false;
-      report('Listening for movement');
+      report(document.hidden ? 'Waiting for visible stage' : 'Listening for movement');
     } catch {
       if (ticket === generation) { stop(); report('Sound unavailable · press Start to retry'); }
     }
@@ -83,7 +83,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
     osc.start(now); osc.stop(now + 1.2);
   }
   function update(ctx, time, tracking, pointer, width, height) {
-    if (!bus) return;
+    if (!bus || document.hidden) return;
     if (lastPointer && Math.hypot(pointer.x-lastPointer.x,pointer.y-lastPointer.y) > .002) pointerUntil = time + 1200;
     lastPointer = { x:pointer.x, y:pointer.y };
     const mode = choose.value, score = scores[mode];
@@ -124,9 +124,24 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce }) {
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
-  level.oninput = () => { if (bus) bus.gain.setTargetAtTime(+level.value/100,bus.context.currentTime,.04); save(); };
+  level.oninput = () => { if (bus && !document.hidden) bus.gain.setTargetAtTime(+level.value/100,bus.context.currentTime,.04); save(); };
   toggle.onclick = transport.onclick = start;
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!bus) return;
+    // Keep an explicitly started score armed across a tab switch. Drop old gestures
+    // and begin at the next visible frame, without replaying missed beats.
+    const now = bus.context.currentTime;
+    bus.gain.cancelScheduledValues(now);
+    bus.gain.setTargetAtTime(document.hidden ? 0 : +level.value / 100, now, .025);
+    if (document.hidden) {
+      for (const voice of voices) voice.stop(now + .06);
+      voices.clear();
+    }
+    last = lastPointer = glowPoint = null;
+    source = '';
+    pointerUntil = motion = next = 0;
+    report(document.hidden ? 'Waiting for visible stage' : 'Listening for movement');
+  });
   window.addEventListener('pagehide', stop);
   report('Off');
   return { update, stop, active: () => Boolean(bus || starting) };

@@ -1,4 +1,4 @@
-import { bindBeaconScore } from './beacon-score.js';
+import { bindBeaconScore } from './beacon-score.js?v=20261205.2';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -8781,7 +8781,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'beacon-scores-20261205.1';
+const publicBuild = 'beacon-scores-20261205.2';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

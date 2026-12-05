@@ -38,7 +38,21 @@ try {
   await page.mouse.move(780, 400, {steps: 25}); await page.mouse.up();
   await assertEventually(async () => assert.match(await status.textContent(), /pointer/), 5000);
   await assertEventually(async () => assert.ok(await page.evaluate(() => window.qaPeak > .0001), 'no nonzero audio at output mixer'), 7000);
+  // Supply lifecycle signals explicitly: headless pages can both report visible.
+  async function visibility(hidden) {
+    await page.evaluate(value => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  }
+  await visibility(true);
+  assert.equal(await start.getAttribute('aria-pressed'), 'true');
+  assert.equal(await status.textContent(), 'Waiting for visible stage');
+  await visibility(false);
+  await assertEventually(async () => assert.match(await status.textContent(), /Portrait halo/));
   await start.click();
+  await visibility(true);
+  await visibility(false);
   assert.equal(await start.getAttribute('aria-pressed'), 'false');
   await page.locator('[data-light-agent]').click();
   assert.equal(await start.getAttribute('aria-pressed'), 'true');
@@ -53,7 +67,7 @@ try {
   }
   assert.deepEqual(await page.evaluate(() => window.qaDevices), []);
   assert.deepEqual(errors, []);
-  console.log('PASS: templates, BPM, pointer reaction, real output signal, start/stop, X, 390px, no device requests. Export audio not tested.');
+  console.log('PASS: templates, BPM, pointer reaction, real output signal, start/stop, X, visibility, 390px, no device requests. Export audio not tested.');
 } finally { await browser.close(); }
 async function assertEventually(check, timeout = 3000) {
   const end = Date.now() + timeout;
