@@ -1,5 +1,5 @@
 import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
-import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=home-carriage-20261205.1';
+import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=play-saved-20261205.1';
 import { bindBeaconScore } from './beacon-score.js?v=repeat-bass-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
@@ -6268,7 +6268,31 @@ function resumeFromHome() {
 
 const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platform'], ['low-tide', 'tide']]);
 
+function playSetup(preset) {
+  geometryPresets.applyPreset(preset);
+  closeSetupPanel();
+  closeInstrumentPanels();
+  if (preset.frameStrings) {
+    if (!manualFrame?.committed && !gestureFrameState?.confirmed) {
+      applyFramePreset('crop');
+      manualFrame = { x: .20, y: .20, w: .60, h: .60, committed: true };
+    }
+    setFrameDrawing(false);
+    setFramePerformance(true);
+    frameStrings.setDrawing(false);
+    framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
+    setFrameStringsEnabled(true);
+  }
+  if (preset.beaconScore) void beaconScore.start();
+  homeButton.focus({ preventScroll: true });
+}
+
 function openHomeTool(tool) {
+  if (tool === 'saved-score') {
+    openHomeTool('setups');
+    setupLibrary.playRecent();
+    return;
+  }
   const score = homeScores.get(tool);
   if (!score && !['quiet-carriage','frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
   if (entry.dataset.hidden !== 'true') enterSystem();
@@ -6281,20 +6305,7 @@ function openHomeTool(tool) {
   }
   voiceLoopPanel.hideForNavigation();
   if (tool === 'quiet-carriage') {
-    closeSetupPanel();
-    closeInstrumentPanels();
-    geometryPresets.applyPreset(quietCarriage.preset);
-    if (!manualFrame?.committed && !gestureFrameState?.confirmed) {
-      applyFramePreset('crop');
-      manualFrame = { x: .20, y: .20, w: .60, h: .60, committed: true };
-    }
-    setFrameDrawing(false);
-    setFramePerformance(true);
-    frameStrings.setDrawing(false);
-    framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
-    setFrameStringsEnabled(true);
-    void beaconScore.start();
-    homeButton.focus({ preventScroll: true });
+    playSetup(quietCarriage.preset);
     return;
   }
   if (tool === 'setups') {
@@ -7465,7 +7476,7 @@ async function applyAgentAction(action, current) {
 }
 
 const geometryPresets = createGeometryPresets(() => controls.lightScore, configureLightScore, beaconScore, frameStrings);
-bindSetupLibrary({ panel:$('[data-setup-library]'), storage:setupStorage, ...geometryPresets });
+const setupLibrary = bindSetupLibrary({ panel:$('[data-setup-library]'), homeLibrary:entry.querySelector('[data-home-tool="setups"]'), storage:setupStorage, playSetup, ...geometryPresets });
 $('[data-setup-frame]').addEventListener('click', () => openHomeTool('frame'));
 geometryControls = bindGeometryControls({
   ...geometryPresets,
@@ -9025,7 +9036,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'repeat-bass-20261205.1';
+const publicBuild = 'play-saved-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

@@ -1,5 +1,6 @@
 import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js';
 
+const RECENT_KEY = 'mythtrace.recentSetup';
 const SETUP_PREFIX = 'mythtrace.setup.';
 export const quietCarriage = {
   key: 'builtin:quiet-carriage',
@@ -61,7 +62,7 @@ function setupFilename(name) {
   return `MythTrace – ${fileLabel || 'setup'}.json`;
 }
 
-export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) {
+export function bindSetupLibrary({ panel, homeLibrary, storage, exportPreset, applyPreset, playSetup }) {
   if (!panel) return;
   const form = panel.querySelector('form');
   const nameInput = panel.querySelector('[data-setup-name]');
@@ -74,6 +75,25 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
   const fileInput = panel.querySelector('[data-setup-file]');
   const status = panel.querySelector('[data-setup-status]');
   const limit = nameInput.maxLength;
+  const recentButton = homeLibrary.cloneNode(true);
+  recentButton.dataset.homeTool = 'saved-score';
+  let recentKey = null;
+
+  function showRecent(setup) {
+    recentKey = setup?.key ?? null;
+    if (!setup) { recentButton.remove(); return; }
+    recentButton.querySelector('b').textContent = 'Play ' + setup.name;
+    const bpm = setup.preset?.beaconScore?.bpm;
+    recentButton.querySelector('span').textContent = Number.isInteger(bpm)
+      ? bpm + ' BPM · Saved in this browser.' : 'Saved in this browser.';
+    if (!recentButton.isConnected) homeLibrary.before(recentButton);
+  }
+
+  function remember(setup) {
+    if (setup.key === quietCarriage.key) return;
+    try { storage.setItem(RECENT_KEY, setup.key); } catch {}
+    showRecent(setup);
+  }
 
   function setStatus(message) {
     status.textContent = message;
@@ -88,6 +108,9 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
     }
     save.disabled = !library;
     const { setups, unreadable } = library || { setups: [], unreadable: 0 };
+    let preferred;
+    try { preferred = storage?.getItem(RECENT_KEY); } catch {}
+    showRecent(setups.find(setup => setup.key === preferred) ?? setups[0]);
     list.replaceChildren(new Option('Quiet carriage · 58 BPM · template', quietCarriage.key));
     const occurrences = new Map();
     for (const { key, name } of setups) {
@@ -134,8 +157,10 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
       // Per-save keys keep both snapshots when tabs attempt to save the same name concurrently.
       const id = crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
       const key = SETUP_PREFIX + id;
-      storage.setItem(key, JSON.stringify({ name, preset: exportPreset() }));
+      const setup = { name, preset: exportPreset() };
+      storage.setItem(key, JSON.stringify(setup));
       refresh(key);
+      remember({ key, ...setup });
       setStatus(`Saved “${name}” in this browser.`);
     } catch {
       setStatus('Could not save this setup. Check browser storage or export JSON.');
@@ -143,13 +168,16 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
   });
 
   list.addEventListener('change', () => { recall.disabled = !list.value; });
-  recall.addEventListener('click', () => {
+  function useSetup(key, play) {
     try {
-      const setup = list.value === quietCarriage.key ? quietCarriage : readSetup(storage, list.value, limit);
+      const setup = key === quietCarriage.key ? quietCarriage : readSetup(storage, key, limit);
       if (!setup) throw new Error('Setup unavailable');
-      applyPreset(setup.preset);
+      if (play) playSetup(setup.preset);
+      else applyPreset(setup.preset);
+      remember(setup);
       openFrame.hidden = !setup.preset.frameStrings;
       nameInput.value = setup.name;
+      if (play) { setStatus(`Opened “${setup.name}” on stage.`); return; }
       setStatus(setup === quietCarriage
         ? 'Quiet carriage ready. In Frame, draw an area, enable Frame Strings and pluck A–N1 for F3. Start Beacon for accompaniment.'
         : `Recalled “${setup.name}”.`);
@@ -157,7 +185,9 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
       refresh();
       setStatus('Could not recall this setup. Choose an available setup or import JSON.');
     }
-  });
+  }
+  recall.addEventListener('click', () => useSetup(list.value, false));
+  panel.querySelector('[data-setup-play]').addEventListener('click', () => useSetup(list.value, true));
 
   exportFile.addEventListener('click', () => {
     const name = requireName();
@@ -193,7 +223,8 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
   });
 
   window.addEventListener('storage', event => {
-    if (event.storageArea === storage && (event.key === null || event.key.startsWith(SETUP_PREFIX))) refresh();
+    if (event.storageArea === storage && (event.key === null || event.key === RECENT_KEY || event.key.startsWith(SETUP_PREFIX))) refresh();
   });
   refresh();
+  return { playRecent() { if (recentKey) useSetup(recentKey, true); } };
 }

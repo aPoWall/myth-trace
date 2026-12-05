@@ -1420,6 +1420,8 @@ body[data-frame-drawing="true"] #stage { cursor: crosshair; touch-action: none; 
   color: #727d86;
   cursor: default;
 }
+[data-home-tool="saved-score"] b { overflow-wrap: anywhere; }
+.setup-library__actions { display: flex; gap: 4px; }
 .setup-library__files {
   grid-column: 1 / -1;
   display: grid;

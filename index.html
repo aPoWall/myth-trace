@@ -22,7 +22,7 @@
 
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050609'/%3E%3Cpath d='M10 48V16h8l14 21 14-21h8v32h-8V29L32 50 18 29v19z' fill='%23e2e8f2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=take-preview-20261205.2">
+  <link rel="stylesheet" href="./styles.css?v=play-saved-20261205.1">
 <title>Alex Named · Myth Trace / Live Session</title>
   <meta name="description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take.">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/">
@@ -1104,7 +1104,10 @@
           <input type="text" data-setup-name maxlength="48" aria-label="Setup name" placeholder="Setup name">
           <button type="submit" data-setup-save>Save new</button>
           <select data-setup-list aria-label="Saved setups" disabled><option value="">No saved setups</option></select>
-          <button type="button" data-setup-recall disabled>Recall</button>
+          <div class="setup-library__actions">
+            <button type="button" data-setup-recall disabled>Recall</button>
+            <button type="button" data-setup-play>Play</button>
+          </div>
           <div class="setup-library__files">
             <button type="button" data-setup-export>Export current JSON</button>
             <button type="button" data-setup-import>Import JSON</button>
@@ -1595,7 +1598,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=repeat-bass-20261205.1"></script>
+  <script type="module" src="./main.js?v=play-saved-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>
