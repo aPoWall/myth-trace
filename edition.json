@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "projection-stop-20261205.1",
+  "stamp": "train-lead-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "9323e68ee8f8b400a462c0a4b174a44ffa5cd238bbfa462814be4bbf9ff8772e",
+  "mainSourceSha256": "e04d09a57343ec97b30d0f8895101c70c56b452d8ee9d48bc61ac83f537c8564",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

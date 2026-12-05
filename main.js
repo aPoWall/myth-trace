@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=dance-phrase-20261205.1';
-import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=projection-stop-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=projection-stop-20261205.1';
+import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=train-lead-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=train-lead-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js?v=film-performer-20261205.1';

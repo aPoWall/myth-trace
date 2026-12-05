@@ -57,13 +57,13 @@ export const dancePhrase = {
 const projectionStop = {
   key: 'builtin:projection-stop',
   name: 'Projection stop',
-  hint: 'Follow the dancer through the changing projection. Two held beats let the train fade. Move or cross a string to bring it back.',
+  hint: 'Your body leads the train. Play the strings with your hands. Two held beats let the pulse fade.',
   preset: {
     ...dancePhrase.preset,
     filmCue: { ...dancePhrase.preset.filmCue, start: 28.80, end: 38.40 },
     palette: 'ember', harmony: 'octaves',
     beaconScore: { ...requestStop.preset.beaconScore, bpm: 64, level: 26, travel: 4,
-      geometryMode: 'live', trainRest: 'still' },
+      geometryMode: 'live', trainRest: 'still', trainLead: 'body' },
   },
 };
 const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop].map(setup => [setup.key, setup]));
