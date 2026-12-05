@@ -1931,6 +1931,12 @@ frameStrings = createFrameStrings({
 });
 const sectorInput = createSectorInput();
 const sectorPanel = $('#sector-deck');
+// The transport can wrap into several rows on a narrow stage.
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(() => {
+    sectorPanel.style.setProperty('--stage-controls-height', controlsBar.offsetHeight + 'px');
+  }).observe(controlsBar);
+}
 const sectorSelect = $('[data-sector-slot]');
 const stringStage = createBeaconStringsStage({
   panel: sectorPanel, canvas: overlayCanvas, stage, session: samplerSession,
@@ -1969,7 +1975,7 @@ sectorMic.onclick = async () => {
 sectorSelect.onchange = () => sectorDeck.select(Number(sectorSelect.value));
 const radioPadKeys = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN'];
 sectorPanel.addEventListener('keydown', event => {
-  if (!sectorDeck.active || event.target.closest('[data-loop-open]') || event.target.matches('input,select') ||
+  if (!sectorDeck.active || event.target.closest('[data-loop-open], [data-sector-clip-sound], [data-sector-choose-clip]') || event.target.matches('input,select') ||
       event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
   const index = radioPadKeys.indexOf(event.code);
   if (index < 0) return;
@@ -6713,7 +6719,7 @@ function handleKey(event) {
     }
   }
   if (event.code === 'KeyX' && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      event.target.closest?.('#voice-looper, #take-preview, [data-setup-library]') && !event.target.matches?.('[data-setup-name]')) {
+      event.target.closest?.('#voice-looper, #take-preview, [data-setup-library], [data-sector-clip-sound], [data-sector-choose-clip]') && !event.target.matches?.('[data-setup-name]')) {
     event.preventDefault();
     if (!event.repeat) panicOutputs();
     return;
@@ -9060,7 +9066,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'clip-scan-20261205.1';
+const publicBuild = 'clip-scan-20261205.2';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
