@@ -4622,17 +4622,24 @@ function compositeCaptureFrame(time, force = false) {
   if (!captureContext || (!force && !performanceRecorder?.getState?.().active)) return false;
   const width = Math.max(1, Number(glCanvas.width) || 1);
   const height = Math.max(1, Number(glCanvas.height) || 1);
-  if (captureCanvas.width !== width || captureCanvas.height !== height) {
-    captureCanvas.width = width;
-    captureCanvas.height = height;
-  }
   const interval = 1000 / CONFIG.performanceCapture.frameRate;
   if (!force && time - lastCaptureCompositeAt < interval) return false;
   lastCaptureCompositeAt = time;
   captureContext.setTransform(1, 0, 0, 1, 0, 0);
   captureContext.globalCompositeOperation = 'source-over';
   captureContext.globalAlpha = 1;
-  captureContext.clearRect(0, 0, width, height);
+  // The recorder keeps one raster for this take, even when the sidebar or
+  // quality changes the stage dimensions. Fit all layers into the same box.
+  const scale = Math.min(captureCanvas.width / width, captureCanvas.height / height);
+  const x = (captureCanvas.width - width * scale) / 2;
+  const y = (captureCanvas.height - height * scale) / 2;
+  captureContext.fillStyle = '#050609';
+  captureContext.fillRect(0, 0, captureCanvas.width, captureCanvas.height);
+  captureContext.save();
+  captureContext.setTransform(scale, 0, 0, scale, x, y);
+  captureContext.beginPath();
+  captureContext.rect(0, 0, width, height);
+  captureContext.clip();
   if (controls.focusField && !(controls.focusCameraVisible && video.readyState >= 2)) {
     captureContext.fillStyle = '#050609';
     captureContext.fillRect(0, 0, width, height);
@@ -4648,7 +4655,10 @@ function compositeCaptureFrame(time, force = false) {
     captureContext.save();
     captureContext.globalAlpha = controls.focusField ? .66 : .76;
     captureContext.filter = 'grayscale(.92) brightness(.70) contrast(1.13)';
-    if (controls.mirrored) captureContext.setTransform(-1, 0, 0, 1, width, 0);
+    if (controls.mirrored) {
+      captureContext.translate(width, 0);
+      captureContext.scale(-1, 1);
+    }
     captureContext.drawImage(video, 0, 0, width, height);
     captureContext.restore();
     captureContext.globalCompositeOperation = 'screen';
@@ -4659,6 +4669,7 @@ function compositeCaptureFrame(time, force = false) {
   captureContext.globalCompositeOperation = 'source-over';
   captureContext.globalAlpha = 1;
   captureContext.drawImage(overlayCanvas, 0, 0, width, height);
+  captureContext.restore();
   return true;
 }
 
@@ -4666,6 +4677,9 @@ async function createCaptureStream() {
   if (captureStream) return captureStream;
   captureRouteError = '';
   if (typeof captureCanvas.captureStream !== 'function') return null;
+  // Even dimensions are accepted by both H.264 and the WebM fallback.
+  captureCanvas.width = Math.max(2, 2 * Math.ceil(glCanvas.width / 2));
+  captureCanvas.height = Math.max(2, 2 * Math.ceil(glCanvas.height / 2));
   compositeCaptureFrame(performance.now(), true);
   try {
     captureVisualStream = captureCanvas.captureStream(CONFIG.performanceCapture.frameRate);
@@ -4818,7 +4832,7 @@ function renderCaptureSurface() {
     : (captureAudioToggle.checked ? 'Record video + sound' : 'Record silent video');
   if (captureAudioToggle) captureAudioToggle.disabled = state.active || state.pendingWrites > 0;
   captureStatusOutput.textContent = state.active
-    ? `recording locally · ${captureIncludesAudio ? 'live synth/sample/voice/Tristan-file mix + ' : ''}projector image · ${Math.round(state.durationMs / 1000)}s · max ${Math.round(CONFIG.performanceCapture.maxDurationMs / 60000)} min`
+    ? `recording locally · ${captureCanvas.width}×${captureCanvas.height} · ${captureIncludesAudio ? 'live synth/sample/voice/Tristan-file mix + ' : ''}projector image · ${Math.round(state.durationMs / 1000)}s · max ${Math.round(CONFIG.performanceCapture.maxDurationMs / 60000)} min`
     : state.status === 'unsupported'
       ? 'MediaRecorder unavailable · stage remains live'
       : state.error || captureRouteError || (captureAudioToggle.checked ? 'Ready · video + stage sound' : 'Ready · silent video');
@@ -8781,7 +8795,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'beacon-scores-20261205.2';
+const publicBuild = 'capture-resize-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

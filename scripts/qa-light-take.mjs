@@ -25,7 +25,18 @@ try {
   assert.equal(await record.textContent(), 'Record video + sound');
   await record.click();
   await page.waitForFunction(() => document.querySelector('[data-capture-record]').dataset.recording === 'true');
-  await page.waitForTimeout(4300);
+  const initialSize = await page.locator('#gl').evaluate(c => [c.width, c.height]);
+  await page.waitForTimeout(1400);
+  await page.setViewportSize({width: 605, height: 825});
+  await page.waitForFunction(([w,h]) => {
+    const c = document.querySelector('#gl');
+    return c.width !== w && c.height !== h;
+  }, initialSize);
+  const resizedMs = process.argv.includes('--long') ? 45000 : 2000;
+  await page.waitForTimeout(resizedMs);
+  assert.ok((await page.locator('[data-capture-status]').textContent()).includes(initialSize.join('×')));
+  await page.setViewportSize({width: 920, height: 700});
+  await page.waitForTimeout(1400);
   await record.click();
   const [file] = await Promise.all([
     page.waitForEvent('download'), page.locator('.capture-take a').first().click(),
@@ -35,7 +46,11 @@ try {
   const streams = JSON.parse(execFileSync('ffprobe', ['-v','error','-show_streams','-of','json',path])).streams;
   assert.ok(streams.some(s => s.codec_type === 'video'));
   assert.ok(streams.some(s => s.codec_type === 'audio'));
-  const pcm = execFileSync('ffmpeg', ['-v','error','-xerror','-i',path,'-vn','-ac','1','-ar','16000','-f','s16le','-']);
+  const frames = JSON.parse(execFileSync('ffprobe', ['-v','error','-select_streams','v:0','-show_entries','frame=width,height,best_effort_timestamp_time','-of','json',path])).frames;
+  assert.ok(frames.length > 10 && Number(frames.at(-1).best_effort_timestamp_time) > 2 + resizedMs / 1000, 'Incomplete recorded video');
+  execFileSync('ffmpeg', ['-v','error','-xerror','-i',path,'-map','0:v:0','-f','null','-']);
+  assert.ok(frames.every(frame => frame.width === initialSize[0] && frame.height === initialSize[1]), 'Encoded size changed within one take');
+  const pcm = execFileSync('ffmpeg', ['-v','error','-xerror','-i',path,'-vn','-ac','1','-ar','16000','-f','s16le','-'], {maxBuffer: 4 * 1024 * 1024});
   let peak = 0;
   for (let i = 0; i < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
   assert.ok(peak > 100 && peak < 32767, 'Expected a clear, unclipped signal in the downloaded take');
@@ -46,7 +61,24 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-capture-status]').textContent.includes('Stage mix unavailable'));
   assert.equal(await record.getAttribute('data-recording'), 'false');
   assert.equal(await page.locator('.capture-take').count(), 1);
-  console.log('PASS · video + decoded sound, PCM peak ' + peak + '/32768 · unavailable mix prevents a silent substitution');
+  // A later take adopts the new framing, even after an audio-route failure.
+  await page.setViewportSize({width:605, height:825});
+  await page.waitForFunction(() => document.querySelector('#gl').width < 700);
+  await page.locator('[data-capture-audio]').uncheck();
+  await record.click();
+  await page.waitForTimeout(1300);
+  await record.click();
+  const silentLink = page.locator(`.capture-take a:not([download="${file.suggestedFilename()}"])`);
+  await silentLink.waitFor();
+  const [silent] = await Promise.all([page.waitForEvent('download'), silentLink.click()]);
+  const silentPath = join(folder, silent.suggestedFilename());
+  await silent.saveAs(silentPath);
+  const next = JSON.parse(execFileSync('ffprobe', ['-v','error','-show_streams','-of','json',silentPath])).streams;
+  assert.equal(next.length, 1);
+  assert.equal(next[0].codec_type, 'video');
+  assert.ok(next[0].height > next[0].width && next[0].width % 2 === 0 && next[0].height % 2 === 0);
+  console.log('PASS · fresh portrait take ' + next[0].width + '×' + next[0].height);
+  console.log('PASS · stable video through resize + decoded sound, PCM peak ' + peak + '/32768 · unavailable mix prevents a silent substitution');
 } finally {
   await browser.close();
   await rm(folder, { recursive: true, force: true });
