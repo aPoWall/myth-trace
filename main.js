@@ -19,7 +19,8 @@ import { createDemoAccompaniment } from './demo-accompaniment.js';
 import { createHeldFingerRanges } from './finger-score.js';
 import { rehearsalCurls } from './performance-etching.js';
 import { createShaperDemoScore, aftervoiceAnswer } from './shaper-demo-score.js';
-import { bindClips } from './clips.js?v=dance-phrase-20261205.1';
+import { bindFilmChapters } from './film-chapters.js?v=pigment-chapters-20261205.1';
+import { bindClips } from './clips.js?v=pigment-chapters-20261205.1';
 import { createStoryPractice } from './story-practice.js?v=film-performer-20261205.1';
 import { createSacredPattern } from './sacred-pattern.js';
 import { createVersionLibrary } from './experiment-versions.js';
@@ -113,6 +114,8 @@ const cardDeck = $('#card-deck');
 const memoryCard = $('[data-story-cue="memory"]');
 let storyOpener = null;
 const gestureFilm = $('[data-story-film]');
+const filmChapters = bindFilmChapters($('[data-film-chapters]'), gestureFilm);
+let filmRequest = 0;
 const watchGesture = $('[data-story-watch]');
 let previewStory = '';
 const storyVersions = createStoryVersions({ getItem: readLocal, setItem: (key, value) => localStorage.setItem(key, value) }, CONFIG.storyVariants.storageKey);
@@ -8521,6 +8524,8 @@ function renderStoryEditor() {
 }
 
 function closeGestureFilm() {
+  filmRequest++;
+  filmChapters.show(false);
   if (gestureFilm.hasAttribute('src')) {
     gestureFilm.pause();
     gestureFilm.removeAttribute('src');
@@ -8538,14 +8543,16 @@ watchGesture.addEventListener('click', () => {
   if (!film) return;
   if (!gestureFilm.hidden) { closeGestureFilm(); return; }
   gestureFilm.setAttribute('aria-label', story.name + ' · performance excerpt');
+  const request = ++filmRequest;
   gestureFilm.src = film;
   gestureFilm.muted = true;
   gestureFilm.hidden = false;
+  filmChapters.show(previewStory === 'pigment');
   storyPanel.classList.add('show-gesture');
   watchGesture.textContent = 'Close film';
   watchGesture.setAttribute('aria-expanded', 'true');
   void gestureFilm.play().catch(error => {
-    if (error.name === 'AbortError' || gestureFilm.hidden) return;
+    if (request !== filmRequest || error.name === 'AbortError' || gestureFilm.hidden) return;
     if (gestureFilm.error) {
       closeGestureFilm();
       setStatus('Film unavailable · use the move shown on the card');
@@ -9243,7 +9250,7 @@ else if (entry.dataset.earlyEnter === 'camera') startCameraPerformance();
 window.mythTraceStage = bindStageLink($('#stage-link'), () => {
   const inputs = tracking.getFrame();
   return {
-    scene: currentStory(), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
+    scene: currentStory(), previewFilm: filmChapters.snapshot(previewStory), captureOpen: !capturePanel.hidden, takeBusy: Boolean(captureInProgress()),
     strength: controls.lightScore.strength, lightAgent: beaconScore.snapshot(),
     tracking: { camera: inputs.camera.active, performerSource: inputs.performerSource, hands: inputs.hands.length, faces: inputs.faces.length, bodies: inputs.poses.length },
     frame: {

@@ -22,7 +22,7 @@
 
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050609'/%3E%3Cpath d='M10 48V16h8l14 21 14-21h8v32h-8V29L32 50 18 29v19z' fill='%23e2e8f2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=clip-scan-20261205.2">
+  <link rel="stylesheet" href="./styles.css?v=pigment-chapters-20261205.1">
 <title>Alex Named · Myth Trace / Live Session</title>
   <meta name="description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take.">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/">
@@ -190,6 +190,12 @@
         </section>
       <div class="story-details">
         <header><div><span class="story-stage-label" data-card-state>Preview</span><h2 id="story-title"></h2></div><button type="button" data-story-close aria-label="Close preview">Close</button></header>
+        <div data-film-chapters role="group" aria-controls="story-gesture-film" aria-label="Gesture film playback" hidden>
+          <button type="button" data-film-chapter="all" aria-pressed="true">Full film</button>
+          <button type="button" data-film-chapter="open" data-start="2" data-end="5" aria-pressed="false">Loop open palm</button>
+          <button type="button" data-film-chapter="pinch" data-start="5" data-end="8" aria-pressed="false">Loop copper pinch</button>
+          <button type="button" data-film-sound aria-pressed="false">Film sound</button>
+        </div>
         <dl class="story-moves"><dt>Move</dt><dd data-story-move></dd><dt>Response</dt><dd data-story-line></dd><dt>Rule</dt><dd data-story-rule></dd></dl>
         <p data-story-input></p>
         <footer><button type="button" data-story-apply>Apply scene</button><button type="button" data-story-hear aria-pressed="false">Hear motif</button><button type="button" data-story-watch aria-controls="story-gesture-film" aria-expanded="false" hidden>Watch gesture</button><button type="button" data-sector-preview hidden>Hear transmission</button></footer>
@@ -1624,7 +1630,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=train-lead-20261205.1"></script>
+  <script type="module" src="./main.js?v=pigment-chapters-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=radio-room-20261205.1"></script>
 
 </body>

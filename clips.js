@@ -1,5 +1,5 @@
 import { createPlaybackMeter } from './playback-meter.js?v=clip-scan-20261205.1';
-import { bindClipPhrase } from './clip-phrase.js?v=dance-phrase-20261205.1';
+import { bindClipPhrase } from './clip-phrase.js?v=pigment-chapters-20261205.1';
 
 export function bindClips({ panel, localVideo, session, useLocal, onPerformerSource, onShown, onEffects, onCueChange }) {
   const phrase = bindClipPhrase(panel, localVideo);

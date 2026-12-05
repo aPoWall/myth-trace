@@ -105,6 +105,8 @@ body[data-hud="false"] #story-preview { visibility: hidden; }
 .story-details dd { margin: 0; overflow-wrap: anywhere; }
 .story-details button { font: inherit; font-size: 11px; padding: 7px 10px; border: 1px solid #54636e; background: #10191e; color: inherit; cursor: pointer; }
 .story-details footer { justify-content: start; flex-wrap: wrap; }
+.story-details [data-film-chapters]:not([hidden]) { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.story-details [data-film-chapters] [aria-pressed="true"] { background: #dae3e8; color: #11191f; }
 .story-details [data-story-apply] { background: #dae3e8; color: #11191f; }
 .story-variant { margin-top: 10px; padding-top: 9px; border-top: 1px solid #35414a; font-size: 11px; }
 .story-variant summary { cursor: pointer; color: #b5d5e5; }

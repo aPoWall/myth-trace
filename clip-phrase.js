@@ -1,3 +1,5 @@
+import { bindMediaRange } from './media-range.js?v=pigment-chapters-20261205.1';
+
 // A and B belong to the currently loaded film. The element's media clock is authoritative.
 export function bindClipPhrase(panel, video) {
   const position = panel.querySelector('[data-clip-position]');
@@ -9,7 +11,7 @@ export function bindClipPhrase(panel, video) {
   let start = null;
   let end = null;
   let enabled = false;
-  let boundaryTimer = null;
+  const checkBoundary = bindMediaRange(video, () => enabled ? { start, end } : null);
 
   function timeLabel(seconds) {
     const ticks = Math.round(seconds * 100);
@@ -31,19 +33,6 @@ export function bindClipPhrase(panel, video) {
     repeat.setAttribute('aria-pressed', String(enabled));
     status.value = start === null ? '' : 'A ' + timeLabel(start)
       + (end === null ? ' · choose the end' : ' – B ' + timeLabel(end) + (enabled ? ' · repeating' : ''));
-  }
-  function cancelBoundary() {
-    clearTimeout(boundaryTimer);
-    boundaryTimer = null;
-  }
-  function checkBoundary() {
-    cancelBoundary();
-    if (!enabled || video.paused || video.seeking || video.playbackRate <= 0) return;
-    if (video.currentTime >= end) {
-      video.currentTime = start;
-      return;
-    }
-    boundaryTimer = setTimeout(checkBoundary, Math.max(20, (end - video.currentTime) * 1000 / video.playbackRate));
   }
   function setRepeat(value) {
     enabled = value;
@@ -73,17 +62,9 @@ export function bindClipPhrase(panel, video) {
     video.currentTime = target;
     render();
   };
-  video.addEventListener('ended', () => {
-    if (!enabled) return;
-    video.currentTime = start;
-    void video.play().catch(render);
-  });
-  for (const event of ['timeupdate', 'seeked', 'play', 'ratechange', 'durationchange']) {
-    video.addEventListener(event, () => { checkBoundary(); render(); });
+  for (const event of ['timeupdate', 'seeked', 'play', 'ratechange', 'durationchange', 'emptied']) {
+    video.addEventListener(event, render);
   }
-  for (const event of ['seeking', 'pause', 'waiting']) video.addEventListener(event, cancelBoundary);
-  video.addEventListener('playing', checkBoundary);
-  video.addEventListener('emptied', render);
   reset();
   function playRange(from, to) {
     if (from < 0 || to > duration() || to - from < .2) return false;
