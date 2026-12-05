@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {projectFocusAnchors} from '../stage-link.js';
+import {createFocusSelector} from '../beacon-auto-focus.js';
+
+const canvas = {getBoundingClientRect: () => ({left: 20, top: 10, width: 800, height: 600})};
+const subject = {score: .88, lastSeen: 995, bbox: {x:.2, y:.2, w:.25, h:.3}};
+const pose = {...subject, id:'pose:0', center:{x:.4,y:.3}};
+const object = {...subject, id:'bottle:2', label:'bottle'};
+const frame = {performerSource:'camera', camera:{active:true}, faces:[], hands:[], poses:[pose], objects:[object]};
+const project = f => projectFocusAnchors(f, 1000, canvas);
+test('project only fresh real body/object centers; suppress held poses, weak objects and inactive sources', () => {
+  const anchors = project(frame);
+  assert.deepEqual(anchors.map(a => a.id).sort(), ['body','obj:bottle:2']);
+  const picker = createFocusSelector();
+  assert.equal(picker.update(project({...frame, poses:[]}),1000).id,'obj:bottle:2');
+  const body = project({...frame, objects:[]})[0];
+  assert.deepEqual([body.x,body.y],[340,190]);
+  assert.equal(createFocusSelector().update([body],1000).id,'body');
+  assert.deepEqual(project({...frame, poses:[{...pose,stale:true}],objects:[{...object,score:.48}]}),[]);
+  assert.deepEqual(project({...frame, poses:[],objects:[{...object,stale:true}]}),[]);
+  assert.deepEqual(project({...frame, poses:[],objects:[{...object,lastSeen:100}]}),[]);
+  assert.deepEqual(project({...frame,performerSource:'clip'}),[]);
+  assert.deepEqual(project({...frame,camera:{active:false}}),[]);
+});
+test('a short challenger cannot steal focus; sustained substantial motion can', () => {
+  const picker=createFocusSelector();
+  const nose={id:'nose',source:'face',label:'Нос',x:200,y:200,size:120,quality:.9,maxAge:255};
+  const hand={...nose,id:'tip.r',source:'hand',label:'Палец',size:65,raised:true};
+  const update=(t,candidates)=>picker.update(candidates.map(a=>({...a,lastSeen:t})),t);
+  assert.equal(update(0,[nose]).id,'nose');
+  for(let t=40;t<=800;t+=40) assert.equal(update(t,[nose]).id,'nose');
+  assert.equal(update(840,[nose,hand]).id,'nose');
+  assert.equal(update(880,[nose,{...hand,x:225}]).id,'nose');
+  assert.equal(update(920,[nose]).id,'nose');
+  let choice;
+  for(let t=960;t<=1360;t+=40) choice=update(t,[nose,{...hand,x:200+(t-960)*.2}]);
+  assert.equal(choice.id,'tip.r');
+  assert.equal(update(1400,[nose]),null);
+  assert.equal(update(1600,[nose]).id,'nose');
+});

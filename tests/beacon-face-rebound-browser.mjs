@@ -26,7 +26,7 @@ test('face echo follows movement, settles once, and resets across loss and toggl
     await page.route('http://fixture.test/**', async route => {
       const path = new URL(route.request().url()).pathname;
       if (path === '/beacon-face-input.js') return route.fulfill({ contentType: 'text/javascript', body: await readFile(source, 'utf8') });
-      if (path === '/beacon-face-echo.js') return route.fulfill({ contentType: 'text/javascript', body: await readFile(new URL('../beacon-face-echo.js', import.meta.url), 'utf8') });
+      if (['/beacon-face-echo.js', '/beacon-auto-focus.js'].includes(path)) return route.fulfill({ contentType: 'text/javascript', body: await readFile(new URL('..' + path, import.meta.url), 'utf8') });
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: html });
       return route.abort();
     });

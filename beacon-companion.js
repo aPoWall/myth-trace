@@ -1,4 +1,4 @@
-import { bindFaceInput } from './beacon-face-input.js?v=face-input-20261205.3';
+import { bindFaceInput } from './beacon-face-input.js?v=face-input-20261205.4';
 import { readRecordingState } from './recording-state.js';
 
 const recordingNames = { video:'ВИДЕО', 'voice-loop':'ГОЛОС', sampler:'СЕМПЛ', 'voice-game':'ФРАЗА', score:'ПАРТИТУРА', geometry:'ГЕОМЕТРИЯ' };
@@ -114,8 +114,9 @@ const panelMarkup = `
       </section>
       <section id="pw">
         <div class="head"><label for="agent-mode">AGENT INPUT</label>
-          <select id="agent-mode" data-agent-mode><option value="face">Лицо</option><option value="route">Palm Walk</option></select>
+          <select id="agent-mode" data-agent-mode><option value="face">Лицо</option><option value="auto">Авто</option><option value="pointer">Указатель</option><option value="route">Palm Walk</option></select>
         </div>
+        <p data-auto-status hidden></p>
         <div data-face-controls>
           <p data-face-status></p>
           <div class="blocks"><button type="button" data-face-toggle>Следить за лицом</button><button type="button" data-face-echo aria-pressed="false">Эхо жеста</button></div>

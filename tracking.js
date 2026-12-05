@@ -306,6 +306,7 @@ function cloneHand(track, confidence) {
 function cloneObject(track, confidence, timestamp) {
   return {
     id: track.id,
+    stale: track.missingSince !== null,
     label: track.label,
     score: clamp(track.score * confidence),
     bbox: track.bbox,
@@ -319,6 +320,7 @@ function cloneObject(track, confidence, timestamp) {
 function clonePose(track, confidence, timestamp) {
   return {
     id: track.id,
+    stale: track.missingSince !== null,
     score: clamp(track.score * confidence),
     landmarks: track.landmarks,
     center: track.center,

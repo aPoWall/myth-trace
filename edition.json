@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "beacon-rebound-20261205.1",
+  "stamp": "beacon-auto-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "fa146efc3f6f1d95d9ef0b922e4dc765b311f6a2103113aaf9600f15cf54ecc1",
+  "mainSourceSha256": "96469f7bc738f45d3e723c28a2de97354b28ffd64d175e0492b4560078670e03",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

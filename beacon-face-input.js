@@ -1,4 +1,6 @@
 import { bindFaceEcho } from './beacon-face-echo.js?v=face-rebound-20261205.1';
+import { bindAutoFocus } from './beacon-auto-focus.js?v=auto-focus-20261205.1';
+
 export function describeFaceGeometry({leftEye, rightEye, nose, roll}) {
   const [a, b] = leftEye.x <= rightEye.x ? [leftEye, rightEye] : [rightEye, leftEye];
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -29,6 +31,8 @@ export function bindFaceInput(root, walk, signal) {
   const label = layer.querySelector('text');
   document.body.append(layer);
   const echo = bindFaceEcho(layer, root.querySelector('[data-face-invite]'));
+  const auto = bindAutoFocus(root, mode, signal);
+  const autoStatus = root.querySelector('[data-auto-status]');
   let echoEnabled = false;
   function clearGeometry() {
     echo.reset();
@@ -41,14 +45,17 @@ export function bindFaceInput(root, walk, signal) {
 
   let frame = 0, lastPaint = -Infinity;
   let enabled = sessionStorage.getItem('mythTrace.faceEnabled') !== '0';
-  mode.value = sessionStorage.getItem('mythTrace.agentMode') === 'route' ? 'route' : 'face';
+  const remembered = sessionStorage.getItem('mythTrace.agentMode');
+  mode.value = Array.from(mode.options).some(option => option.value === remembered) ? remembered : 'face';
 
   function setStatus(value) {
     if (status.textContent !== value) status.textContent = value;
   }
   function paint(time) {
     // Limit overlay work on camera-heavy scenes. Tracking has its own acquisition clock.
-    if (time - lastPaint >= 33) {
+    if (mode.value === 'auto') {
+      auto.paint(time);
+    } else if (time - lastPaint >= 33) {
       lastPaint = time;
       const shape = window.mythTraceStage?.readFaceGeometry?.();
       if (shape) {
@@ -72,18 +79,23 @@ export function bindFaceInput(root, walk, signal) {
     cancelAnimationFrame(frame);
     frame = 0;
     clearGeometry();
+    auto.reset();
     walk.suspend();
   }
   function resume() {
     suspend();
     const face = mode.value === 'face';
     faceControls.hidden = !face;
-    walkControls.hidden = face;
+    const automatic = mode.value === 'auto', pointer = mode.value === 'pointer';
+    walkControls.hidden = mode.value !== 'route';
+    if (autoStatus) autoStatus.hidden = !(automatic || pointer);
     echoToggle.disabled = !enabled;
     toggle.textContent = enabled ? 'Стоп слежения' : 'Следить за лицом';
     toggle.setAttribute('aria-pressed', String(enabled));
     if (document.hidden) return;
-    if (!face) { walk.resume(); return; }
+    if (mode.value === 'route') { walk.resume(); return; }
+    if (pointer) return;
+    if (automatic) { paint(performance.now()); return; }
     if (!enabled) { setStatus('Слежение выключено'); return; }
     lastPaint = -Infinity;
     paint(performance.now());
@@ -102,5 +114,5 @@ export function bindFaceInput(root, walk, signal) {
     sessionStorage.setItem('mythTrace.faceEnabled', enabled ? '1' : '0');
     resume();
   }, {signal});
-  return {resume, suspend, destroy() { suspend(); layer.remove(); walk.destroy(); }};
+  return {resume, suspend, destroy() { suspend(); auto.destroy(); layer.remove(); walk.destroy(); }};
 }
