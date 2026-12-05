@@ -33,10 +33,15 @@ try {
   const record = page.locator('[data-capture-record]');
   const rows = page.locator('.capture-take');
   const player = page.locator('[data-take-player]');
+  const trim = page.locator('[data-capture-trim]');
+  assert.equal(await trim.inputValue(), '0');
+  assert.ok(await trim.isDisabled());
   const makeTake = async (sound, expectedCount) => {
     await page.locator('[data-capture-audio]').setChecked(sound);
+    if (sound) await trim.selectOption('6');
     await record.click();
     await page.waitForFunction(() => document.querySelector('[data-capture-record]').dataset.recording === 'true');
+    assert.ok(await trim.isDisabled());
     const elapsed = () => {
       const match = document.querySelector('[data-capture-status]').textContent.match(/^(\d+)s ·/);
       return match && Number(match[1]);
@@ -89,7 +94,7 @@ try {
   const firstSrc = await player.evaluate(v => v.currentSrc);
   await playAndSeek();
   await preview(1);
-  assert.match(await page.locator('[data-take-preview-status]').textContent(), /stage sound/);
+  assert.match(await page.locator('[data-take-preview-status]').textContent(), /stage sound · \+6 dB/);
   await player.evaluate(v => { v.muted = false; });
   assert.equal(await player.evaluate(v => v.muted), false);
   assert.notEqual(await player.evaluate(v => v.currentSrc), firstSrc, 'selecting another take changes the source');

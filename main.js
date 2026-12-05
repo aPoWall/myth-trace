@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js';
 import { bindSetupLibrary } from './setup-library.js';
-import { bindBeaconScore } from './beacon-score.js?v=named-setups-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=capture-level-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -38,7 +38,7 @@ import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js
 import { bindStageLink } from './stage-link.js?v=voice-status-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
-import { createSamplerSession } from './sampler-session.js?v=capture-rests-1';
+import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
 import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=home-1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
@@ -53,7 +53,7 @@ import { createGestureConfigurator } from './gesture-configurator.js';
 import { createFrameZoneConfigurator } from './frame-zone-configurator.js';
 import { createFrameZoneEvents } from './frame-zone-events.js';
 import { createSceneConfigurator } from './scene-configurator.js';
-import { createPerformanceRecorder } from './performance-recorder.js?v=take-preview-20261205.1';
+import { createPerformanceRecorder } from './performance-recorder.js?v=capture-level-20261205.1';
 import { createScoreRecorder } from './score-recorder.js';
 import { createVenueProfileStore, matchVenueProfile } from './venue-profile.js';
 import { createLocalBridge } from './local-bridge.js';
@@ -280,6 +280,7 @@ const mpeOutputActivity = $('[data-mpe-activity]');
 const capturePanel = $('#capture-console');
 const captureRecordButton = $('[data-capture-record]');
 const captureAudioToggle = $('[data-capture-audio]');
+const captureTrim = $('[data-capture-trim]');
 const captureFormat = $('[data-capture-format]');
 const captureGuide = $('[data-capture-guide]');
 const captureFraming = $('[data-capture-framing]');
@@ -4739,7 +4740,7 @@ function compositeCaptureFrame(time, force = false) {
   return true;
 }
 
-async function createCaptureStream() {
+async function createCaptureStream(recordingGainDb) {
   if (captureStream) return captureStream;
   captureRouteError = '';
   if (typeof captureCanvas.captureStream !== 'function') return null;
@@ -4754,7 +4755,7 @@ async function createCaptureStream() {
     const wantsAudio = Boolean(captureAudioToggle?.checked);
     if (wantsAudio) {
       try {
-        const audioStream = await samplerSession.getPerformanceCaptureStream();
+        const audioStream = await samplerSession.getPerformanceCaptureStream(recordingGainDb);
         const MediaStreamConstructor = globalThis.MediaStream;
         const audioTracks = audioStream?.getAudioTracks?.() || [];
         const videoTracks = captureVisualStream.getVideoTracks?.() || [];
@@ -4929,6 +4930,7 @@ function renderTakeMetadata() {
   const details = [takePlayer.videoWidth + ' × ' + takePlayer.videoHeight,
     (previewTake.durationMs / 1000).toFixed(1) + ' s'];
   if (previewTake.hasAudio === true) details.push('stage sound');
+  if (previewTake.hasAudio && previewTake.recordingGainDb > 0) details.push('+' + previewTake.recordingGainDb + ' dB');
   if (previewTake.hasAudio === false) details.push('silent');
   takePreviewStatus.textContent = details.join(' · ');
   // Some recorder containers carry no finite duration or native seek range.
@@ -4956,14 +4958,16 @@ function renderCaptureSurface() {
   capturePanel.dataset.open = String(!capturePanel.hidden);
   capturePanel.dataset.recording = String(state.active);
   captureRecordButton.dataset.recording = String(state.active);
-  captureFormat.disabled = captureStartPending || state.active || state.pendingWrites > 0;
+  const captureLocked = captureStartPending || state.active || state.pendingWrites > 0;
+  captureFormat.disabled = captureLocked;
+  captureTrim.disabled = !captureAudioToggle.checked || captureLocked;
   if (captureFormat.value === 'stage') captureFraming.textContent = 'Stage + tracking overlay. The take keeps its starting dimensions.';
   updateCaptureGuide();
   captureRecordButton.disabled = !state.storageLoaded || state.pendingWrites > 0;
   captureRecordButton.textContent = state.active
     ? `stop + save ${captureIncludesAudio ? 'AV' : 'visual'} take`
     : (captureAudioToggle.checked ? 'Record video + sound' : 'Record silent video');
-  if (captureAudioToggle) captureAudioToggle.disabled = state.active || state.pendingWrites > 0;
+  captureAudioToggle.disabled = captureLocked;
   captureStatusOutput.setAttribute('aria-live', state.active ? 'off' : 'polite');
   captureStatusOutput.textContent = state.active
     ? activeCaptureLabel(state)
@@ -5025,10 +5029,11 @@ async function toggleCaptureRecording() {
   }
   closeTakePreview();
   captureStartPending = true;
-  captureFormat.disabled = true;
+  captureFormat.disabled = captureTrim.disabled = captureAudioToggle.disabled = true;
+  const recordingGainDb = Number(captureTrim.value);
   try {
-    const stream = await createCaptureStream();
-    if (!stream || !performanceRecorder.start(stream)) {
+    const stream = await createCaptureStream(recordingGainDb);
+    if (!stream || !performanceRecorder.start(stream, { recordingGainDb })) {
       stopCaptureStream();
       return;
     }
@@ -5451,7 +5456,10 @@ function frame(time) {
       const ctx = overlayCanvas.getContext('2d');
       stringStage.draw(time);
       frameStrings.draw(ctx, time);
-      if (beaconScore.active()) beaconScore.update(ctx, time, visibleTracking, controls.pointer, stage.clientWidth, stage.clientHeight);
+      if (beaconScore.active()) {
+        const pointer = controls.pointer.onSurface ? controls.pointer : null;
+        beaconScore.update(ctx, time, visibleTracking, pointer, stage.clientWidth, stage.clientHeight);
+      }
     }
     if (controls.inspectNodes && time - lastNodeReadout >= 240) renderNodeInspector(time);
     updateScoreFocus(overlay.getFocusState?.(), time);
@@ -6848,6 +6856,8 @@ function handleKey(event) {
 }
 
 function setPointer(event) {
+  controls.pointer.onSurface = event.target === stage ||
+    (event.target.parentElement === stage && event.target.matches('canvas,video'));
   const rect = stage.getBoundingClientRect();
   controls.pointer.x = clamp((event.clientX - rect.left) / rect.width);
   controls.pointer.y = clamp((event.clientY - rect.top) / rect.height);
@@ -6976,6 +6986,7 @@ stage.addEventListener('pointercancel', (event) => {
   if (event.pointerId === framePointerId) clearAuthoredFrame();
 });
 stage.addEventListener('pointerleave', () => {
+  controls.pointer.onSurface = false;
   roomPointerActive = false;
   controls.pointer.focusActive = false;
 });
@@ -8965,7 +8976,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'take-preview-20261205.2';
+const publicBuild = 'capture-level-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

@@ -255,14 +255,19 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   }
   function update(ctx, time, tracking, pointer, width, height) {
     if (!bus || document.hidden) return;
-    if (lastPointer && Math.hypot(pointer.x-lastPointer.x,pointer.y-lastPointer.y) > .002) pointerUntil = time + 1200;
-    lastPointer = { x:pointer.x, y:pointer.y };
+    if (!pointer) {
+      lastPointer = null;
+      pointerUntil = 0;
+    } else {
+      if (lastPointer && Math.hypot(pointer.x-lastPointer.x,pointer.y-lastPointer.y) > .002) pointerUntil = time + 1200;
+      lastPointer = { x:pointer.x, y:pointer.y };
+    }
     const mode = choose.value, score = scores[mode];
     const hand = tracking.hands?.find(h => !h.stale && h.palm);
     const face = tracking.faces?.find(f => !f.stale && f.center);
     const body = tracking.poses?.find(p => !p.stale && p.center);
     const target = mode === 'portrait' ? face || hand || body : hand || body || face;
-    const livePointer = pointer.down || time < pointerUntil;
+    const livePointer = pointer && (pointer.down || time < pointerUntil);
     const point = livePointer ? pointer : target?.palm || target?.center;
     const input = livePointer ? 'pointer' : !target ? 'rest' : target === hand ? 'hand' : target === face ? 'face' : 'body';
     const beatMs = 60000 / Number(tempo.value);

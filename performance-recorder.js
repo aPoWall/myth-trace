@@ -40,6 +40,7 @@ function recordSummary(record) {
     mimeType: record.mimeType,
     size: record.size,
     hasAudio: record.hasAudio,
+    recordingGainDb: record.recordingGainDb,
   });
 }
 
@@ -227,6 +228,7 @@ export function createPerformanceRecorder({
       mimeType: blob.type || session.mimeType || 'video/webm',
       size: blob.size,
       hasAudio: session.hasAudio,
+      recordingGainDb: session.hasAudio ? session.recordingGainDb : undefined,
       blob,
     };
     const removed = [];
@@ -260,7 +262,7 @@ export function createPerformanceRecorder({
     publish();
   }
 
-  function start(stream) {
+  function start(stream, { recordingGainDb } = {}) {
     if (destroyed || active) return false;
     if (typeof MediaRecorder !== 'function') {
       status = 'unsupported';
@@ -288,6 +290,7 @@ export function createPerformanceRecorder({
     const session = {
       recorder,
       mimeType,
+      recordingGainDb,
       hasAudio: stream.getAudioTracks ? stream.getAudioTracks().length > 0 : undefined,
       startedAt: now(),
       chunks: [],

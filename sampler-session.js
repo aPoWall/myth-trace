@@ -1,5 +1,19 @@
 import { CONFIG } from './config.js';
 
+// A quiet signal gets the requested gain. The smooth knee leaves room for
+// codec peaks when a louder layer enters the recorded mix.
+function recordingCurve(gainDb) {
+  const gain = 10 ** (gainDb / 20);
+  const knee = 0.6;
+  const headroom = 0.25;
+  return Float32Array.from({ length: 4097 }, (_, index) => {
+    const sample = (index / 2048 - 1) * gain;
+    const amplitude = Math.abs(sample);
+    if (amplitude <= knee) return sample;
+    return Math.sign(sample) * (knee + headroom * Math.tanh((amplitude - knee) / headroom));
+  });
+}
+
 /**
  * Owns the recorder/sampler browser resources without requesting either at boot.
  * Recording tracks are released after each take; the AudioContext lasts until unload.
@@ -19,6 +33,7 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
   const stageSignal = { rms: 0, bass: 0 };
   let performanceDestination = null;
   let captureSilence = null;
+  let captureShaper = null;
   let performanceStream = null;
   const mediaElementRoutes = new Map();
   let destroyed = false;
@@ -115,7 +130,8 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
    * Returns a MediaStream mixed from the shared output bus. This is an explicit
    * performance-capture action; it never calls getUserMedia or changes mic state.
    */
-  async function getPerformanceCaptureStream() {
+  async function getPerformanceCaptureStream(trimDb = 0) {
+    if (![0, 6, 12].includes(trimDb)) throw new RangeError('Unsupported recording gain');
     await getOutputDestination();
     if (destroyed) throw new Error('sampler session destroyed');
     if (performanceStream) return performanceStream;
@@ -138,7 +154,15 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
       captureSilence.offset.value = 0;
       captureSilence.connect(performanceDestination);
       captureSilence.start();
-      mixLimiter.connect(performanceDestination);
+      if (trimDb === 0) {
+        mixLimiter.connect(performanceDestination);
+      } else {
+        captureShaper = context.createWaveShaper();
+        captureShaper.curve = recordingCurve(trimDb);
+        captureShaper.oversample = '2x';
+        captureShaper.connect(performanceDestination);
+        mixLimiter.connect(captureShaper);
+      }
     } catch (error) {
       releasePerformanceCaptureStream();
       throw error;
@@ -190,8 +214,10 @@ export function createSamplerSession({ environment = globalThis, config = CONFIG
     performanceDestination = null;
     performanceStream = null;
     try {
-      if (destination && mixLimiter) mixLimiter.disconnect?.(destination);
+      if (destination && mixLimiter) mixLimiter.disconnect?.(captureShaper || destination);
     } catch (_) { /* browser nodes may already be disconnected */ }
+    captureShaper?.disconnect();
+    captureShaper = null;
     try { destination?.disconnect?.(); } catch (_) { /* best effort teardown */ }
     for (const track of stream?.getTracks?.() || []) {
       try { track.stop?.(); } catch (_) { /* best effort teardown */ }
