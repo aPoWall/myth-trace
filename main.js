@@ -1,6 +1,6 @@
 import { filmPlacement, filmTransform } from './film-framing.js?v=pigment-framing-20261205.1';
-import { createGeometryPresets } from './geometry-preset.js?v=dance-phrase-20261205.1';
-import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=train-lead-20261205.1';
+import { createGeometryPresets } from './geometry-preset.js?v=pigment-setup-20261205.1';
+import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=pigment-setup-20261205.1';
 import { bindBeaconScore } from './beacon-score.js?v=pigment-score-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
@@ -21,7 +21,7 @@ import { createHeldFingerRanges } from './finger-score.js';
 import { rehearsalCurls } from './performance-etching.js';
 import { createShaperDemoScore, aftervoiceAnswer } from './shaper-demo-score.js';
 import { bindFilmChapters } from './film-chapters.js?v=pigment-chapters-20261205.1';
-import { bindClips } from './clips.js?v=pigment-rehearsal-20261205.1';
+import { bindClips } from './clips.js?v=pigment-setup-20261205.1';
 import { createStoryPractice } from './story-practice.js?v=film-performer-20261205.1';
 import { createSacredPattern } from './sacred-pattern.js';
 import { createVersionLibrary } from './experiment-versions.js';
@@ -2142,6 +2142,7 @@ const stopPigment = $('[data-stop-pigment]');
 const rehearsalHand = $('[data-rehearsal-hand]');
 const pigmentClose = $('[data-pigment-close]');
 let closeFilm = false;
+let playingPigmentSetup = false;
 let lastFilmTransform = '';
 function setFilmClose(enabled) {
   closeFilm = enabled;
@@ -2157,9 +2158,18 @@ function clipStagePoint(point) {
   return box ? { ...point, x: box[0] + point.x * box[2], y: box[1] + point.y * box[3] } : point;
 }
 const clips = bindClips({
+  readRehearsal() {
+    if (stopPigment.hidden) return null;
+    return { scene: 'pigment', view: closeFilm ? 'close' : 'full', sound: beaconScore.active(),
+      strings: frameStrings.enabled, key: guestStageKey || activeDemoKey() || orchestraKey.value };
+  },
   onCueChange(active, kind) {
     const stop = $('[data-stop-dance]');
-    if (!active && !stopPigment.hidden && beaconScore.active() && beaconScore.preferences().template === 'pigment') beaconScore.stop();
+    if (!active && !stopPigment.hidden) {
+      if (playingPigmentSetup || beaconScore.preferences().template === 'pigment') beaconScore.stop();
+      if (playingPigmentSetup) setFrameStringsEnabled(false);
+      playingPigmentSetup = false;
+    }
     if (!active && !stop.hidden) {
       beaconScore.stop();
       setFrameStringsEnabled(false);
@@ -6388,11 +6398,21 @@ stopPigment.addEventListener('click', stopFilmCue);
 const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platform'], ['low-tide', 'tide']]);
 
 function playSetup(preset) {
-  geometryPresets.applyPreset(preset);
+  const rehearsal = preset.filmCue?.rehearsal;
+  if (rehearsal && pigmentArchived()) throw new Error('Restore Pigment in Visual → Versions');
+  const geometry = geometryPresets.applyPreset(preset);
   closeSetupPanel();
   closeInstrumentPanels();
-  if (preset.filmCue) clips.playCue(preset.filmCue);
-  if (preset.frameStrings) {
+  if (rehearsal) {
+    playPigmentFilm(preset.filmCue);
+    playingPigmentSetup = true;
+    configureLightScore(geometry);
+    setFilmClose(rehearsal.view === 'close');
+    applyOrchestraSettings({ key: rehearsal.key });
+    if (!rehearsal.strings) setFrameStringsEnabled(false);
+    if (!rehearsal.sound) beaconScore.stop();
+  } else if (preset.filmCue) clips.playCue(preset.filmCue);
+  if (preset.frameStrings && (rehearsal?.strings ?? true)) {
     if (!manualFrame?.committed && !gestureFrameState?.confirmed) {
       applyFramePreset('crop');
       manualFrame = preset.filmCue
@@ -6405,7 +6425,7 @@ function playSetup(preset) {
     framePanel.querySelector('[data-frame-strings-draw]').setAttribute('aria-pressed', 'false');
     setFrameStringsEnabled(true);
   }
-  if (preset.beaconScore) void beaconScore.start();
+  if (preset.beaconScore && (rehearsal?.sound ?? true)) void beaconScore.start();
   homeButton.focus({ preventScroll: true });
 }
 
@@ -6418,6 +6438,10 @@ function openHomeTool(tool) {
   const score = homeScores.get(tool);
   const setup = findSetupTemplate(tool);
   if (!score && !setup && !['frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
+  if (setup?.preset.filmCue?.rehearsal && pigmentArchived()) {
+    setStatus('Restore Pigment in Visual → Versions');
+    return;
+  }
   if (entry.dataset.hidden !== 'true') enterSystem();
   else leaveSessionHome();
   if (tool === 'voice-loop') {
@@ -8587,15 +8611,24 @@ function closeGestureFilm() {
   watchGesture.setAttribute('aria-expanded', 'false');
 }
 
+function pigmentArchived() {
+  return cueArchived(storySettings('pigment')) || cueArchived(storyRecipe('pigment'));
+}
+
+function playPigmentFilm(cue) {
+  stopStageArrangement();
+  clips.playCue(cue, 'pigment');
+  performStory('pigment', { playArrangement: false });
+}
+
 $('[data-pigment-rehearse]').addEventListener('click', () => {
   if (previewStory !== 'pigment') return;
-  if (cueArchived(storySettings('pigment')) || cueArchived(storyRecipe('pigment'))) {
+  if (pigmentArchived()) {
     setStatus('Restore this template in Visual → Versions');
     return;
   }
   closeStory();
-  clips.playCue({ start: 29.5, end: 32, performer: true }, 'pigment');
-  performStory('pigment', { playArrangement: false });
+  playPigmentFilm({ start: 29.5, end: 32, performer: true });
   stopPigment.focus({ preventScroll: true });
 });
 

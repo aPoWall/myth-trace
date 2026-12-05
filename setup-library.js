@@ -1,4 +1,4 @@
-import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=dance-phrase-20261205.1';
+import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=pigment-setup-20261205.1';
 
 const RECENT_KEY = 'mythtrace.recentSetup';
 const SETUP_PREFIX = 'mythtrace.setup.';
@@ -66,7 +66,20 @@ const projectionStop = {
       geometryMode: 'live', trainRest: 'still', trainLead: 'body' },
   },
 };
-const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop].map(setup => [setup.key, setup]));
+const pigmentDuet = {
+  key: 'builtin:pigment-duet',
+  name: 'Pigment duet',
+  hint: 'Follow the dancer’s hand. A pinch brings out copper and a low note. An open palm answers in blue.',
+  preset: {
+    format: 'mythtrace-geometry', version: 1,
+    layers: {}, study: 'pigment-relief', auto: false, palette: 'frost', strength: .93, attack: .21, reliefDepth: .72,
+    filmCue: { source: 'dance-4882', start: 29.5, end: 32, performer: true,
+      rehearsal: { scene: 'pigment', view: 'close', sound: true, strings: false, key: 'am' } },
+    beaconScore: { version: 1, template: 'pigment', bpm: 54, level: 26, travel: 6,
+      geometryMode: 'live', followStrings: false, mouthVoice: false },
+  },
+};
+const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop, pigmentDuet].map(setup => [setup.key, setup]));
 
 export function findSetupTemplate(name) {
   return templates.get('builtin:' + name);

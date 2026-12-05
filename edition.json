@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "pigment-framing-20261205.1",
+  "stamp": "pigment-setup-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "489a9989507416451792cde9140b7906e4f5f6ae0bb40538c6b2792fb3610884",
+  "mainSourceSha256": "15c676056b24f850fb9ab12632bba01c68e44e9d39b9d1ea9cc116707ad1d7df",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

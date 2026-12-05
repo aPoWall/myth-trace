@@ -1,7 +1,7 @@
 import { createPlaybackMeter } from './playback-meter.js?v=clip-scan-20261205.1';
 import { bindClipPhrase } from './clip-phrase.js?v=pigment-chapters-20261205.1';
 
-export function bindClips({ panel, localVideo, session, useLocal, onPerformerSource, onShown, onEffects, onCueChange }) {
+export function bindClips({ panel, localVideo, session, useLocal, onPerformerSource, onShown, onEffects, onCueChange, readRehearsal }) {
   const phrase = bindClipPhrase(panel, localVideo);
   let blobUrl = '';
   let localSource = '';
@@ -155,7 +155,8 @@ export function bindClips({ panel, localVideo, session, useLocal, onPerformerSou
     if (!localSource) return recalledCue;
     if (localSource !== danceUrl) return null;
     const range = phrase.range() || pendingCue;
-    return range ? { source: 'dance-4882', start: range.start, end: range.end,
+    const rehearsal = readRehearsal?.();
+    return range ? { ...(rehearsal ? { rehearsal } : {}), source: 'dance-4882', start: range.start, end: range.end,
       performer: performerButton.getAttribute('aria-pressed') === 'true' } : null;
   }
   function recallCue(cue) {
