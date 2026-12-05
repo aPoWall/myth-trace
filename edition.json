@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "hud-score-20261205.1",
+  "stamp": "train-rest-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "2e7026a1b4934505a7490118f51ad204f02f32dc2b9dbed1f5dc30379120aeb1",
+  "mainSourceSha256": "8df1dd6831eb5195502e86564a7ffba60a71eb25d0be4a1e540e8700ecdb5142",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

@@ -297,6 +297,18 @@ try {
   assert.equal(scene.lightAgent.bpm, 52);
   assert.equal(scene.lightAgent.tideRoot, 51);
   assert.equal(scene.frame.strings, true);
+  await template.goto(origin + '/?panel=setups&template=request-stop&beacon=1');
+  assert.equal(await el(template, 'setup-list').inputValue(), 'builtin:request-stop');
+  assert.equal(await el(template, 'score-start').getAttribute('aria-pressed'), 'false');
+  await el(template, 'setup-play').click();
+  await template.waitForFunction(() => window.mythTraceStage.readScore().trainWaiting);
+  const train = await template.evaluate(() => window.mythTraceStage.readScore());
+  assert.equal(train.template, 'train');
+  assert.equal(train.bpm, 58);
+  assert.equal(train.stringReply, 'last');
+  assert.equal(await el(template, 'frame-strings').getAttribute('aria-pressed'), 'true');
+  await template.waitForFunction(() => document.querySelector('#mt-aside-beacon-live')
+    .shadowRoot.querySelector('[data-hud-score-reply]').textContent.includes('Пауза'));
   await template.close();
   assert.deepEqual(errors,[]);
   console.log('PASS · two named local setups after reload, Unicode export, fresh-profile import, old geometry, live recall, invalid score atomic, library Play, direct Home replay, no devices, 390 px');

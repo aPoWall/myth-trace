@@ -68,6 +68,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     if (geometryMode.value === 'live') return readGeometry();
     return voicings[geometryMode.value] || null;
   }
+  const trainRest = panel.querySelector('[data-score-train-rest]');
   const tideRoot = panel.querySelector('[data-score-tide-root]');
   const defaultTideRoot = 50;
   tideRoot.replaceChildren(...pitchClasses.map((_, index) => new Option(pitchName(48 + index), String(48 + index))));
@@ -91,6 +92,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   if (Object.hasOwn(scores, preferences.template)) choose.value = preferences.template;
   tempo.value = Number.isFinite(preferences.bpm) ? clamp(preferences.bpm, 36, 90) : scores[choose.value].bpm;
   tideRoot.value = String(validTideRoot(preferences.tideRoot) ? preferences.tideRoot : defaultTideRoot);
+  trainRest.value = preferences.trainRest === 'wait' ? 'wait' : 'pulse';
   restBeats.value = preferences.restBeats === 2 ? '2' : '1';
   if (Number.isFinite(preferences.level)) level.value = clamp(preferences.level, 0, 100);
   if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
@@ -114,6 +116,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   let lastReply = null;
   let generation = 0, bus = null, starting = false, beat = 0, next = 0;
   let lastPointer = null, pointerUntil = 0, glowAt = -Infinity, glowPoint = null;
+  let trainArmed = false, trainIdentity = null, trainStringUntil = 0;
+  function resetTrain() { trainArmed = false; trainIdentity = null; trainStringUntil = 0; }
   const voices = new Set();
   let tideOutput = null;
   const tide = createBodyTide(() => {
@@ -138,6 +142,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       : 'Pause after a string note to hear it one octave lower.';
   }
   function showMovementHint() {
+    trainRest.closest('label').hidden = choose.value !== 'train';
     mouthVoice.closest('label').hidden = choose.value !== 'portrait';
     tideRoot.closest('label').hidden = choose.value !== 'tide';
     restBeats.closest('label').hidden = choose.value !== 'platform';
@@ -174,7 +179,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
 
   function getPreferences() {
     return {
-      template:choose.value, bpm:Number(tempo.value), level:Number(level.value),
+      template:choose.value, bpm:Number(tempo.value), trainRest:trainRest.value, level:Number(level.value),
       tideRoot:Number(tideRoot.value), mouthVoice:mouthVoice.checked, restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, stringReply:stringReply.value, geometryMode:geometryMode.value,
     };
   }
@@ -190,6 +195,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     if (value?.version !== 1 || typeof value.template !== 'string' || !Object.hasOwn(scores, value.template) ||
         ![...geometryMode.options].some(option => option.value === value.geometryMode) ||
         !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
+        (Object.hasOwn(value, 'trainRest') && !['pulse','wait'].includes(value.trainRest)) ||
         (Object.hasOwn(value, 'tideRoot') && !validTideRoot(value.tideRoot)) ||
         (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
         (Object.hasOwn(value, 'mouthVoice') && typeof value.mouthVoice !== 'boolean') ||
@@ -198,11 +204,13 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
 
     tide.reset();
     mouth.reset();
+    resetTrain();
     choose.value = value.template;
     tempo.value = value.bpm;
     level.value = value.level;
     travel.value = value.travel;
     tideRoot.value = String(value.tideRoot ?? defaultTideRoot);
+    trainRest.value = value.trainRest ?? 'pulse';
     restBeats.value = String(value.restBeats ?? 1);
     followStrings.checked = value.followStrings;
     stringReply.value = value.stringReply ?? 'last';
@@ -269,6 +277,10 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       gesture.reset();
     }
     if (!followStrings.checked) return;
+    if (choose.value === 'train' && trainRest.value === 'wait') {
+      trainArmed = true;
+      trainStringUntil = performance.now() + 2 * 60000 / Number(tempo.value);
+    }
     // The audio clock may have reached the second note between animation frames.
     if (stringTail && bus.context.currentTime >= stringTail.due && stringTail.memory) rememberedPair = stringTail.memory;
     if (rememberedPair && rememberedPair.instrument !== instrument) rememberedPair = null;
@@ -367,6 +379,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     report(score.title + ' · ' + hit.instrument + ' · ' + (sourceNotes ? sourceNotes.join(' / ') : hit.sourceNote) + ' → ' + name + (sourceNotes ? ' · repeat bass' : '') + (step ? ' · ' + step + '/2' : '') + ' · ' + tempo.value + ' BPM');
   }
   function stop() {
+    resetTrain();
     tide.reset();
     mouth.reset();
     generation++;
@@ -497,9 +510,13 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       lastPointer = { x:pointer.x, y:pointer.y };
     }
     const mode = choose.value, score = scores[mode];
-    const hand = tracking.hands?.find(h => !h.stale && h.palm);
-    const face = tracking.faces?.find(f => !f.stale && f.center);
-    const body = tracking.poses?.find(p => !p.stale && p.center);
+    const waitForTrain = mode === 'train' && trainRest.value === 'wait';
+    const freshTrainTarget = target => !waitForTrain ||
+      ((!Number.isFinite(target.lastSeen) || time - target.lastSeen <= CONFIG.lightScore.studies.freshMs) &&
+       (!Number.isFinite(target.score) || target.score >= CONFIG.lightScore.studies.confidence));
+    const hand = tracking.hands?.find(h => !h.stale && h.palm && freshTrainTarget(h));
+    const face = tracking.faces?.find(f => !f.stale && f.center && freshTrainTarget(f));
+    const body = tracking.poses?.find(p => !p.stale && p.center && freshTrainTarget(p));
     const target = mode === 'portrait' ? face || hand || body : hand || body || face;
     const livePointer = pointer && (pointer.down || time < pointerUntil);
     const point = livePointer ? pointer : target?.palm || target?.center;
@@ -515,6 +532,18 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       stringTail = null;
     }
     const identity = livePointer ? 'pointer' : input + ':' + (target?.id ?? '');
+    if (waitForTrain) {
+      const available = Boolean(point) && (livePointer || tracking.camera?.active !== false);
+      if (!available) {
+        if (trainIdentity !== null) gesture.reset();
+        trainIdentity = null;
+        if (time >= trainStringUntil) trainArmed = false;
+      } else if (trainIdentity !== identity) {
+        trainIdentity = identity;
+        gesture.reset();
+        if (time >= trainStringUntil) trainArmed = false;
+      }
+    }
     if (platformPhrase && point && platformPhrase.identity !== identity) platformPhrase = null;
     const mouthFace = mode === 'portrait' && !livePointer && !pendingString && !playingPair && tracking.camera?.active !== false
       && face?.score >= CONFIG.lightScore.faceLinks.minScore ? face : null;
@@ -562,7 +591,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
         if (status.textContent !== message) report(message);
       }
     }
-    if (!pendingString && !playingPair && mode !== 'tide') gesture.observe(point, identity, time);
+    const trainNoTracking = waitForTrain && !livePointer && tracking.camera?.active === false;
+    if (!pendingString && !playingPair && mode !== 'tide') gesture.observe(trainNoTracking ? null : point, identity, time);
     if (time >= next) {
       const stringBeat = playingPair || playStringBeat(time, beatMs, score);
       if (!stringBeat && mode === 'platform') {
@@ -570,7 +600,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       } else if (!stringBeat && mode !== 'tide') {
         const direction = gesture.onBeat(point, Number(travel.value) / 100);
         const answering = direction !== 'held';
-        const pulse = (point || mode === 'train') && score.beats.includes(beat % 4);
+        if (waitForTrain && answering) trainArmed = true;
+        const pulse = (point || mode === 'train') && (!waitForTrain || trainArmed) && score.beats.includes(beat % 4);
         if (pulse) {
           const degree = (Math.floor(beat / 4) + (point && point.y < .38 ? 2 : 0)) % score.notes.length;
           note(score.notes[degree], .55, score);
@@ -586,7 +617,9 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
           glowStyle = answering && lastReply.palette ? lastReply : null;
           glowDirection = direction;
         }
-        const description = score.title + ' · ' + input + (point ? ' ' + direction : '') + (answering ? ' · ' + [lastReply.note, lastReply.harmonyNote].filter(Boolean).join(' + ') : '') + ' · ' + tempo.value + ' BPM';
+        const description = waitForTrain && !trainArmed
+          ? score.title + ' · waiting for movement · ' + tempo.value + ' BPM'
+          : score.title + ' · ' + input + (point ? ' ' + direction : '') + (answering ? ' · ' + [lastReply.note, lastReply.harmonyNote].filter(Boolean).join(' + ') : '') + ' · ' + tempo.value + ' BPM';
         if (description !== status.textContent) report(description);
       }
       beat++; next = time + beatMs;
@@ -651,6 +684,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     if (lastReply?.input === 'string') lastReply = null;
     save();
   };
+  trainRest.onchange = () => { resetTrain(); gesture.reset(); showMovementHint(); save(); };
   tideRoot.onchange = () => {
     tide.reset();
     showMovementHint();
@@ -668,7 +702,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     gesture.reset();
     save();
   };
-  choose.onchange = () => { tide.reset(); mouth.reset(); platformPhrase = null; showMovementHint(); resetStrings(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
+  choose.onchange = () => { resetTrain(); tide.reset(); mouth.reset(); platformPhrase = null; showMovementHint(); resetStrings(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -677,6 +711,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   labelCaptureScore();
   document.addEventListener('visibilitychange', () => {
     if (!bus) return;
+    resetTrain();
     tide.reset();
     mouth.reset();
     // Keep an explicitly started score armed across a tab switch. Drop old gestures
@@ -711,6 +746,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     update, start, stop, setVoiceCapture, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, title: scores[choose.value].title, bpm: +tempo.value,
+      ...(choose.value === 'train' ? { trainRest: trainRest.value, trainWaiting: trainRest.value === 'wait' && !trainArmed } : {}),
       ...(choose.value === 'tide' ? { tideRoot: Number(tideRoot.value), tideRootName: pitchName(Number(tideRoot.value)) } : {}),
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),
       geometryMode: geometryMode.value, followStrings: followStrings.checked, stringReply: stringReply.value, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply, ...(lastReply.sourceNotes ? { sourceNotes: [...lastReply.sourceNotes] } : {}) } : null,

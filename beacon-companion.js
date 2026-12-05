@@ -425,7 +425,9 @@ function mountBeacon() {
     scoreToggle.disabled = transport.disabled;
     const reply = score.active && score.lastReply;
     let answer = '';
-    if (reply) {
+    if (score.active && score.trainWaiting) {
+      answer = 'Пауза · жду движения или струны';
+    } else if (reply) {
       const chord = [reply.note, reply.harmonyNote].filter(Boolean).join(' + ');
       const source = reply.sourceNotes?.join(' / ') || reply.sourceNote;
       answer = 'Ответ · ' + (source ? source + ' → ' : '') + chord;

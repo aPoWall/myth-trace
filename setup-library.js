@@ -34,7 +34,16 @@ const quietReturn = {
     beaconScore: { ...quietCarriage.preset.beaconScore, template: 'tide', tideRoot: 51, bpm: 52, travel: 12, stringReply: 'anchor' },
   },
 };
-const templates = new Map([quietCarriage, quietReturn].map(setup => [setup.key, setup]));
+const requestStop = {
+  key: 'builtin:request-stop',
+  name: 'Request stop',
+  hint: 'Move to start the train. Leave the frame for a break. Return and move again, or pluck a string to bring the pulse back.',
+  preset: {
+    ...quietCarriage.preset,
+    beaconScore: { ...quietCarriage.preset.beaconScore, trainRest: 'wait', stringReply: 'last' },
+  },
+};
+const templates = new Map([quietCarriage, quietReturn, requestStop].map(setup => [setup.key, setup]));
 
 function setupName(value, limit) {
   const name = typeof value === 'string' ? value.trim().normalize('NFC') : '';
