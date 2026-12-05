@@ -345,6 +345,7 @@ function cloneFace(track, confidence, timestamp) {
     },
     age: Math.max(0, timestamp - track.createdAt),
     lastSeen: track.lastSeen,
+    stale: track.missingSince !== null,
   };
 }
 

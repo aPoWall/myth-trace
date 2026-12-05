@@ -29,7 +29,7 @@ import { createLiveLab } from './live-lab.js';
 import { createRoomGeometry } from './room-geometry.js';
 import { createObjectFocus } from './object-focus.js';
 import { CONFIG, MODES, PALETTES, clamp } from './config.js?v=voice-loop-1';
-import { createTrackingEngine } from './tracking.js?v=film-performer-20261205.1';
+import { createTrackingEngine } from './tracking.js?v=beacon-face-20261205.1';
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
 import { createRenderer } from './renderer.js?v=film-performer-20261205.1';
@@ -37,7 +37,7 @@ import { createOverlay } from './overlay.js?v=frame-labels-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=clip-scan-20261205.1';
-import { bindStageLink } from './stage-link.js?v=beacon-audio-20261205.1';
+import { bindStageLink, projectFaceGeometry } from './stage-link.js?v=beacon-face-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=film-phrase-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=sector-silence-20261205.1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
@@ -9562,7 +9562,8 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
     }
     if (source === 'loop') voiceLoopPanel?.stopPlayback();
   },
-}));
+}), () => video.readyState >= 2 && !video.paused
+  ? projectFaceGeometry(tracking.getFrame(), performance.now(), overlayCanvas) : null);
 entry.dataset.stageReady = 'true';
 const instrumentRoute = new URLSearchParams(location.search).get('panel');
 if (homeScores.has(instrumentRoute)) {

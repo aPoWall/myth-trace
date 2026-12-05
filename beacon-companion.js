@@ -1,3 +1,4 @@
+import { bindFaceInput } from './beacon-face-input.js?v=face-input-20261205.1';
 import { readRecordingState } from './recording-state.js';
 
 const recordingNames = { video:'ВИДЕО', 'voice-loop':'ГОЛОС', sampler:'СЕМПЛ', 'voice-game':'ФРАЗА', score:'ПАРТИТУРА', geometry:'ГЕОМЕТРИЯ' };
@@ -78,6 +79,8 @@ const panelMarkup = `
       font: 600 10px ui-monospace, monospace;
       letter-spacing: .08em;
     }
+    #pw [hidden] { display: none; }
+    #pw select { font: inherit; background: #292435; color: #dec9fb; border: 1px solid #536059; padding: 3px; }
     #pw p { font: 11px/1.35 system-ui; color: #d4cbdc; margin: 5px 0; }
     #pw .blocks { display: flex; gap: 3px; margin: 6px 0; }
     #pw button { font-size: 10px; }
@@ -110,13 +113,18 @@ const panelMarkup = `
         <small data-hud-score-reply></small>
       </section>
       <section id="pw">
-        <div class="head">PALM WALK <span>AGENT INPUT</span></div>
+        <div class="head"><label for="agent-mode">AGENT INPUT</label>
+          <select id="agent-mode" data-agent-mode><option value="face">Лицо</option><option value="route">Palm Walk</option></select>
+        </div>
+        <div data-face-controls><p data-face-status></p><button type="button" data-face-toggle>Следить за лицом</button></div>
+        <div data-walk-controls hidden>
         <div class="blocks" role="group" aria-label="Блоки геометрии"></div>
         <p data-walk-status></p>
         <div class="actions">
           <button type="button" data-run>Пуск</button>
           <button type="button" data-step>Шаг</button>
           <button type="button" data-geom title="Предложить силу геометрии через пульт сцены">Геометрия ↗</button>
+        </div>
         </div>
         <small id="pw-watch" role="status"></small>
       </section>
@@ -419,7 +427,7 @@ function mountBeacon() {
   if (hasSavedTempo) text(tap, `${tempo} BPM`);
   let taps = [];
   let tick;
-  const walk = bindPalmWalk(root, signal, () => tempo);
+  const walk = bindFaceInput(root, bindPalmWalk(root, signal, () => tempo), signal);
   const watch = bindPalmWatch(host, root.querySelector('#pw-watch'));
 
   const sources = root.querySelector('#sources');

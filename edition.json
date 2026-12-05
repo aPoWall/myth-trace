@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "beacon-audio-20261205.1",
+  "stamp": "beacon-face-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "4e741f53085a5d465b566a1a63eba36c38419ffe5879ea8a10d8d121883a9eb9",
+  "mainSourceSha256": "ceb818d5d0d9f64b460928fcf5fd3be8afca971f998813e1e16ef1fa27098f9d",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"
