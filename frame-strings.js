@@ -1,4 +1,4 @@
-import { createBeaconStringsField } from './beacon-strings-field.js';
+import { createBeaconStringsField } from './beacon-strings-field.js?v=portable-strings-20261205.1';
 import { createBeaconStringsAudio } from './beacon-strings-audio.js';
 
 const layoutKey = 'mythtrace.frame-strings.layout.v1';
@@ -129,6 +129,14 @@ export function createFrameStrings({ session, storage, onNote = () => {}, onSoun
     lastHit.level = level;
     return lastHit;
   }
-  return { rippleAt, setEnabled, setSupport, stopAll, setDrawing, update, pointer, draw,
+  function prepareLayout(snapshot) {
+    const applyLayout = field.prepareLayout(snapshot);
+    return () => {
+      pointerId = null;
+      lastHit = null;
+      applyLayout();
+    };
+  }
+  return { exportLayout: field.exportLayout, prepareLayout, rippleAt, setEnabled, setSupport, stopAll, setDrawing, update, pointer, draw,
     undo: () => enabled && field.undo(), redo: () => enabled && field.redo(), get canAccompany() { return enabled && !!box && !drawing; }, get support() { return support; }, get enabled() { return enabled; }, get drawing() { return drawing; } };
 }

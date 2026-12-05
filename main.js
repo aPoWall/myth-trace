@@ -1,5 +1,5 @@
-import { createGeometryPresets } from './geometry-preset.js';
-import { bindSetupLibrary } from './setup-library.js';
+import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
+import { bindSetupLibrary } from './setup-library.js?v=portable-strings-20261205.1';
 import { bindBeaconScore } from './beacon-score.js?v=capture-beacon-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
@@ -45,7 +45,7 @@ import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js
 import { createPerformanceMapper } from './performance-mapping.js';
 import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
 import { captureFrame } from './frame-capture.js?v=frame-strings-20261204.1';
-import { createFrameStrings } from './frame-strings.js?v=frame-layout-20261205.1';
+import { createFrameStrings } from './frame-strings.js?v=portable-strings-20261205.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
 import { createFrameObjectCrop } from './frame-object-crop.js';
@@ -6266,7 +6266,7 @@ const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platfor
 
 function openHomeTool(tool) {
   const score = homeScores.get(tool);
-  if (!score && !['frame','voice-loop','capture','beacon','light','setup'].includes(tool)) return;
+  if (!score && !['frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
   if (entry.dataset.hidden !== 'true') enterSystem();
   else leaveSessionHome();
   if (tool === 'voice-loop') {
@@ -6276,6 +6276,13 @@ function openHomeTool(tool) {
     return;
   }
   voiceLoopPanel.hideForNavigation();
+  if (tool === 'setups') {
+    setMusicConsole(true);
+    const library = musicPanel.querySelector('[data-setup-library]');
+    library.open = true;
+    library.querySelector('[data-setup-list]').focus();
+    return;
+  }
   if (tool === 'light' || score) {
     if (score) beaconScore.prepareHomeScore(score);
     setMusicConsole(true);
@@ -7436,8 +7443,9 @@ async function applyAgentAction(action, current) {
   }
 }
 
-const geometryPresets = createGeometryPresets(() => controls.lightScore, configureLightScore, beaconScore);
+const geometryPresets = createGeometryPresets(() => controls.lightScore, configureLightScore, beaconScore, frameStrings);
 bindSetupLibrary({ panel:$('[data-setup-library]'), storage:setupStorage, ...geometryPresets });
+$('[data-setup-frame]').addEventListener('click', () => openHomeTool('frame'));
 geometryControls = bindGeometryControls({
   ...geometryPresets,
   panel: patchPanel, voicePanel: agentPanel, musicPanel, read: () => controls.lightScore, apply: configureLightScore, applyShadow: analyseStage,
@@ -8996,7 +9004,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'frame-layout-20261205.1';
+const publicBuild = 'portable-strings-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -9128,7 +9136,7 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
 }, strength => configureLightScore({strength}));
 entry.dataset.stageReady = 'true';
 const instrumentRoute = new URLSearchParams(location.search).get('panel');
-if (['frame', 'light'].includes(instrumentRoute) || homeScores.has(instrumentRoute)) openHomeTool(instrumentRoute);
+if (['frame', 'light', 'setups'].includes(instrumentRoute) || homeScores.has(instrumentRoute)) openHomeTool(instrumentRoute);
 if (!restoredPerformance && !entry.dataset.earlyEnter) void startGrantedCamera();
 if (new URLSearchParams(location.search).get('rap') === '1') location.replace('./rap.html');
 renderStageTracking(tracking.getFrame());

@@ -14,11 +14,12 @@ export async function readGeometryPresetFile(file) {
   return JSON.parse(await file.text());
 }
 
-export function createGeometryPresets(read, apply, beacon) {
+export function createGeometryPresets(read, apply, beacon, frameStrings) {
   function exportPreset() {
     return {
       format:'mythtrace-geometry', version:1,
       ...normalizeGeometry(read()),
+      frameStrings: frameStrings.exportLayout(),
       beaconScore:{ version:1, ...beacon.preferences() },
     };
   }
@@ -29,10 +30,11 @@ export function createGeometryPresets(read, apply, beacon) {
       throw new Error('Invalid Myth Trace geometry');
     }
     const geometry = normalizeGeometry(preset);
-    // Old geometry files change only geometry. Validate the entire score before
-    // touching either half of a combined preset.
+    const applyStrings = Object.hasOwn(preset, 'frameStrings')
+      ? frameStrings.prepareLayout(preset.frameStrings) : null;
     if (Object.hasOwn(preset, 'beaconScore')) beacon.restorePreferences(preset.beaconScore);
     apply(geometry);
+    applyStrings?.();
   }
   return { exportPreset, applyPreset };
 }

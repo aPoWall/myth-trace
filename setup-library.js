@@ -1,6 +1,27 @@
 import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js';
 
 const SETUP_PREFIX = 'mythtrace.setup.';
+const quietCarriage = {
+  key: 'builtin:quiet-carriage',
+  name: 'Quiet carriage',
+  preset: {
+    format: 'mythtrace-geometry', version: 1,
+    layers: { trail: .38, lattice: .28 }, strength: .42, palette: 'frost', harmony: 'fifths',
+    beaconScore: {
+      version: 1, template: 'train', bpm: 58, level: 28, travel: 6, restBeats: 1,
+      geometryMode: 'frost', followStrings: true, mouthVoice: false,
+    },
+    frameStrings: {
+      version: 2,
+      nodes: [
+        { id: 'a', x: .23, y: .25 }, { id: 'b', x: .72, y: .28 },
+        { id: 'c', x: .47, y: .44 }, { id: 'd', x: .31, y: .68 },
+        { id: 'e', x: .72, y: .66 }, { id: 'n1', x: .10, y: .88 },
+      ],
+      edges: [['a','b'], ['a','c'], ['a','d'], ['b','c'], ['b','e'], ['c','d'], ['c','e'], ['d','e'], ['a','n1']],
+    },
+  },
+};
 
 function setupName(value, limit) {
   const name = typeof value === 'string' ? value.trim().normalize('NFC') : '';
@@ -47,6 +68,7 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
   const save = panel.querySelector('[data-setup-save]');
   const list = panel.querySelector('[data-setup-list]');
   const recall = panel.querySelector('[data-setup-recall]');
+  const openFrame = panel.querySelector('[data-setup-frame]');
   const exportFile = panel.querySelector('[data-setup-export]');
   const importFile = panel.querySelector('[data-setup-import]');
   const fileInput = panel.querySelector('[data-setup-file]');
@@ -66,9 +88,7 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
     }
     save.disabled = !library;
     const { setups, unreadable } = library || { setups: [], unreadable: 0 };
-    const emptyLabel = library ? 'No saved setups' : 'Saved setups unavailable';
-    const placeholder = new Option(setups.length ? 'Choose a saved setup' : emptyLabel, '');
-    list.replaceChildren(placeholder);
+    list.replaceChildren(new Option('Quiet carriage · 58 BPM · template', quietCarriage.key));
     const occurrences = new Map();
     for (const { key, name } of setups) {
       const canonicalName = name.toLowerCase();
@@ -76,8 +96,8 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
       occurrences.set(canonicalName, rank);
       list.add(new Option(rank === 1 ? name : `${name} (${rank})`, key));
     }
-    list.value = setups.some(setup => setup.key === selectedKey) ? selectedKey : '';
-    list.disabled = !setups.length;
+    list.value = setups.some(setup => setup.key === selectedKey) ? selectedKey : quietCarriage.key;
+    list.disabled = false;
     recall.disabled = !list.value;
     if (unreadable) setStatus(`Skipped ${unreadable} unreadable saved ${unreadable === 1 ? 'setup' : 'setups'}.`);
   }
@@ -125,11 +145,14 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
   list.addEventListener('change', () => { recall.disabled = !list.value; });
   recall.addEventListener('click', () => {
     try {
-      const setup = readSetup(storage, list.value, limit);
+      const setup = list.value === quietCarriage.key ? quietCarriage : readSetup(storage, list.value, limit);
       if (!setup) throw new Error('Setup unavailable');
       applyPreset(setup.preset);
+      openFrame.hidden = !setup.preset.frameStrings;
       nameInput.value = setup.name;
-      setStatus(`Recalled “${setup.name}”.`);
+      setStatus(setup === quietCarriage
+        ? 'Quiet carriage ready. In Frame, draw an area, enable Frame Strings and pluck A–N1 for F3. Start Beacon for accompaniment.'
+        : `Recalled “${setup.name}”.`);
     } catch {
       refresh();
       setStatus('Could not recall this setup. Choose an available setup or import JSON.');
@@ -158,6 +181,7 @@ export function bindSetupLibrary({ panel, storage, exportPreset, applyPreset }) 
     try {
       const preset = await readGeometryPresetFile(file);
       applyPreset(preset);
+      openFrame.hidden = !preset.frameStrings;
       const name = setupName(preset?.name, limit);
       if (name) nameInput.value = name;
       setStatus(`Imported “${name || file.name}” into the current setup. Use Save new to keep a copy.`);

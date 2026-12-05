@@ -94,6 +94,9 @@
             <button type="button" data-home-tool="low-tide">
               <b>Low tide</b><span>52 BPM · Lower and lift your body to play two soft tones.</span>
             </button>
+            <button type="button" data-home-tool="setups">
+              <b>Saved setups</b><span>Recall Quiet carriage or bring your own strings and score.</span>
+            </button>
             <button type="button" data-home-tool="last-platform">
               <b>Last platform</b><span>56 BPM · Sweep, then pause for two beats to hear the answer.</span>
             </button>
@@ -1092,7 +1095,7 @@
         <output data-beacon-score-status>Off</output>
       </section>
       <details class="stage-details setup-library" data-setup-library>
-        <summary>Saved setups · Geometry + Beacon</summary>
+        <summary>Saved setups · Geometry, Beacon + strings</summary>
         <form class="setup-library__controls" autocomplete="off">
           <input type="text" data-setup-name maxlength="48" aria-label="Setup name" placeholder="Setup name">
           <button type="submit" data-setup-save>Save new</button>
@@ -1103,6 +1106,7 @@
             <button type="button" data-setup-import>Import JSON</button>
             <input type="file" data-setup-file accept="application/json,.json" hidden>
           </div>
+          <button type="button" data-setup-frame hidden>Open Frame</button>
           <output class="setup-library__status" data-setup-status aria-live="polite"></output>
         </form>
       </details>
@@ -1587,7 +1591,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=frame-layout-20261205.1"></script>
+  <script type="module" src="./main.js?v=portable-strings-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>

@@ -403,8 +403,12 @@ export function createBeaconStringsField({ onPluck = () => {}, onChange = () => 
     return true;
   }
 
+  function exportLayout() {
+    return { version: VERSION, ...copyLayout(drag?.before || layout()) };
+  }
+
   function serialize() {
-    return { version: VERSION, ...copyLayout(drag?.before || layout()),
+    return { ...exportLayout(),
       undo: undoStack.map(copyLayout), redo: redoStack.map(copyLayout) };
   }
 
@@ -436,6 +440,21 @@ export function createBeaconStringsField({ onPluck = () => {}, onChange = () => 
     }
     if (connected.size !== validNodes.size || [...seedWires].some(wire => !seenEdges.has(wire))) return null;
     return { nodes: [...validNodes.values()], edges: copyEdges(connections) };
+  }
+
+  // Validate a portable drawing before the caller changes any part of a setup.
+  function prepareLayout(snapshot) {
+    const next = snapshot?.version === VERSION && parseLayout(snapshot, false);
+    if (!next) throw new Error('Invalid Frame Strings layout');
+    return () => {
+      resetInput();
+      if (JSON.stringify(layout()) === JSON.stringify(next)) return;
+      remember(undoStack, copyLayout(layout()));
+      redoStack.length = 0;
+      ({ nodes, edges } = next);
+      syncLayout();
+      onChange(serialize(), getState());
+    };
   }
 
   function parseHistory(snapshots = [], legacy) {
@@ -556,5 +575,5 @@ export function createBeaconStringsField({ onPluck = () => {}, onChange = () => 
 
   syncLayout();
   return { resize, draw, updateHands, pointerDown, pointerMove, pointerUp, pointerCancel, resetInput,
-    setTool, serialize, restore, getState, undo: () => go(undoStack, redoStack), redo: () => go(redoStack, undoStack) };
+    setTool, exportLayout, prepareLayout, serialize, restore, getState, undo: () => go(undoStack, redoStack), redo: () => go(redoStack, undoStack) };
 }
