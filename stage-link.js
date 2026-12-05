@@ -1,3 +1,5 @@
+import { readRecordingState } from './recording-state.js';
+
 // The local browser agent reads this page and proposes a single, reviewable geometry change.
 export function bindStageLink(panel, read, applyStrength) {
   const who = panel.querySelector('output'), apply = panel.querySelector('[data-link-apply]');
@@ -10,7 +12,7 @@ export function bindStageLink(panel, read, applyStrength) {
     const state = read();
     who.textContent = agent + ' read ' + state.scene + ' · ' + observed.toLocaleTimeString('en-GB');
     panel.hidden = false;
-    return {...state, observedAt:observed.toISOString()};
+    return {...state, recording:readRecordingState(), observedAt:observed.toISOString()};
   }
   function suggestStrength(agent, scene, strength) {
     const state = observe(agent);
@@ -33,5 +35,5 @@ export function bindStageLink(panel, read, applyStrength) {
   };
   dismiss.onclick = () => {clear(); panel.hidden = true;};
   panel.querySelector('[data-link-hide]').onclick = () => {clear(); panel.hidden = true;};
-  return Object.freeze({observe, suggestStrength});
+  return Object.freeze({observe, suggestStrength, readRecording:readRecordingState});
 }

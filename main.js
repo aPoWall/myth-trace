@@ -33,7 +33,7 @@ import { createOverlay } from './overlay.js?v=frame-strings-20261204.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=beacon-1';
-import { bindStageLink } from './stage-link.js?v=companion-1';
+import { bindStageLink } from './stage-link.js?v=voice-status-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=capture-rests-1';
@@ -2123,6 +2123,7 @@ performanceRecorder = createPerformanceRecorder({
   config: CONFIG,
   environment: globalThis,
   onState: (state) => {
+    capturePanel.dataset.recording = String(state.active);
     if (!state.active) stopCaptureStream();
     if (!capturePanel.hidden) renderCaptureSurface();
     if (state.status === 'unsupported' || state.status === 'error') setStatus(`capture · ${state.error || state.status}`);
@@ -2131,7 +2132,10 @@ performanceRecorder = createPerformanceRecorder({
 scoreRecorder = createScoreRecorder({
   config: CONFIG,
   storage: globalThis.localStorage,
-  onStatus: () => { if (!capturePanel.hidden) renderScoreSurface(); },
+  onStatus: state => {
+    scoreRecordButton.dataset.recording = String(Boolean(state.recording));
+    if (!capturePanel.hidden) renderScoreSurface();
+  },
 });
 venueProfileStore = createVenueProfileStore({
   config: CONFIG,
@@ -8798,7 +8802,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'string-duet-20261205.1';
+const publicBuild = 'voice-status-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

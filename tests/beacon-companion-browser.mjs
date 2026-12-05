@@ -38,6 +38,7 @@ test('Beacon Live opts in, persists across reload, and releases its running over
 
     await page.reload();
     await beacon.waitFor();
+    await page.locator('[data-home-tool="beacon"]').click();
     await beacon.getByRole('button', { name: 'Шаг', exact: true }).click();
     assert.equal(await page.locator('#mt-beacon-palm-walk').getAttribute('data-block'), 'Arc');
     await beacon.getByRole('button', { name: 'Tap BPM', exact: true }).click();
@@ -69,6 +70,7 @@ test('Beacon Live opts in, persists across reload, and releases its running over
     } finally {
       await newTab.close();
     }
+    if (await page.locator('[data-home-tool="beacon"]').isVisible()) await page.locator('[data-home-tool="beacon"]').click();
     await beacon.getByRole('button', { name: 'Стоп', exact: true }).click();
     await setHidden(true);
     await setHidden(false);

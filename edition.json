@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "string-duet-20261205.1",
+  "stamp": "voice-status-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "6fad96174d9326702d4d70011784dde8b9854587455b639b6b5d25150e5faa30",
+  "mainSourceSha256": "491cc861928a7855539e8fb01eb50b39c443522ae99f89e20a50275d882e6b71",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

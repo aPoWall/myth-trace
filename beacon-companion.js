@@ -1,3 +1,7 @@
+import { readRecordingState } from './recording-state.js';
+
+const recordingNames = { video:'ВИДЕО', 'voice-loop':'ГОЛОС', sampler:'СЕМПЛ', 'voice-game':'ФРАЗА', score:'ПАРТИТУРА', geometry:'ГЕОМЕТРИЯ' };
+
 const CONFIG = {
   storageKey: 'mythTrace.beaconLive',
   tempoStorageKey: 'mythTrace.beaconTempo',
@@ -393,13 +397,21 @@ function mountBeacon() {
 
   function paint() {
     const scene = readScene();
-    const recording = document.querySelector('#capture-console')?.dataset.recording;
+    const recording = readRecordingState();
     text(sceneNode, scene.label);
     const framePlaying = document.querySelector('[data-frame-strings]')?.getAttribute('aria-pressed') === 'true';
     const frameStatus = framePlaying && document.querySelector('[data-frame-strings-status]')?.textContent.trim();
     text(cueNode, frameStatus || cueFor(scene.active, stageStatus()));
-    text(recordNode, recording === 'true' ? '● ИДЁТ ЗАПИСЬ' : recording === 'false' ? '○ БЕЗ ЗАПИСИ' : 'ЗАПИСЬ: ?');
-    recordNode.classList.toggle('rec', recording === 'true');
+    let label = recording.active === null ? 'ЗАПИСЬ: ?' : '○ БЕЗ ЗАПИСИ';
+    if (recording.active) {
+      label = '● ЗАПИСЬ · ' + recording.sources.map(source => recordingNames[source]).join(' + ');
+    } else if (recording.voiceLoop?.phase === 'requesting') {
+      label = 'ОЖИДАНИЕ МИКРОФОНА';
+    } else if (recording.voiceLoop?.playing) {
+      label = '▷ ГОЛОС ПО КРУГУ';
+    }
+    text(recordNode, label);
+    recordNode.classList.toggle('rec', recording.active === true);
     text(clockNode, clock.format(new Date()));
   }
 

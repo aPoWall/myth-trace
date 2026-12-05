@@ -127,7 +127,13 @@ try {
   const silent = () => wait(() => window.looperQA.readOutput(0).peak < 0.00001);
   const ended = index => wait(i => window.looperQA.tracks[i]?.track.readyState === 'ended', index);
 
-  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  const readRecording = () => page.evaluate(() => window.mythTraceStage.readRecording());
+  const indicator = page.locator('#mt-aside-beacon-live').locator('#rec');
+  const expectIndicator = async text => {
+    await page.waitForFunction(text => document.querySelector('#mt-aside-beacon-live')?.shadowRoot?.querySelector('#rec')?.textContent === text, text);
+    assert.equal(await indicator.textContent(), text);
+  };
+  await page.goto(origin.replace(/\/$/, '') + '/?beacon=1', { waitUntil: 'domcontentloaded' });
   const enter = page.locator('#enter-kosmodrom');
   await enter.waitFor();
   assert.deepEqual(await requests(), [], 'boot leaves capture disarmed');
@@ -148,8 +154,15 @@ try {
   assert.deepEqual(await requests(), [], 'entering Kosmodrom, opening the looper and selecting an input request no media');
 
   await phase('idle');
+  assert.deepEqual((await readRecording()).sources, []);
+  await expectIndicator('○ БЕЗ ЗАПИСИ');
   await record.click();
   await fillTake();
+  const voice = await readRecording();
+  assert.equal(voice.active, true);
+  assert.deepEqual(voice.sources, ['voice-loop']);
+  assert.deepEqual(voice.voiceLoop, { phase:'recording', playing:false, layers:0 });
+  await expectIndicator('● ЗАПИСЬ · ГОЛОС');
   assert.deepEqual(await requests(), expectedRequests(desk), 'base requests the named device exactly');
   assert.ok((await status.textContent()).includes(desk.label), 'the capture status names the actual microphone');
   assert.ok((await page.evaluate(() => window.looperQA.readOutput(0))).peak < 0.00001,
@@ -158,6 +171,8 @@ try {
   await layers(1);
   await playing(true);
   await ended(0);
+  assert.deepEqual((await readRecording()).sources, []);
+  await expectIndicator('▷ ГОЛОС ПО КРУГУ');
   await hear(desk.frequency);
   const thirdCycle = await page.evaluate(() => {
     const qa = window.looperQA;
@@ -213,6 +228,8 @@ try {
   await playing(false);
   await layers(1);
   await silent();
+  assert.deepEqual((await readRecording()).sources, []);
+  await expectIndicator('○ БЕЗ ЗАПИСИ');
   assert.deepEqual(await requests(), expectedRequests(desk, stage, stage), 'panic releases an active take without reopening capture');
 
   if (await panel.isHidden()) await open.click();
@@ -274,6 +291,10 @@ try {
   if (await enter.isVisible()) await enter.click();
   await open.waitFor();
   await page.keyboard.press('x');
+  await page.keyboard.press('l');
+  await page.locator('[data-capture-record]').click();
+  await expectIndicator('● ЗАПИСЬ · ВИДЕО');
+  await page.locator('[data-capture-close]').click();
   await open.click();
   await device.selectOption({ label: desk.label });
   await record.scrollIntoViewIfNeeded();
@@ -282,6 +303,8 @@ try {
   await page.mouse.move(recordBounds.x + recordBounds.width / 2, recordBounds.y + recordBounds.height / 2);
   await page.mouse.down();
   await fillTake();
+  await expectIndicator('● ЗАПИСЬ · ВИДЕО + ГОЛОС');
+  assert.deepEqual((await readRecording()).sources, ['video', 'voice-loop']);
   await page.mouse.up();
   await layers(1);
   await playing(true);
@@ -295,6 +318,8 @@ try {
   await playing(false);
   await silent();
 
+  await expectIndicator('○ БЕЗ ЗАПИСИ');
+  assert.deepEqual((await readRecording()).sources, []);
   assert.deepEqual(errors, [], 'no uncaught page errors');
   console.log(JSON.stringify({ result: 'pass', origin, microphones: microphones.map(device => device.label), saved }));
 } finally {
