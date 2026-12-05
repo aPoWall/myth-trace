@@ -450,6 +450,13 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   report('Off');
   return {
     preferences:getPreferences, restorePreferences,
+    prepareHomeScore(template) {
+      const platform = template === 'platform';
+      restorePreferences({
+        version: 1, template, bpm: scores[template].bpm, level: 42, travel: platform ? 4 : 6,
+        restBeats: platform ? 2 : 1, followStrings: true, geometryMode: 'frost',
+      });
+    },
     update, stop, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,

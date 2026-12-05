@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js';
 import { bindSetupLibrary } from './setup-library.js';
-import { bindBeaconScore } from './beacon-score.js?v=platform-pause-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=home-scores-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -6247,8 +6247,11 @@ function resumeFromHome() {
   homeButton.focus({ preventScroll: true });
 }
 
+const homeScores = new Map([['night-train', 'train'], ['last-platform', 'platform']]);
+
 function openHomeTool(tool) {
-  if (!['frame','voice-loop','capture','beacon','light','setup'].includes(tool)) return;
+  const score = homeScores.get(tool);
+  if (!score && !['frame','voice-loop','capture','beacon','light','setup'].includes(tool)) return;
   if (entry.dataset.hidden !== 'true') enterSystem();
   else leaveSessionHome();
   if (tool === 'voice-loop') {
@@ -6258,8 +6261,10 @@ function openHomeTool(tool) {
     return;
   }
   voiceLoopPanel.hideForNavigation();
-  if (tool === 'light') {
+  if (tool === 'light' || score) {
+    if (score) beaconScore.prepareHomeScore(score);
     setMusicConsole(true);
+    musicPanel.scrollTop = 0;
     $('[data-score-start]').focus({ preventScroll: true });
     return;
   }
@@ -8976,7 +8981,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'platform-pause-20261205.1';
+const publicBuild = 'home-scores-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
