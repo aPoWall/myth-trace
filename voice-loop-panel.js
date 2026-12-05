@@ -1,4 +1,4 @@
-import { createVoiceLooper } from './voice-looper.js?v=loop-scan-20261205.1';
+import { createVoiceLooper } from './voice-looper.js?v=clip-scan-20261205.1';
 
 export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDevices, saveLoop, onVisibilityChange, onCaptureChange }) {
   const button = name => root.querySelector('[data-loop-' + name + ']');

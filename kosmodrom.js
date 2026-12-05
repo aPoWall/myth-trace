@@ -1,4 +1,4 @@
-import { CONFIG, clamp } from './config.js?v=beacon-1';
+import { CONFIG, clamp } from './config.js?v=clip-scan-20261205.1';
 
 const settings = CONFIG.kosmodrom;
 const tracking = CONFIG.lightScore.studies;
@@ -11,7 +11,7 @@ export function createSectorInput() {
   const voice = new Float32Array(2);
   let source = 'standby', micTone = 'Listening';
 
-  function sample({time, dt, hands = [], mic = 0, bass = 0, mid = 0, high = 0, loop = null, midi = 0, sampleLevel = 0, site = 0,
+  function sample({time, dt, hands = [], mic = 0, bass = 0, mid = 0, high = 0, loop = null, clip = null, midi = 0, sampleLevel = 0, site = 0,
     bank = settings.banks[0], pads = false, onPad}) {
     let handLevel = 0;
     for (const hand of hands) {
@@ -47,16 +47,19 @@ export function createSectorInput() {
     const micLevel = mic > settings.quiet ? clamp(mic * 3) : 0;
     const weight = 1 - Math.exp(-1000 * dt / settings.voiceSmoothingMs);
     const micEnergy = micLevel ? clamp(mic * settings.voiceGain) : 0;
-    const loopEnergy = clamp((loop?.rms || 0) * settings.voiceGain);
-    const loopLevel = loopEnergy > settings.quiet ? loopEnergy : 0;
-    const energy = Math.max(micEnergy, loopLevel);
+    const clipLeads = (clip?.rms || 0) > (loop?.rms || 0);
+    const playback = clipLeads ? clip : loop;
+    const playbackEnergy = clamp((playback?.rms || 0) * settings.voiceGain);
+    const playbackLevel = playbackEnergy > settings.quiet ? playbackEnergy : 0;
+    const playbackLeads = playbackLevel > Math.max(micLevel, sampleLevel);
+    const energy = Math.max(micEnergy, playbackLevel);
     const spectrum = bass + mid + high;
     const micBright = micEnergy && spectrum > 0 ? clamp((mid + settings.brightnessWeight * high) / spectrum) : 0;
     micTone = micEnergy ? (micBright > .5 ? 'Bright voice' : 'Low voice') : 'Listening';
-    const bright = loopLevel > micEnergy ? loop.brightness : micBright;
+    const bright = playbackLevel > micEnergy ? playback.brightness : micBright;
     voice[0] += (energy - voice[0]) * weight;
     voice[1] += (energy * bright - voice[1]) * weight;
-    const signal = Math.max(micLevel, sampleLevel, loopLevel);
+    const signal = Math.max(micLevel, sampleLevel, playbackLevel);
     const instant = Math.max(handLevel, midi, signal);
     const decay = Math.exp(-1000 * dt / settings.releaseMs);
     levels[0] = Math.max(instant, levels[0] * decay);
@@ -64,7 +67,12 @@ export function createSectorInput() {
     levels[1] = midi;
     levels[2] = handLevel;
     levels[3] = signal;
-    if (loopLevel > Math.max(micLevel, sampleLevel)) {
+    if (playbackLeads && clipLeads) {
+      // Sweep across the picture in film time. Brighter sounds lift the scan.
+      const scan = settings.soundtrackScan;
+      centers[0] = scan.left + scan.width * clamp(clip.phase);
+      centers[1] = scan.bottom + scan.height * clip.brightness;
+    } else if (playbackLeads) {
       // The phrase retraces its orbit on each repeat; silence releases the rings.
       const angle = loop.phase * Math.PI * 2;
       centers[0] = .5 + .18 * Math.sin(angle);
@@ -75,7 +83,7 @@ export function createSectorInput() {
     if (instant <= 0) source = levels[0] ? 'decay' : 'standby';
     else if (instant === handLevel) source = 'hand';
     else if (instant === midi) source = 'MIDI';
-    else if (loopLevel > Math.max(micLevel, sampleLevel)) source = 'voice-loop';
+    else if (playbackLeads) source = clipLeads ? 'clip-sound' : 'voice-loop';
     else source = sampleLevel >= micLevel ? 'sample' : 'microphone';
   }
 

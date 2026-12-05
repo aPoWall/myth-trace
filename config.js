@@ -103,6 +103,7 @@ export const CONFIG = Object.freeze({
     banks: [{name:"Artemis II", start:0, size:6}, {name:"Orbit", start:6, size:10},
       {name:"Soft Orbit · archive", start:16, size:12}, {name:"Reporter Signal · archive", start:28, size:10},
       {name:"Telemetry · archive", start:38, size:2}],
+    soundtrackScan: { left: .2, width: .6, bottom: .35, height: .3, fftSize: 1024, crossoverHz: 850 },
     sites: [[.08,.92],[.92,.92],[.08,.08],[.92,.08]],
     level: .84, cutoff: 880, filterRange: 5200, attack: .012, tail: .16,
     pinchOn: .78, pinchOff: .56, debounceMs: 650, quiet: .025, releaseMs: 260,

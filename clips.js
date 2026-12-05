@@ -1,8 +1,21 @@
+import { createPlaybackMeter } from './playback-meter.js?v=clip-scan-20261205.1';
 export function bindClips({ panel, localVideo, session, useLocal, onShown, onEffects }) {
   let blobUrl = '';
   let localSource = '';
   const danceUrl = './assets/dance-4882-stage.mp4';
   let audioRoute;
+  let meter;
+  function releaseMeter() {
+    meter?.disconnect();
+    meter = null;
+  }
+  function readSoundtrack() {
+    if (!audioRoute || !localSource || localVideo.paused || localVideo.muted || localVideo.seeking ||
+        localVideo.readyState < 2 || !Number.isFinite(localVideo.duration) || !localVideo.duration ||
+        audioRoute.gain.gain.value <= 0) return null;
+    meter ||= createPlaybackMeter(audioRoute.gain);
+    return meter.read(localVideo.currentTime / localVideo.duration);
+  }
   const find = selector => panel.querySelector(selector);
   const readout = find('[data-clip-status]');
   const playButton = find('[data-clip-play]');
@@ -24,6 +37,7 @@ export function bindClips({ panel, localVideo, session, useLocal, onShown, onEff
   });
   const stopButton = find('[data-clip-stop]');
   function close() {
+    releaseMeter();
     localVideo.pause();
     localVideo.hidden = true;
     useLocal(null);
@@ -90,5 +104,5 @@ export function bindClips({ panel, localVideo, session, useLocal, onShown, onEff
     void showFile(blobUrl, file.name);
     event.target.value = '';
   });
-  return { close, showFile, isLocal: () => Boolean(localSource), isPlaying: url => localSource === url };
+  return { close, showFile, readSoundtrack, releaseMeter, isLocal: () => Boolean(localSource), isPlaying: url => localSource === url };
 }

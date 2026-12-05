@@ -1,3 +1,4 @@
+import { createPlaybackMeter } from './playback-meter.js?v=clip-scan-20261205.1';
 import { CONFIG } from './config.js';
 import { encodeWav, resample } from './rap-vocal-dsp.js';
 
@@ -170,29 +171,8 @@ export function createVoiceLooper({
   // Sample the audible mix after layer gain and effects. The export path does not need a meter.
   function readPlaybackSignal() {
     if (!graph) return null;
-    if (!graph.meter) {
-      const analyser = graph.context.createAnalyser();
-      analyser.fftSize = 1024;
-      graph.master.connect(analyser);
-      graph.nodes.push(analyser);
-      graph.meter = {
-        analyser, samples: new Float32Array(analyser.fftSize),
-        lowpass: 1 - Math.exp(-2 * Math.PI * 850 / graph.context.sampleRate),
-        signal: { rms: 0, brightness: 0, phase: 0 },
-      };
-    }
-    const { analyser, samples, lowpass, signal } = graph.meter;
-    analyser.getFloatTimeDomainData(samples);
-    let low = samples[0], power = 0, treblePower = 0;
-    for (const value of samples) {
-      low += lowpass * (value - low);
-      power += value * value;
-      treblePower += (value - low) ** 2;
-    }
-    signal.rms = Math.sqrt(power / samples.length);
-    signal.brightness = power ? Math.min(1, treblePower / power) : 0;
-    signal.phase = getPositionSeconds() / layers[0].buffer.duration;
-    return signal;
+    graph.meter ||= createPlaybackMeter(graph.master);
+    return graph.meter.read(getPositionSeconds() / layers[0].buffer.duration);
   }
 
   function getState() {
@@ -241,6 +221,7 @@ export function createVoiceLooper({
       stopSource(layer.source);
       layer.source = null;
     }
+    graph?.meter?.disconnect();
     for (const node of graph?.nodes || []) disconnect(node);
     graph = null;
   }
