@@ -1,4 +1,5 @@
 import { normalizeGeometry, normalizeShadow } from './geometry-mix.js?v=film-performer-20261205.1';
+import { CONFIG } from './config.js';
 import { ORCHESTRA_KEYS } from './particles-orchestra.js';
 
 function readRehearsal(cue, preset) {
@@ -10,7 +11,24 @@ function readRehearsal(cue, preset) {
       (r.sound && !preset.beaconScore) || (r.strings && !preset.frameStrings)) {
     throw new Error('Invalid Pigment rehearsal');
   }
-  return { scene: r.scene, view: r.view, sound: r.sound, strings: r.strings, key: r.key };
+  const rehearsal = { scene: r.scene, view: r.view, sound: r.sound, strings: r.strings, key: r.key };
+  if (Object.hasOwn(r, 'frame')) {
+    const { x, y, w, h } = r.frame ?? {};
+    if (![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || w <= 0 || h <= 0 ||
+        x + w > 1 + Number.EPSILON || y + h > 1 + Number.EPSILON) throw new Error('Invalid film frame');
+    rehearsal.frame = { x, y, w, h };
+  }
+  if (Object.hasOwn(r, 'support')) {
+    if (!rehearsal.frame || typeof r.support !== 'boolean') throw new Error('Invalid film frame support');
+    rehearsal.support = r.support;
+  }
+  if (Object.hasOwn(r, 'frameStyle')) {
+    if (!rehearsal.frame || typeof r.frameStyle !== 'string' || !Object.hasOwn(CONFIG.performancePresets.frame, r.frameStyle)) {
+      throw new Error('Invalid film frame style');
+    }
+    rehearsal.frameStyle = r.frameStyle;
+  }
+  return rehearsal;
 }
 
 export function downloadGeometryPreset(preset, filename = 'mythtrace-geometry.json') {

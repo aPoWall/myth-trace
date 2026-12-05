@@ -1,4 +1,4 @@
-import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=pigment-setup-20261205.1';
+import { downloadGeometryPreset, readGeometryPresetFile } from './geometry-preset.js?v=pigment-frame-20261205.1';
 
 const RECENT_KEY = 'mythtrace.recentSetup';
 const SETUP_PREFIX = 'mythtrace.setup.';
@@ -79,7 +79,20 @@ const pigmentDuet = {
       geometryMode: 'live', followStrings: false, mouthVoice: false },
   },
 };
-const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop, pigmentDuet].map(setup => [setup.key, setup]));
+const pigmentStrings = {
+  key: 'builtin:pigment-strings',
+  name: 'Pigment strings',
+  hint: 'Brush the wires across the middle of the film. The dancer plays in C minor over a soft C and G. Mute ensemble keeps the film rolling.',
+  preset: {
+    ...pigmentDuet.preset,
+    filmCue: { ...pigmentDuet.preset.filmCue, rehearsal: {
+      ...pigmentDuet.preset.filmCue.rehearsal, view: 'full', key: 'cm', strings: true, support: true,
+      frame: { x: .28, y: .23, w: .42, h: .54 }, frameStyle: 'crop',
+    } },
+    frameStrings: quietCarriage.preset.frameStrings,
+  },
+};
+const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop, pigmentDuet, pigmentStrings].map(setup => [setup.key, setup]));
 
 export function findSetupTemplate(name) {
   return templates.get('builtin:' + name);

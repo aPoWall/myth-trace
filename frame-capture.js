@@ -5,6 +5,20 @@ export function filmSourceBox(box, cover) {
     w: box.w / cover[2], h: box.h / cover[3] };
 }
 
+// A drawn rectangle may cross the letterbox. Store just the part on the film.
+export function visibleFilmRegion(box, cover) {
+  const film = filmSourceBox(box, cover);
+  if (!film) return null;
+  const x = Math.max(0, film.x), y = Math.max(0, film.y);
+  const right = Math.min(1, film.x + film.w), bottom = Math.min(1, film.y + film.h);
+  return right > x && bottom > y ? { x, y, w: right - x, h: bottom - y } : null;
+}
+
+export function projectFilmRegion(region, cover) {
+  return { x: cover[0] + region.x * cover[2], y: cover[1] + region.y * cover[3],
+    w: region.w * cover[2], h: region.h * cover[3] };
+}
+
 // Copy the selected video only on an explicit freeze action.
 export function captureFrame(video, createCanvas = () => document.createElement('canvas')) {
   if (!video || video.readyState < 2 || !(video.videoWidth > 0) || !(video.videoHeight > 0)) return null;

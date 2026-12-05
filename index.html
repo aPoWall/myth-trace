@@ -100,6 +100,9 @@
             <button type="button" data-home-tool="pigment-duet">
               <b>Pigment duet</b><span>DSCF4882 · A hand opens and pinches to play two soft notes.</span>
             </button>
+            <button type="button" data-home-tool="pigment-strings">
+              <b>Pigment strings</b><span>Play the wires over the dancer, with a soft C and G underneath.</span>
+            </button>
             <button type="button" data-home-tool="dance-phrase">
               <b>Dance phrase</b><span>DSCF4882 · Play a loop of the dancer with strings and Low tide.</span>
             </button>
@@ -159,6 +162,7 @@
     <nav id="stage-workflows" aria-label="Scene templates">
       <button type="button" data-home-open aria-controls="entry" aria-expanded="false" title="Session home (Home)">Home</button>
       <button type="button" data-stop-pigment aria-label="Stop film rehearsal" title="Stop film rehearsal" hidden>Stop · <span data-rehearsal-hand>Finding hand</span></button>
+      <button type="button" data-film-mix-mute hidden>Mute ensemble</button>
       <button type="button" data-pigment-close aria-pressed="false" title="Follow the dancer through the gesture. Press again for the full film." hidden>Close-up</button>
       <button type="button" data-pigment-sound aria-pressed="false" hidden>Pigment sound</button>
       <button type="button" data-stop-dance hidden>Stop dance phrase</button>
@@ -814,7 +818,7 @@
         <button type="button" data-frame-freeze aria-pressed="false">freeze / live</button>
         <button type="button" data-frame-clear>frame off</button>
       </div>
-      <p class="stage-panel-note">Pinch thumb and index on both hands at opposite corners and hold. Or choose Draw and drag on the image with a finger or mouse. Freeze holds the selected film or camera image. Press again for live. Frame off removes it.</p>
+      <p class="stage-panel-note">Pinch thumb and index on both hands at opposite corners and hold. Or choose Draw and drag on the image with a finger or mouse. In Pigment, Saved setups keeps the drawn region on the film. Freeze holds the selected film or camera image. Press again for live. Frame off removes it.</p>
       <div class="frame-console__modes" aria-label="Frame Strings">
         <button type="button" data-frame-strings aria-pressed="false">Frame Strings on / off</button>
         <button type="button" data-frame-strings-draw aria-pressed="false">draw wire / play</button>
@@ -1636,7 +1640,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=pigment-setup-20261205.1"></script>
+  <script type="module" src="./main.js?v=pigment-frame-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=radio-room-20261205.1"></script>
 
 </body>
