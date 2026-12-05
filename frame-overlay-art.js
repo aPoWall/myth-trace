@@ -230,7 +230,40 @@ function drawFocusBracket(ctx, crop, width, height, alpha) {
   ctx.restore();
 }
 
-function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTime, focus) {
+// Re-sample short bands of the same fitted image. Coordinates here are in
+// destination pixels, inside the existing quad clip and camera mirror transform.
+function drawStringRipple(ctx, surface, hit, age, box, mirrored, sx, sy, sw, sh, dx, dy, dw, dh) {
+  if (!(age >= 0 && age < 620 && hit.level > 0)) return;
+  const cx = box.x + (mirrored ? 1 - hit.x : hit.x) * box.w;
+  const cy = box.y + hit.y * box.h;
+  if (cx < dx || cx > dx + dw || cy < dy || cy > dy + dh) return;
+  const decay = (1 - age / 620) ** 2;
+  const span = Math.min(box.w, box.h);
+  const reach = Math.min(150, span * .32);
+  const radius = Math.max(4, Math.min(70, span * .14)) * (.6 + age / 620);
+  const strength = clamp(hit.level) * (.4 + .6 * clamp(hit.velocity));
+  const amplitude = Math.min(24, span * .065) * strength * decay;
+  if (amplitude < .25) return;
+  const band = radius * 2 / 12;
+  const cycles = 1.25 + clamp((hit.midi - 36) / 48) * 1.75;
+  const alpha = ctx.globalAlpha;
+  for (let i = 0; i < 12; i++) {
+    const pos = (i + .5) / 6 - 1;
+    const weight = 1 - pos * pos;
+    const shift = amplitude * weight * Math.sin(pos * cycles * Math.PI + age * .023);
+    const y = Math.max(dy, cy - radius + i * band);
+    const bottom = Math.min(dy + dh, cy - radius + (i + 1) * band);
+    const x = Math.max(dx, dx + shift, cx - reach * weight);
+    const end = Math.min(dx + dw, dx + dw + shift, cx + reach * weight);
+    if (bottom <= y || end <= x || Math.abs(shift) < .25) continue;
+    ctx.globalAlpha = alpha * weight * .85;
+    ctx.drawImage(surface, sx + (x - shift - dx) * sw / dw, sy + (y - dy) * sh / dh,
+      (end - x) * sw / dw, (bottom - y) * sh / dh, x, y, end - x, bottom - y);
+  }
+  ctx.globalAlpha = alpha;
+}
+
+function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTime, focus, time) {
   ctx.fillStyle = `rgba(16,14,12,${0.82 * clamp(content.opacity)})`;
   ctx.fillRect(box.x, box.y, box.w, box.h);
   const trace = !content.cameraSnapshot && content.cameraLayer === 'trace' && feedbackCanvas?.width > 0;
@@ -268,16 +301,18 @@ function drawObjectCrop(ctx, box, content, crop, video, feedbackCanvas, sceneTim
   if (!content.cameraSnapshot && content.cameraLayer !== 'camera' && !trace) {
     ctx.filter = `contrast(${contrast}) brightness(${brightness}) saturate(.68)`;
   }
-  if (crop?.mirrored && !trace) {
-    // sourceBBox is in raw camera coordinates; flip once here to match the stage.
-    ctx.save();
-    ctx.translate(box.x + box.w, 0);
+  const mirrored = crop?.mirrored && !trace;
+  ctx.save();
+  if (mirrored) {
+    ctx.translate(2 * box.x + box.w, 0);
     ctx.scale(-1, 1);
-    ctx.drawImage(surface, sx, sy, sw, sh, box.x + box.w - dx - dw, dy, dw, dh);
-    ctx.restore();
-  } else {
-    ctx.drawImage(surface, sx, sy, sw, sh, dx, dy, dw, dh);
   }
+  ctx.drawImage(surface, sx, sy, sw, sh, dx, dy, dw, dh);
+  const hit = content.stringRipple;
+  if (hit && !content.stageFill) {
+    drawStringRipple(ctx, surface, hit, time - hit.at, box, mirrored, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+  ctx.restore();
   ctx.filter = 'none';
   ctx.globalCompositeOperation = 'screen';
   ctx.strokeStyle = `rgba(228,220,204,${0.14 + clamp(content.energy) * 0.18})`;
@@ -461,7 +496,7 @@ export function createFrameOverlayArt(options = {}) {
     else if (content.mode === 'exercise-target') drawExercise(ctx, box, content);
     else if (content.mode === 'paint') drawPaint(ctx, safeWidth, safeHeight, box, content);
     else if (content.mode === 'object') {
-      drawObjectCrop(ctx, box, content, objectCrop, video, feedbackCanvas, sceneTime, focus);
+      drawObjectCrop(ctx, box, content, objectCrop, video, feedbackCanvas, sceneTime, focus, time);
     }
     drawFrameZones(ctx, safeWidth, safeHeight, content, frameZone);
     ctx.restore();

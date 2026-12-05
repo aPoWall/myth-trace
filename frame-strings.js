@@ -14,7 +14,7 @@ export function createFrameStrings({ session, onNote = () => {}, onSound = () =>
     onPluck(hit) {
       if (!enabled) return;
       const note = pitchClasses[hit.midi % 12] + (Math.floor(hit.midi / 12) - 1);
-      lastHit = { x: hit.x, y: hit.y, note, at: performance.now() };
+      lastHit = { x: hit.x, y: hit.y, note, midi: hit.midi, velocity: hit.velocity, at: performance.now() };
       onNote(hit, note);
       const point = box && { x: box.x + hit.x * box.w, y: box.y + hit.y * box.h };
       void audio.pluck(hit).then(played => {
@@ -69,11 +69,11 @@ export function createFrameStrings({ session, onNote = () => {}, onSound = () =>
     return true;
   }
   function stopAll() { setEnabled(false); setSupport(false); }
-  function setDrawing(value) { drawing = Boolean(value); field.resetInput(); pointerId = null; field.setTool(drawing ? 'draw' : 'play'); return drawing; }
+  function setDrawing(value) { lastHit = null; drawing = Boolean(value); field.resetInput(); pointerId = null; field.setTool(drawing ? 'draw' : 'play'); return drawing; }
   function update(frame, tracking, time, stageWidth, stageHeight) {
     box = frame?.confirmed && frame.bbox?.w > 0 && frame.bbox?.h > 0 ? frame.bbox : null;
     width = stageWidth; height = stageHeight;
-    if (!enabled || !box) { field.resetInput(); return; }
+    if (!enabled || !box) { lastHit = null; field.resetInput(); return; }
     field.resize(box.w * width, box.h * height);
     const hands = tracking?.camera?.active ? tracking.hands || [] : [];
     field.updateHands(hands.map(hand => ({ ...hand, landmarks: hand.landmarks.map(point => point ? { ...point, ...local(point) } : point) })), time);
@@ -111,6 +111,11 @@ export function createFrameStrings({ session, onNote = () => {}, onSound = () =>
     }
     ctx.restore();
   }
-  return { setEnabled, setSupport, stopAll, setDrawing, update, pointer, draw,
+  function rippleAt(time, level) {
+    if (!enabled || drawing || !box || !lastHit || !level || time - lastHit.at >= 620) return null;
+    lastHit.level = level;
+    return lastHit;
+  }
+  return { rippleAt, setEnabled, setSupport, stopAll, setDrawing, update, pointer, draw,
     undo: () => enabled && field.undo(), redo: () => enabled && field.redo(), get canAccompany() { return enabled && !!box && !drawing; }, get support() { return support; }, get enabled() { return enabled; }, get drawing() { return drawing; } };
 }

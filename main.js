@@ -31,7 +31,7 @@ import { createTrackingEngine } from './tracking.js?v=portrait-mouth-20261205.1'
 import { createAudioMidiEngine } from './audio-midi.js';
 import { createWagnerScore, bindWagnerControls } from './wagner-score.js';
 import { createRenderer } from './renderer.js?v=beacon-1';
-import { createOverlay } from './overlay.js?v=frame-strings-20261204.1';
+import { createOverlay } from './overlay.js?v=frame-ripple-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
 import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=beacon-1';
@@ -45,7 +45,7 @@ import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js
 import { createPerformanceMapper } from './performance-mapping.js';
 import { createGestureFrame } from './gesture-frame.js?v=frame-strings-20261204.1';
 import { captureFrame } from './frame-capture.js?v=frame-strings-20261204.1';
-import { createFrameStrings } from './frame-strings.js?v=duet-20261205.1';
+import { createFrameStrings } from './frame-strings.js?v=frame-ripple-20261205.1';
 import { createFrameContentController } from './frame-content.js';
 import { createFrameConfigurator } from './frame-configurator.js';
 import { createFrameObjectCrop } from './frame-object-crop.js';
@@ -208,6 +208,18 @@ const samplerTextureButton = $('[data-sampler-texture]');
 const samplerTextureStatus = $('[data-sampler-texture-status]');
 const samplerTextureFields = [...document.querySelectorAll('[data-sampler-texture-field]')];
 const framePanel = $('#frame-console');
+const frameRipple = framePanel.querySelector('[data-frame-ripple]');
+const rippleKey = 'mythtrace.frame.strings.ripple';
+const savedRipple = readLocal(rippleKey);
+if (savedRipple !== null && Number.isFinite(Number(savedRipple))) frameRipple.value = savedRipple;
+const frameRippleValue = framePanel.querySelector('[data-frame-ripple-value]');
+frameRippleValue.value = frameRipple.value + '%';
+let frameRippleLevel = frameRipple.valueAsNumber / 100;
+frameRipple.addEventListener('input', () => {
+  frameRippleLevel = frameRipple.valueAsNumber / 100;
+  frameRippleValue.value = frameRipple.value + '%';
+  writeLocal(rippleKey, frameRipple.value);
+});
 const frameStatusOutput = $('[data-frame-status]');
 const scenePanel = $('#scene-console');
 const sceneStatusOutput = $('[data-scene-status]');
@@ -5404,6 +5416,7 @@ function frame(time) {
       renderFrameSurface();
     }
     frameStrings.update(gestureFrameState, visibleTracking, time, stage.clientWidth || innerWidth, stage.clientHeight || innerHeight);
+    frameContentState.stringRipple = frameStrings.rippleAt(time, frameRippleLevel);
     updateFrameSoundEvents();
     sampleAudio(time, visibleTracking);
     updateSector(time, dt, visibleTracking);
@@ -8982,7 +8995,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'body-tide-20261205.1';
+const publicBuild = 'frame-ripple-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
