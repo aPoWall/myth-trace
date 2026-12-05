@@ -1091,7 +1091,8 @@
         </select></label>
         <span class="beacon-gesture-hint" data-score-geometry-hint>Gesture replies use the selected score.</span>
         <label class="beacon-string-follow"><input type="checkbox" data-score-follow-strings checked> Follow strings</label>
-        <span class="beacon-gesture-hint">Play a string phrase. Beacon answers its last note an octave below.</span>
+        <label>String reply <select data-score-string-reply><option value="last">Last note</option><option value="pair">Two-note rhythm</option></select></label>
+        <span class="beacon-gesture-hint" data-score-string-hint>Pause after a string note to hear it one octave lower.</span>
         <output data-beacon-score-status>Off</output>
       </section>
       <details class="stage-details setup-library" data-setup-library>
@@ -1591,7 +1592,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=portable-strings-20261205.1"></script>
+  <script type="module" src="./main.js?v=string-motif-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>

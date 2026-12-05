@@ -72,6 +72,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   const level = panel.querySelector('[data-score-level]');
   const status = panel.querySelector('[data-beacon-score-status]');
   const followStrings = panel.querySelector('[data-score-follow-strings]');
+  const stringReply = panel.querySelector('[data-score-string-reply]');
   const travel = panel.querySelector('[data-score-travel]');
   const restBeats = panel.querySelector('[data-score-rest-beats]');
   const travelValue = panel.querySelector('[data-travel-value]');
@@ -90,6 +91,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
   travelValue.textContent = travel.value;
   followStrings.checked = preferences.followStrings !== false;
+  stringReply.value = preferences.stringReply === 'pair' ? 'pair' : 'last';
+  showStringHint();
   mouthVoice.checked = preferences.mouthVoice !== false;
   mouth.setSoundEnabled(mouthVoice.checked);
   if ([...geometryMode.options].some(option => option.value === preferences.geometryMode)) {
@@ -97,6 +100,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   }
   let glowStyle = null;
   let pendingString = null;
+  let previousString = null;
+  let stringTail = null;
   let platformPhrase = null;
   let glowDirection = 'held';
   let lastReply = null;
@@ -113,6 +118,14 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     setTimeout(() => output.disconnect(), 120);
   });
 
+  function showStringHint() {
+    const hint = panel.querySelector('[data-score-string-hint]');
+    stringReply.disabled = !followStrings.checked;
+    hint.hidden = !followStrings.checked;
+    hint.textContent = stringReply.value === 'pair'
+      ? 'Play two different notes within one beat, then pause. Hear your rhythm one octave lower.'
+      : 'Pause after a string note to hear it one octave lower.';
+  }
   function showMovementHint() {
     mouthVoice.closest('label').hidden = choose.value !== 'portrait';
     restBeats.closest('label').hidden = choose.value !== 'platform';
@@ -149,7 +162,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   function getPreferences() {
     return {
       template:choose.value, bpm:Number(tempo.value), level:Number(level.value),
-      mouthVoice:mouthVoice.checked, restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, geometryMode:geometryMode.value,
+      mouthVoice:mouthVoice.checked, restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, stringReply:stringReply.value, geometryMode:geometryMode.value,
     };
   }
   function labelCaptureScore() {
@@ -166,6 +179,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
         !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
         (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
         (Object.hasOwn(value, 'mouthVoice') && typeof value.mouthVoice !== 'boolean') ||
+        (Object.hasOwn(value, 'stringReply') && !['last','pair'].includes(value.stringReply)) ||
         typeof value.followStrings !== 'boolean') throw new Error('Invalid Beacon score settings');
 
     tide.reset();
@@ -176,6 +190,9 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     travel.value = value.travel;
     restBeats.value = String(value.restBeats ?? 1);
     followStrings.checked = value.followStrings;
+    stringReply.value = value.stringReply ?? 'last';
+    showStringHint();
+    resetStrings();
     mouthVoice.checked = value.mouthVoice !== false;
     mouth.setSoundEnabled(mouthVoice.checked && !voiceCapture);
     geometryMode.value = value.geometryMode;
@@ -208,7 +225,20 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     const volume = document.hidden ? 0 : Number(level.value) / 100;
     gain.setTargetAtTime(volume * (pendingString ? .18 : 1), now, .025);
   }
+  function cancelStringTail() {
+    if (!stringTail) return;
+    if (bus.context.currentTime < stringTail.due) {
+      stringTail.voice.disconnect();
+      stringTail.voice.stop(bus.context.currentTime);
+    }
+    stringTail = null;
+  }
+  function resetStrings() {
+    cancelStringTail();
+    forgetString();
+  }
   function forgetString() {
+    previousString = null;
     if (!pendingString) return;
     pendingString = null;
     setMixLevel();
@@ -222,7 +252,20 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       gesture.reset();
     }
     if (!followStrings.checked) return;
-    pendingString = { midi: hit.midi, velocity: hit.velocity, sourceNote, instrument, point, at: performance.now() };
+    cancelStringTail();
+    const at = performance.now(), beatMs = 60000 / Number(tempo.value);
+    const previous = pendingString;
+    let onset = at;
+    if (stringReply.value !== 'pair' || previous?.instrument !== instrument || at - previous.onset > beatMs) {
+      previousString = null;
+    } else if (previous.midi === hit.midi || at - previous.onset < 80) {
+      // Fingers striking together form one onset. Repeated contact extends the pause.
+      onset = previous.onset;
+      if (previousString?.midi === hit.midi) previousString = null;
+    } else {
+      previousString = previous;
+    }
+    pendingString = { midi: hit.midi, velocity: hit.velocity, sourceNote, instrument, point, onset, at };
     gesture.reset();
     setMixLevel();
   }
@@ -233,22 +276,38 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       report(score.title + ' · listening to ' + hit.instrument + ' · ' + hit.sourceNote);
       return true;
     }
+    const first = previousString;
     forgetString();
+    if (first && hit.onset - first.onset <= beatMs) {
+      const intervalMs = Math.round(hit.onset - first.onset);
+      const now = bus.context.currentTime, due = now + intervalMs / 1000;
+      const shape = { ...score, attack: .035, decay: Math.min(.85, intervalMs / 1000 + .14) };
+      note(Math.max(0, first.midi - 12), .22 * first.velocity, shape, bus, now);
+      const voice = note(Math.max(0, hit.midi - 12), .22 * hit.velocity, shape, bus, due);
+      stringTail = { hit, due, voice, intervalMs };
+      showStringReply(first, score, time, 1, intervalMs);
+    } else {
+      note(Math.max(0, hit.midi - 12), .22 * hit.velocity, score);
+      showStringReply(hit, score, time);
+    }
+    return true;
+  }
+  function showStringReply(hit, score, time, step, intervalMs) {
     const midi = Math.max(0, hit.midi - 12);
     const name = pitchName(midi);
-    note(midi, .22 * hit.velocity, score);
     lastReply = { direction: 'echo', input: 'string', instrument: hit.instrument, sourceNote: hit.sourceNote, midi, note: name };
+    if (step) Object.assign(lastReply, { phraseStep: step, intervalMs });
     glowAt = time;
     glowPoint = hit.point;
     glowStyle = null;
     glowDirection = 'held';
-    report(score.title + ' · ' + hit.instrument + ' · ' + hit.sourceNote + ' → ' + name + ' · ' + tempo.value + ' BPM');
-    return true;
+    report(score.title + ' · ' + hit.instrument + ' · ' + hit.sourceNote + ' → ' + name + (step ? ' · ' + step + '/2' : '') + ' · ' + tempo.value + ' BPM');
   }
   function stop() {
     tide.reset();
     mouth.reset();
     generation++;
+    resetStrings();
     platformPhrase = pendingString = null;
     const old = bus;
     bus = null;
@@ -286,8 +345,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       if (ticket === generation) { stop(); report('Sound unavailable · press Start to retry'); }
     }
   }
-  function note(midi, strength, score, output = bus) {
-    const ctx = bus.context, now = ctx.currentTime;
+  function note(midi, strength, score, output = bus, now = output.context.currentTime) {
+    const ctx = output.context;
     const osc = ctx.createOscillator(), envelope = ctx.createGain();
     osc.type = score.wave;
     osc.frequency.value = 440 * 2 ** ((midi - 69) / 12);
@@ -299,6 +358,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     voices.add(osc);
     osc.onended = () => { voices.delete(osc); osc.disconnect(); envelope.disconnect(); };
     osc.start(now); osc.stop(now + decay + .05);
+    return osc;
   }
   function playGesture(midi, direction, input, score, output = bus) {
     const reply = { direction, input, midi, note:pitchName(midi) };
@@ -383,9 +443,15 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     const input = livePointer ? 'pointer' : !target ? 'rest' : target === hand ? 'hand' : target === face ? 'face' : 'body';
     const beatMs = 60000 / Number(tempo.value);
     if (pendingString && time >= next && (!stringIsActive(pendingString.instrument) || time - pendingString.at > 2 * beatMs)) forgetString();
+    if (stringTail && !stringIsActive(stringTail.hit.instrument)) cancelStringTail();
+    const playingPair = Boolean(stringTail);
+    if (stringTail && bus.context.currentTime >= stringTail.due) {
+      showStringReply(stringTail.hit, score, time, 2, stringTail.intervalMs);
+      stringTail = null;
+    }
     const identity = livePointer ? 'pointer' : input + ':' + (target?.id ?? '');
     if (platformPhrase && point && platformPhrase.identity !== identity) platformPhrase = null;
-    const mouthFace = mode === 'portrait' && !livePointer && !pendingString && tracking.camera?.active !== false
+    const mouthFace = mode === 'portrait' && !livePointer && !pendingString && !playingPair && tracking.camera?.active !== false
       && face?.score >= CONFIG.lightScore.faceLinks.minScore ? face : null;
     if (mouth.update(mouthFace, time, bus)) mouth.draw(ctx, mouthFace, width, height, score.color);
     if (mouth.sounding) {
@@ -397,7 +463,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       return;
     }
     if (status.textContent === 'Portrait halo · mouth · A4') report('Portrait halo · mouth released');
-    if (mode === 'tide' && !pendingString) {
+    if (mode === 'tide' && !pendingString && !playingPair) {
       let pose = null;
       if (tracking.camera?.active !== false) {
         for (const candidate of tracking.poses || []) {
@@ -430,9 +496,9 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
         if (status.textContent !== message) report(message);
       }
     }
-    if (!pendingString && mode !== 'tide') gesture.observe(point, identity, time);
+    if (!pendingString && !playingPair && mode !== 'tide') gesture.observe(point, identity, time);
     if (time >= next) {
-      const stringBeat = playStringBeat(time, beatMs, score);
+      const stringBeat = playingPair || playStringBeat(time, beatMs, score);
       if (!stringBeat && mode === 'platform') {
         playPlatformBeat(gesture.onBeat(point, Number(travel.value) / 100), input, point, identity, score, time, beatMs);
       } else if (!stringBeat && mode !== 'tide') {
@@ -512,8 +578,9 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     showMovementHint();
     save();
   };
-  followStrings.onchange = () => {
-    forgetString();
+  followStrings.onchange = stringReply.onchange = () => {
+    showStringHint();
+    resetStrings();
     if (lastReply?.input === 'string') lastReply = null;
     save();
   };
@@ -529,7 +596,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     gesture.reset();
     save();
   };
-  choose.onchange = () => { tide.reset(); mouth.reset(); platformPhrase = null; showMovementHint(); forgetString(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
+  choose.onchange = () => { tide.reset(); mouth.reset(); platformPhrase = null; showMovementHint(); resetStrings(); gesture.reset(); glowPoint = null; lastReply = null; tempo.value = scores[choose.value].bpm; beat = next = 0; showVoicing(); save(); };
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -542,7 +609,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     mouth.reset();
     // Keep an explicitly started score armed across a tab switch. Drop old gestures
     // and begin at the next visible frame, without replaying missed beats.
-    platformPhrase = pendingString = null;
+    resetStrings();
+    platformPhrase = null;
     const now = bus.context.currentTime;
     bus.gain.cancelScheduledValues(now);
     bus.gain.setTargetAtTime(document.hidden ? 0 : +level.value / 100, now, .025);
@@ -572,7 +640,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),
-      geometryMode: geometryMode.value, followStrings: followStrings.checked, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply } : null,
+      geometryMode: geometryMode.value, followStrings: followStrings.checked, stringReply: stringReply.value, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply } : null,
     }),
   };
 }

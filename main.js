@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
-import { bindSetupLibrary } from './setup-library.js?v=portable-strings-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=capture-beacon-20261205.1';
+import { bindSetupLibrary } from './setup-library.js?v=string-motif-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=string-motif-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -9004,7 +9004,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'portable-strings-20261205.1';
+const publicBuild = 'string-motif-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

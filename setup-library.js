@@ -9,7 +9,7 @@ const quietCarriage = {
     layers: { trail: .38, lattice: .28 }, strength: .42, palette: 'frost', harmony: 'fifths',
     beaconScore: {
       version: 1, template: 'train', bpm: 58, level: 28, travel: 6, restBeats: 1,
-      geometryMode: 'frost', followStrings: true, mouthVoice: false,
+      geometryMode: 'frost', followStrings: true, stringReply: 'pair', mouthVoice: false,
     },
     frameStrings: {
       version: 2,
