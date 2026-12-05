@@ -333,6 +333,7 @@ function clonePose(track, confidence, timestamp) {
 function cloneFace(track, confidence, timestamp) {
   return {
     id: track.id,
+    continuity: track.continuity,
     score: clamp(track.score * confidence),
     landmarks: track.landmarks,
     features: track.features,
@@ -1349,25 +1350,30 @@ export function createTrackingEngine({ video, config, onStatus }) {
     return pointDistance(candidate.center, track.center) <= gate;
   }
 
+  function startFaceTrack(candidate, timestamp, createdAt = timestamp) {
+    faceTrack = {
+      id: 'face:0',
+      score: candidate.score,
+      landmarks: candidate.landmarks,
+      features: candidate.features,
+      center: candidate.center,
+      bbox: candidate.bbox,
+      velocityX: 0,
+      velocityY: 0,
+      blendshapes: candidate.blendshapes,
+      createdAt,
+      continuity: timestamp,
+      lastSeen: timestamp,
+      missingSince: null,
+    };
+  }
+
   function updateFaceTrack(result, timestamp) {
     const candidates = makeFaceCandidates(result);
     if (!faceTrack) {
       const candidate = candidates[0];
       if (!candidate) return;
-      faceTrack = {
-        id: 'face:0',
-        score: candidate.score,
-        landmarks: candidate.landmarks,
-        features: candidate.features,
-        center: candidate.center,
-        bbox: candidate.bbox,
-        velocityX: 0,
-        velocityY: 0,
-        blendshapes: candidate.blendshapes,
-        createdAt: timestamp,
-        lastSeen: timestamp,
-        missingSince: null,
-      };
+      startFaceTrack(candidate, timestamp);
       return;
     }
 
@@ -1386,6 +1392,11 @@ export function createTrackingEngine({ video, config, onStatus }) {
       return;
     }
 
+    if (faceTrack.missingSince !== null || timestamp - faceTrack.lastSeen > config.lightScore?.faceLinks?.maxAgeMs) {
+      // Reacquisition is a new motion origin, even when the same face matches again.
+      startFaceTrack(candidate, timestamp, faceTrack.createdAt);
+      return;
+    }
     const previousCenter = faceTrack.center;
     const deltaSeconds = Math.max(
       (timestamp - faceTrack.lastSeen) / 1000,

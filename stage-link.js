@@ -16,6 +16,7 @@ export function projectFaceGeometry(tracking, time, canvas) {
   const [screenLeft, screenRight] = eyes.leftEye.x <= eyes.rightEye.x
     ? [eyes.leftEye, eyes.rightEye] : [eyes.rightEye, eyes.leftEye];
   return {
+    continuity: face.continuity,
     nose: project(nose),
     ...eyes,
     mouth: project(mouth),

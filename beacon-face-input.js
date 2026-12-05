@@ -1,4 +1,4 @@
-// Display the camera landmarks in viewport pixels. No coordinates are retained between paints.
+import { bindFaceEcho } from './beacon-face-echo.js?v=face-rebound-20261205.1';
 export function describeFaceGeometry({leftEye, rightEye, nose, roll}) {
   const [a, b] = leftEye.x <= rightEye.x ? [leftEye, rightEye] : [rightEye, leftEye];
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -17,6 +17,7 @@ export function bindFaceInput(root, walk, signal) {
   const walkControls = root.querySelector('[data-walk-controls]');
   const toggle = root.querySelector('[data-face-toggle]');
   const status = root.querySelector('[data-face-status]');
+  const echoToggle = root.querySelector('[data-face-echo]');
   const ns = 'http://www.w3.org/2000/svg';
   const layer = document.createElementNS(ns, 'svg');
   layer.id = 'mt-beacon-face';
@@ -27,6 +28,16 @@ export function bindFaceInput(root, walk, signal) {
   const circles = layer.querySelectorAll('circle');
   const label = layer.querySelector('text');
   document.body.append(layer);
+  const echo = bindFaceEcho(layer, root.querySelector('[data-face-invite]'));
+  let echoEnabled = false;
+  function clearGeometry() {
+    echo.reset();
+    layer.style.display = 'none';
+    path.removeAttribute('d');
+    for (const c of circles) { c.removeAttribute('cx'); c.removeAttribute('cy'); }
+    label.removeAttribute('x');
+    label.removeAttribute('y');
+  }
 
   let frame = 0, lastPaint = -Infinity;
   let enabled = sessionStorage.getItem('mythTrace.faceEnabled') !== '0';
@@ -44,12 +55,14 @@ export function bindFaceInput(root, walk, signal) {
         const {leftEye: a, rightEye: b, mouth: m, nose: n} = shape;
         path.setAttribute('d', 'M'+a.x+' '+a.y+'L'+b.x+' '+b.y+'L'+n.x+' '+n.y+'ZM'+n.x+' '+n.y+'L'+m.x+' '+m.y);
         for (const c of circles) { c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); }
-        label.setAttribute('x', n.x + 14);
-        label.setAttribute('y', n.y - 8);
+        const anchor = echoEnabled ? echo.paint(shape, time) : n;
+        path.setAttribute('stroke-opacity', echoEnabled ? '.22' : '.6');
+        label.setAttribute('x', anchor.x + 14);
+        label.setAttribute('y', anchor.y - 8);
         layer.style.display = 'block';
         setStatus(describeFaceGeometry(shape));
       } else {
-        layer.style.display = 'none';
+        if (layer.style.display !== 'none') clearGeometry();
         setStatus('Жду лицо в кадре');
       }
     }
@@ -58,7 +71,7 @@ export function bindFaceInput(root, walk, signal) {
   function suspend() {
     cancelAnimationFrame(frame);
     frame = 0;
-    layer.style.display = 'none';
+    clearGeometry();
     walk.suspend();
   }
   function resume() {
@@ -66,6 +79,7 @@ export function bindFaceInput(root, walk, signal) {
     const face = mode.value === 'face';
     faceControls.hidden = !face;
     walkControls.hidden = face;
+    echoToggle.disabled = !enabled;
     toggle.textContent = enabled ? 'Стоп слежения' : 'Следить за лицом';
     toggle.setAttribute('aria-pressed', String(enabled));
     if (document.hidden) return;
@@ -74,6 +88,11 @@ export function bindFaceInput(root, walk, signal) {
     lastPaint = -Infinity;
     paint(performance.now());
   }
+  echoToggle.addEventListener('click', () => {
+    echoEnabled = !echoEnabled;
+    echoToggle.setAttribute('aria-pressed', String(echoEnabled));
+    resume();
+  }, {signal});
   mode.addEventListener('change', () => {
     sessionStorage.setItem('mythTrace.agentMode', mode.value);
     resume();
