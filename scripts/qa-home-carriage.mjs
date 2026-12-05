@@ -4,7 +4,7 @@ const origin = (process.env.MYTHTRACE_TEST_ORIGIN || 'http://127.0.0.1:18976').r
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
-  args: ['--use-angle=metal', '--mute-audio', '--autoplay-policy=no-user-gesture-required'],
+  args: ['--use-angle=metal', '--mute-audio'],
 });
 const errors = [];
 async function open(viewport = { width: 1100, height: 720 }) {
@@ -65,7 +65,7 @@ async function rectAt(page) {
     return (
       window.qaRects.find(
         ([x, y, w, h]) =>
-          Math.abs(x - 220) < 5 && Math.abs(y - 144) < 5 && Math.abs(w - 660) < 5 && Math.abs(h - 432) < 5,
+          Math.abs(x - 110) < 5 && Math.abs(y - 216) < 5 && Math.abs(w - 484) < 5 && Math.abs(h - 360) < 5,
       ) || null
     );
   });
@@ -96,9 +96,10 @@ try {
   await existing.page.locator('[data-home-tool="frame"]').click();
   await existing.page.locator('[data-frame-draw]').click();
   const stage = await existing.page.locator('#stage').boundingBox();
-  await existing.page.mouse.move(stage.x + stage.width * 0.2, stage.y + stage.height * 0.2);
+  // An off-centre, narrower frame distinguishes preservation from rebuilding the default.
+  await existing.page.mouse.move(stage.x + stage.width * 0.10, stage.y + stage.height * 0.30);
   await existing.page.mouse.down();
-  await existing.page.mouse.move(stage.x + stage.width * 0.8, stage.y + stage.height * 0.8, { steps: 10 });
+  await existing.page.mouse.move(stage.x + stage.width * 0.54, stage.y + stage.height * 0.8, { steps: 10 });
   await existing.page.mouse.up();
   await existing.page.waitForFunction(() => window.mythTraceStage.observe('Codex').frame.phase === 'placed');
   await existing.page.keyboard.press('g');
@@ -113,7 +114,7 @@ try {
   assert.deepEqual(after, before, 'Home launch must preserve all four frame coordinates');
   await existing.page.locator('[data-light-agent]').click();
   assert.equal((await snap(existing.page)).frame.strings, true);
-  await existing.page.mouse.click(stage.x + stage.width * 0.485, stage.y + stage.height * 0.359);
+  await existing.page.mouse.click(stage.x + stage.width * (0.10 + 0.44 * 0.475), stage.y + stage.height * (0.30 + 0.50 * 0.265));
   await existing.page.waitForFunction(
     () => /C3/.test(document.querySelector('[data-frame-strings-status]').textContent),
     null,
