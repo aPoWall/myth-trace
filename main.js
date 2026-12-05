@@ -9100,7 +9100,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'film-performer-20261205.1';
+const publicBuild = new URL(import.meta.url).searchParams.get('v');
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -9109,12 +9109,12 @@ async function checkPublishedBuild() {
     const response = await fetch(CONFIG.liveReload.healthPath, {cache:'no-store'});
     if (response.ok) {
       const edition = await response.json();
-      if (edition.ok && edition.stamp && edition.stamp !== publicBuild) queueBuildUpdate(edition.stamp);
+      if (publicBuild && edition.ok && edition.stamp && edition.stamp !== publicBuild) queueBuildUpdate(edition.stamp);
     }
   } catch { /* Offline performances can continue. */ }
   finally { checkingPublishedBuild = false; }
 }
-document.querySelector('[data-edition-label]').textContent = publicBuild;
+if (publicBuild) document.querySelector('[data-edition-label]').textContent = publicBuild;
 document.addEventListener('visibilitychange', checkPublishedBuild);
 void checkPublishedBuild();
 setInterval(checkPublishedBuild, 120000);

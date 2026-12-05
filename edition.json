@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "film-frame-20261205.1",
+  "stamp": "film-frame-20261205.2",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "0f3d5989c1ec4df346e5137feb8061a47faf724d363d71849632a27e9bc50908",
+  "mainSourceSha256": "84bbf2e39b629901266a07636aaf8554d6d3fd435e058b4594941d447312c9d3",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"
