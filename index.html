@@ -22,7 +22,7 @@
 
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050609'/%3E%3Cpath d='M10 48V16h8l14 21 14-21h8v32h-8V29L32 50 18 29v19z' fill='%23e2e8f2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=portrait-capture-20261205.1">
+  <link rel="stylesheet" href="./styles.css?v=take-preview-20261205.1">
 <title>Alex Named · Myth Trace / Live Session</title>
   <meta name="description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take.">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/">
@@ -1448,6 +1448,10 @@
         <div class="score-recorder__events" data-score-events><p>gesture · focus lock · scene changes · no raw media</p></div>
         <footer><span data-score-capacity>0 / 512 events · 0:00</span><span>local causal facts only</span></footer>
       </section>
+      <section id="take-preview" class="take-preview" aria-label="Take preview" hidden>
+        <header><output data-take-preview-status></output><button type="button" data-take-preview-close>Close preview</button></header>
+        <video data-take-player aria-label="Recorded take" controls muted playsinline preload="metadata"></video>
+      </section>
       <div class="capture-console__takes" data-capture-takes aria-live="polite"><p>no takes yet</p></div>
       <footer class="capture-console__footer"><span data-capture-capacity>0 / 6 takes · 0 MB / 300 MB</span><span>local only · explicit download</span></footer>
     </aside>
@@ -1563,7 +1567,7 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=portrait-capture-20261205.1"></script>
+  <script type="module" src="./main.js?v=take-preview-20261205.1"></script>
   <script type="module" src="./beacon-companion.js?v=voice-status-20261205.1"></script>
 
 </body>

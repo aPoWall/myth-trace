@@ -1701,7 +1701,13 @@ body[data-frame-drawing="true"] #stage { cursor: crosshair; touch-action: none; 
 .score-recorder footer { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; color: #727d86; font-size: 7px; text-transform: uppercase; }
 .capture-console__takes { display: grid; gap: 1px; padding: 1px; background: rgba(255,255,255,.08); }
 .capture-console__takes > p { margin: 0; padding: 12px; color: #737d86; background: rgba(5,6,9,.96); font-size: 9px; }
-.capture-take { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 1px; background: rgba(5,6,9,.96); }
+.take-preview { border-block: 1px solid #49515a; background: #070a0d; }
+.take-preview[hidden] { display: none; }
+.take-preview header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; font-size: 10px; color: #b6c8cf; }
+.take-preview button { color: inherit; border: 1px solid #52616a; padding: 5px 8px; background: transparent; }
+.take-preview video { display: block; width: 100%; max-height: 36vh; object-fit: contain; background: #050609; }
+.capture-take button[aria-expanded="true"] { color: #07080a; background: #c4d6db; }
+.capture-take { display: grid; grid-template-columns: minmax(0,1fr) repeat(3, auto); align-items: center; gap: 1px; background: rgba(5,6,9,.96); }
 .capture-take span { min-width: 0; padding: 9px 10px; color: #aeb7bf; font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .capture-take a, .capture-take button { border: 0; border-left: 1px solid rgba(255,255,255,.13); padding: 9px 10px; color: #d8dfe4; background: transparent; font-size: 8px; text-decoration: none; text-transform: uppercase; }
 .capture-take a:hover, .capture-take button:hover { color: #07080a; background: #e1e6eb; }

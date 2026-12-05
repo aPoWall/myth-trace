@@ -39,6 +39,7 @@ function recordSummary(record) {
     durationMs: record.durationMs,
     mimeType: record.mimeType,
     size: record.size,
+    hasAudio: record.hasAudio,
   });
 }
 
@@ -225,6 +226,7 @@ export function createPerformanceRecorder({
       durationMs: Math.min(capture.maxDurationMs, Math.max(0, finishedAt - session.startedAt)),
       mimeType: blob.type || session.mimeType || 'video/webm',
       size: blob.size,
+      hasAudio: session.hasAudio,
       blob,
     };
     const removed = [];
@@ -286,6 +288,7 @@ export function createPerformanceRecorder({
     const session = {
       recorder,
       mimeType,
+      hasAudio: stream.getAudioTracks ? stream.getAudioTracks().length > 0 : undefined,
       startedAt: now(),
       chunks: [],
       bytes: 0,

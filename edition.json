@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "stamp": "portrait-capture-20261205.1",
+  "stamp": "take-preview-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
   "sourceDate": "2026-12-05",
   "studioCue": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "ca568a9bfc72e5d7ad08dab0a80b2f407b4794ded851e1c0ed1d34be7a6155e5",
+  "mainSourceSha256": "92e83103a2dc7cd55886b56ea74ec21bdf99f7db04704f6b54c2f90d3c07ecc3",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

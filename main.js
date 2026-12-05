@@ -53,7 +53,7 @@ import { createGestureConfigurator } from './gesture-configurator.js';
 import { createFrameZoneConfigurator } from './frame-zone-configurator.js';
 import { createFrameZoneEvents } from './frame-zone-events.js';
 import { createSceneConfigurator } from './scene-configurator.js';
-import { createPerformanceRecorder } from './performance-recorder.js';
+import { createPerformanceRecorder } from './performance-recorder.js?v=take-preview-20261205.1';
 import { createScoreRecorder } from './score-recorder.js';
 import { createVenueProfileStore, matchVenueProfile } from './venue-profile.js';
 import { createLocalBridge } from './local-bridge.js';
@@ -285,6 +285,10 @@ const captureGuide = $('[data-capture-guide]');
 const captureFraming = $('[data-capture-framing]');
 const captureStatusOutput = $('[data-capture-status]');
 const captureTakes = $('[data-capture-takes]');
+const takePreview = $('#take-preview');
+const takePlayer = $('[data-take-player]');
+const takePreviewStatus = $('[data-take-preview-status]');
+let previewTake = null;
 const captureCapacity = $('[data-capture-capacity]');
 const scoreRecordButton = $('[data-score-record]');
 const scoreStopButton = $('[data-score-stop]');
@@ -4061,7 +4065,10 @@ function setCaptureConsole(active) {
   if (open && !musicPanel.hidden) setMusicConsole(false);
   if (open && !patchPanel.hidden) setPatchConsole(false);
   capturePanel.hidden = !open;
-  if (!open) captureGuide.hidden = true;
+  if (!open) {
+    captureGuide.hidden = true;
+    closeTakePreview();
+  }
   capturePanel.dataset.open = String(open);
   setButtonState('capture', open);
   if (open) {
@@ -4076,6 +4083,7 @@ function toggleCaptureConsole() {
 }
 
 function panicCapture() {
+  closeTakePreview();
   performanceRecorder.panic();
   stopCaptureStream();
   if (!capturePanel.hidden) renderCaptureSurface();
@@ -4876,6 +4884,51 @@ function downloadScoreRecording() {
   scoreStatusOutput.textContent = `score download ready · ${state.eventCount} events`;
 }
 
+function closeTakePreview(restoreFocus = false) {
+  if (!previewTake) return;
+  const previous = previewTake.id;
+  previewTake = null;
+  takePreview.hidden = true;
+  takePlayer.pause();
+  takePlayer.removeAttribute('src');
+  takePlayer.load();
+  takePreviewStatus.textContent = '';
+  for (const button of captureTakes.querySelectorAll('[data-capture-preview]')) {
+    if (button.dataset.capturePreview !== previous) continue;
+    button.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) button.focus();
+  }
+}
+
+function openTakePreview(id) {
+  if (captureStartPending || performanceRecorder.getState().active) return;
+  if (id === previewTake?.id) { closeTakePreview(true); return; }
+  const take = performanceRecorder.listTakes().find(item => item.id === id);
+  const url = take && performanceRecorder.getTakeUrl(id);
+  if (!url) return;
+  closeTakePreview();
+  previewTake = take;
+  takePreview.hidden = false;
+  takePreviewStatus.textContent = 'Opening local take…';
+  takePlayer.muted = true;
+  takePlayer.src = url;
+  takePlayer.focus();
+  // Native controls play directly to the listener, outside the live stage mix.
+  void takePlayer.play().catch(() => {});
+  for (const button of captureTakes.querySelectorAll('[data-capture-preview]')) {
+    button.setAttribute('aria-expanded', String(button.dataset.capturePreview === id));
+  }
+}
+
+function renderTakeMetadata() {
+  if (!previewTake || !takePlayer.videoWidth) return;
+  const details = [takePlayer.videoWidth + ' × ' + takePlayer.videoHeight,
+    (previewTake.durationMs / 1000).toFixed(1) + ' s'];
+  if (previewTake.hasAudio === true) details.push('stage sound');
+  if (previewTake.hasAudio === false) details.push('silent');
+  takePreviewStatus.textContent = details.join(' · ');
+}
+
 function renderCaptureSurface() {
   const state = performanceRecorder.getState();
   const takes = performanceRecorder.listTakes();
@@ -4897,6 +4950,7 @@ function renderCaptureSurface() {
       : state.error || captureRouteError || (captureAudioToggle.checked ? 'Ready · video + stage sound' : 'Ready · silent video');
   captureCapacity.textContent = `${takes.length} / ${CONFIG.performanceCapture.maxTakes} takes · ${formatMegabytes(state.totalBytes)} / ${formatMegabytes(CONFIG.performanceCapture.maxBytes)}`;
   renderScoreSurface();
+  if (previewTake && !takes.some(take => take.id === previewTake.id)) closeTakePreview();
   captureTakes.replaceChildren();
   if (!takes.length) {
     const empty = document.createElement('p');
@@ -4909,6 +4963,13 @@ function renderCaptureSurface() {
     row.className = 'capture-take';
     const label = document.createElement('span');
     label.textContent = `${new Date(take.createdAt).toLocaleTimeString()} · ${(take.durationMs / 1000).toFixed(1)}s · ${formatMegabytes(take.size)}`;
+    const preview = document.createElement('button');
+    preview.type = 'button';
+    preview.textContent = 'Preview';
+    preview.dataset.capturePreview = take.id;
+    preview.setAttribute('aria-controls', takePreview.id);
+    preview.setAttribute('aria-expanded', String(previewTake?.id === take.id));
+    preview.disabled = state.active || captureStartPending;
     const download = document.createElement('a');
     download.href = performanceRecorder.getTakeUrl(take.id);
     download.download = `mythtrace-${take.id}.${take.mimeType.includes('mp4') ? 'mp4' : 'webm'}`;
@@ -4917,7 +4978,7 @@ function renderCaptureSurface() {
     remove.type = 'button';
     remove.dataset.captureDelete = take.id;
     remove.textContent = 'delete';
-    row.append(label, download, remove);
+    row.append(label, preview, download, remove);
     captureTakes.append(row);
   }
 }
@@ -4934,6 +4995,7 @@ async function toggleCaptureRecording() {
     }
     return;
   }
+  closeTakePreview();
   captureStartPending = true;
   captureFormat.disabled = true;
   try {
@@ -4952,8 +5014,11 @@ async function toggleCaptureRecording() {
 }
 
 function handleCaptureTakesClick(event) {
+  const preview = event.target.closest?.('[data-capture-preview]');
+  if (preview) { openTakePreview(preview.dataset.capturePreview); return; }
   const id = event.target.closest?.('[data-capture-delete]')?.dataset.captureDelete;
   if (!id) return;
+  if (previewTake?.id === id) closeTakePreview();
   performanceRecorder.removeTake(id);
   renderCaptureSurface();
 }
@@ -6516,6 +6581,7 @@ function togglePause() {
 }
 
 function handleKey(event) {
+  if (event.target === takePlayer && event.key !== 'Escape' && !['KeyX', 'KeyL'].includes(event.code)) return;
   if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
     const typing = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
     if (event.key === 'Home' && !typing && entry.dataset.hidden === 'true') {
@@ -6536,7 +6602,7 @@ function handleKey(event) {
     }
   }
   if (event.code === 'KeyX' && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      event.target.closest?.('#voice-looper, [data-setup-library]') && !event.target.matches?.('[data-setup-name]')) {
+      event.target.closest?.('#voice-looper, #take-preview, [data-setup-library]') && !event.target.matches?.('[data-setup-name]')) {
     event.preventDefault();
     if (!event.repeat) panicOutputs();
     return;
@@ -7371,6 +7437,11 @@ captureRecordButton.addEventListener('click', () => { void toggleCaptureRecordin
 captureFormat.addEventListener('change', renderCaptureSurface);
 captureAudioToggle?.addEventListener('change', () => { captureRouteError = ''; renderCaptureSurface(); });
 captureTakes.addEventListener('click', handleCaptureTakesClick);
+takePreview.querySelector('[data-take-preview-close]').addEventListener('click', () => closeTakePreview(true));
+takePlayer.addEventListener('loadedmetadata', renderTakeMetadata);
+takePlayer.addEventListener('error', () => {
+  if (previewTake && takePlayer.error) takePreviewStatus.textContent = 'This browser could not play the take. Download the file to open it.';
+});
 scoreRecordButton?.addEventListener('click', startScoreRecording);
 scoreStopButton?.addEventListener('click', () => stopScoreRecording('manual'));
 scoreClearButton?.addEventListener('click', clearScoreRecording);
@@ -8860,7 +8931,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'portrait-capture-20261205.1';
+const publicBuild = 'take-preview-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
