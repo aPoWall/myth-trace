@@ -1,3 +1,4 @@
+import { bindBeaconScore } from './beacon-score.js';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -699,6 +700,7 @@ let captureStream = null;
 let captureStartPending = false;
 let captureVisualStream = null;
 let captureIncludesAudio = false;
+let captureRouteError = '';
 let lastCaptureCompositeAt = -Infinity;
 const performanceMappingInput = {
   timestamp: 0,
@@ -1535,10 +1537,10 @@ function applyBuildUpdate() {
     voiceLoopPanel.open();
     return;
   }
-  if (frozenFramePixels || frameStrings.enabled || frameStrings.support) {
+  if (frozenFramePixels || frameStrings.enabled || frameStrings.support || beaconScore.active()) {
     applyAfterCapture = false;
     updateNotice.hidden = false;
-    updateStamp.textContent = 'Frame session active · Open latest in a new tab, or release the still and stop frame sound to update here.';
+    updateStamp.textContent = 'Live session active · Open the latest build in a new tab, or release the still and stop the instruments here.';
     return;
   }
   if (performanceRecorder?.getState?.().persistenceFailed) {
@@ -1874,6 +1876,10 @@ const entityConsole = createEntityConsole({
 });
 const entityUpdateFrame = { time: 0, tracking: emptyTracking, audio: emptyAudio, controls };
 const samplerSession = createSamplerSession();
+const beaconScore = bindBeaconScore({
+  panel: $('[data-beacon-score-panel]'), toggle: $('[data-light-agent]'),
+  session: samplerSession, storage: localStorage, announce: setStatus,
+});
 frameStrings = createFrameStrings({
   session: samplerSession,
   onHistory(state, enabled) {
@@ -4658,6 +4664,7 @@ function compositeCaptureFrame(time, force = false) {
 
 async function createCaptureStream() {
   if (captureStream) return captureStream;
+  captureRouteError = '';
   if (typeof captureCanvas.captureStream !== 'function') return null;
   compositeCaptureFrame(performance.now(), true);
   try {
@@ -4676,9 +4683,10 @@ async function createCaptureStream() {
         captureStream = new MediaStreamConstructor([...videoTracks, ...audioTracks]);
         captureIncludesAudio = true;
       } catch (error) {
-        samplerSession.releasePerformanceCaptureStream();
-        captureIncludesAudio = false;
-        setStatus(`capture audio unavailable · visual take only · ${error.message}`);
+        stopCaptureStream();
+        captureRouteError = 'Stage mix unavailable · retry or turn off Include sound for a silent take';
+        setStatus(captureRouteError);
+        return null;
       }
     }
   } catch (error) {
@@ -4807,13 +4815,13 @@ function renderCaptureSurface() {
   captureRecordButton.disabled = !state.storageLoaded || state.pendingWrites > 0;
   captureRecordButton.textContent = state.active
     ? `stop + save ${captureIncludesAudio ? 'AV' : 'visual'} take`
-    : `start ${captureAudioToggle?.checked ? 'AV' : 'visual'} take`;
+    : (captureAudioToggle.checked ? 'Record video + sound' : 'Record silent video');
   if (captureAudioToggle) captureAudioToggle.disabled = state.active || state.pendingWrites > 0;
   captureStatusOutput.textContent = state.active
     ? `recording locally · ${captureIncludesAudio ? 'live synth/sample/voice/Tristan-file mix + ' : ''}projector image · ${Math.round(state.durationMs / 1000)}s · max ${Math.round(CONFIG.performanceCapture.maxDurationMs / 60000)} min`
     : state.status === 'unsupported'
       ? 'MediaRecorder unavailable · stage remains live'
-      : state.error || 'capture idle · local file audio joins the shared mix only with audio capture enabled';
+      : state.error || captureRouteError || (captureAudioToggle.checked ? 'Ready · video + stage sound' : 'Ready · silent video');
   captureCapacity.textContent = `${takes.length} / ${CONFIG.performanceCapture.maxTakes} takes · ${formatMegabytes(state.totalBytes)} / ${formatMegabytes(CONFIG.performanceCapture.maxBytes)}`;
   renderScoreSurface();
   captureTakes.replaceChildren();
@@ -5272,7 +5280,12 @@ function frame(time) {
         subjectRoute: subjectRouteState,
       });
     }
-    if (!controls.paused) { stringStage.draw(time); frameStrings.draw(overlayCanvas.getContext('2d'), time); }
+    if (!controls.paused) {
+      const ctx = overlayCanvas.getContext('2d');
+      stringStage.draw(time);
+      frameStrings.draw(ctx, time);
+      if (beaconScore.active()) beaconScore.update(ctx, time, visibleTracking, controls.pointer, stage.clientWidth, stage.clientHeight);
+    }
     if (controls.inspectNodes && time - lastNodeReadout >= 240) renderNodeInspector(time);
     updateScoreFocus(overlay.getFocusState?.(), time);
     renderFocusNavigator();
@@ -6060,7 +6073,7 @@ function resumeFromHome() {
 }
 
 function openHomeTool(tool) {
-  if (!['frame','voice-loop','capture','beacon','setup'].includes(tool)) return;
+  if (!['frame','voice-loop','capture','beacon','light','setup'].includes(tool)) return;
   if (entry.dataset.hidden !== 'true') enterSystem();
   else leaveSessionHome();
   if (tool === 'voice-loop') {
@@ -6070,6 +6083,11 @@ function openHomeTool(tool) {
     return;
   }
   voiceLoopPanel.hideForNavigation();
+  if (tool === 'light') {
+    setMusicConsole(true);
+    $('[data-score-start]').focus({ preventScroll: true });
+    return;
+  }
   if (tool === 'frame') {
     setFrameConsole(true);
     framePanel.querySelector('[data-frame-close]').focus({ preventScroll: true });
@@ -6356,6 +6374,7 @@ function toggleFullscreen() {
 }
 
 function panicOutputs() {
+  beaconScore.stop();
   glCanvas.style.touchAction = '';
   frameStrings?.stopAll();
   framePanel.querySelector('[data-frame-support]').setAttribute('aria-pressed', 'false');
@@ -7271,7 +7290,7 @@ localBridgeConnect?.addEventListener('click', connectLocalBridge);
 localBridgeDisconnect?.addEventListener('click', disconnectLocalBridge);
 capturePanel.querySelector('[data-capture-close]').addEventListener('click', () => setCaptureConsole(false));
 captureRecordButton.addEventListener('click', () => { void toggleCaptureRecording(); });
-captureAudioToggle?.addEventListener('change', renderCaptureSurface);
+captureAudioToggle?.addEventListener('change', () => { captureRouteError = ''; renderCaptureSurface(); });
 captureTakes.addEventListener('click', handleCaptureTakesClick);
 scoreRecordButton?.addEventListener('click', startScoreRecording);
 scoreStopButton?.addEventListener('click', () => stopScoreRecording('manual'));
@@ -8762,7 +8781,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'frame-strings-20261204.2';
+const publicBuild = 'beacon-scores-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;
@@ -8893,7 +8912,8 @@ window.mythTraceStage = bindStageLink($('#stage-link'), () => {
   };
 }, strength => configureLightScore({strength}));
 entry.dataset.stageReady = 'true';
-if (new URLSearchParams(location.search).get('panel') === 'frame') openHomeTool('frame');
+const instrumentRoute = new URLSearchParams(location.search).get('panel');
+if (['frame', 'light'].includes(instrumentRoute)) openHomeTool(instrumentRoute);
 if (!restoredPerformance && !entry.dataset.earlyEnter) void startGrantedCamera();
 if (new URLSearchParams(location.search).get('rap') === '1') location.replace('./rap.html');
 renderStageTracking(tracking.getFrame());

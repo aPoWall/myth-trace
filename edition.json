@@ -1,8 +1,8 @@
 {
   "ok": true,
-  "stamp": "frame-strings-20261204.2",
+  "stamp": "beacon-scores-20261205.1",
   "stage": "Shaper Field / Kosmodrom",
-  "sourceDate": "2026-12-04",
+  "sourceDate": "2026-12-05",
   "studioCue": {
     "target": "objects",
     "geometry": {
@@ -19,7 +19,7 @@
     "version": "scene.99d16599a4d390d7",
     "edition": 1
   },
-  "mainSourceSha256": "4949f6699076f2be388573130345a63f38f5e92aa92b9ecbde915466b89b95f0",
+  "mainSourceSha256": "617bcd8ce1a9f65d787610bd88cbc5eeaf7de27bc8487c74b0fd26a676c1af6e",
   "archive": {
     "path": "./v22/",
     "revision": "da61e6f53609b62bcd420e83cde9bc57c9bf2762"

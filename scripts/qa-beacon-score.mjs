@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { chromium } from './qa-browser.mjs';
+const origin = process.env.MYTHTRACE_TEST_ORIGIN || 'http://localhost:18976';
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--autoplay-policy=no-user-gesture-required'] });
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 760 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.qaDevices = [];
+    navigator.mediaDevices.getUserMedia = async c => { window.qaDevices.push(c); throw new DOMException('No test devices', 'NotFoundError'); };
+    window.qaPeak = 0;
+    const original = AudioContext.prototype.createDynamicsCompressor;
+    AudioContext.prototype.createDynamicsCompressor = function () {
+      const node = original.call(this), analyser = this.createAnalyser();
+      node.connect(analyser);
+      const data = new Float32Array(analyser.fftSize);
+      setInterval(() => { analyser.getFloatTimeDomainData(data); for (const x of data) window.qaPeak = Math.max(window.qaPeak, Math.abs(x)); }, 50);
+      return node;
+    };
+  });
+  await page.goto(origin + '/?panel=light');
+  const template = page.locator('[data-score-template]');
+  const tempo = page.locator('[data-score-tempo]');
+  const level = page.locator('[data-score-level]');
+  const start = page.locator('[data-score-start]');
+  const status = page.locator('[data-beacon-score-status]');
+  await template.waitFor({state:'visible'});
+  for (const [name, bpm] of [['portrait','48'], ['veil','54'], ['train','64']]) {
+    await template.selectOption(name);
+    assert.equal(await tempo.inputValue(), bpm, `${name} default tempo`);
+  }
+  await template.selectOption('portrait');
+  await level.fill('100');
+  await start.click();
+  await assertEventually(async () => assert.equal(await start.getAttribute('aria-pressed'),'true'));
+  await page.mouse.move(350, 240); await page.mouse.down();
+  await page.mouse.move(780, 400, {steps: 25}); await page.mouse.up();
+  await assertEventually(async () => assert.match(await status.textContent(), /pointer/), 5000);
+  await assertEventually(async () => assert.ok(await page.evaluate(() => window.qaPeak > .0001), 'no nonzero audio at output mixer'), 7000);
+  await start.click();
+  assert.equal(await start.getAttribute('aria-pressed'), 'false');
+  await page.locator('[data-light-agent]').click();
+  assert.equal(await start.getAttribute('aria-pressed'), 'true');
+  await page.locator('#gl').click({position:{x:150,y:280}});
+  await page.keyboard.press('x');
+  assert.equal(await start.getAttribute('aria-pressed'), 'false');
+  await page.setViewportSize({width:390,height:844});
+  for (const el of [template, tempo, level, start, status]) {
+    await el.scrollIntoViewIfNeeded();
+    const box = await el.boundingBox();
+    assert.ok(box && box.x >= -1 && box.x + box.width <= 391, 'mobile control overflows viewport');
+  }
+  assert.deepEqual(await page.evaluate(() => window.qaDevices), []);
+  assert.deepEqual(errors, []);
+  console.log('PASS: templates, BPM, pointer reaction, real output signal, start/stop, X, 390px, no device requests. Export audio not tested.');
+} finally { await browser.close(); }
+async function assertEventually(check, timeout = 3000) {
+  const end = Date.now() + timeout;
+  for (;;) { try { return await check(); } catch (e) { if (Date.now() >= end) throw e; await new Promise(r => setTimeout(r, 100)); } }
+}

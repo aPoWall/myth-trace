@@ -440,3 +440,9 @@
     border-bottom: 1px solid rgba(226, 231, 236, .16);
   }
 }
+
+.beacon-score { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .8rem; align-items: end; padding: .8rem; border-bottom: 1px solid #41505a; }
+.beacon-score label, .beacon-score output { color: #b6c8cd; font: inherit; }
+.beacon-score select, .beacon-score input { display: block; box-sizing: border-box; width: 100%; min-width: 0; margin-top: .25rem; }
+.beacon-score output { grid-column: 1 / -1; }
+[data-light-agent][aria-pressed="true"], [data-score-start][aria-pressed="true"] { background: #bad6ca; color: #10191a; }
