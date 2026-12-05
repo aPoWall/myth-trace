@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=portable-strings-20261205.1';
 import { bindSetupLibrary, quietCarriage } from './setup-library.js?v=train-rest-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=voice-room-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=radio-room-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -34,7 +34,7 @@ import { createRenderer } from './renderer.js?v=beacon-1';
 import { createOverlay } from './overlay.js?v=frame-ripple-20261205.1';
 import { createEntityConsole } from './entity-console.js';
 import { createSamplerEngine } from './sampler-engine.js';
-import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=beacon-1';
+import { arrangementTempo, createSceneArrangement } from './scene-arrangement.js?v=radio-room-20261205.1';
 import { bindStageLink } from './stage-link.js?v=hud-score-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
@@ -1904,9 +1904,11 @@ const entityUpdateFrame = { time: 0, tracking: emptyTracking, audio: emptyAudio,
 const samplerSession = createSamplerSession();
 let setupStorage;
 try { setupStorage = window.localStorage; } catch { /* File import and export remain available. */ }
+const stageArrangement = createSceneArrangement(samplerSession, renderArrangement);
 const beaconScore = bindBeaconScore({
   panel: $('[data-beacon-score-panel]'), toggle: $('[data-light-agent]'),
   captureToggle: $('[data-capture-beacon]'), captureLabel: $('[data-capture-beacon-score]'), loopMixLabel: $('[data-loop-mix]'),
+  loopRoomToggle: $('[data-loop-voice-room]'), setTransmissionLevel: stageArrangement.setTransmissionLevel,
   session: samplerSession, storage: setupStorage, announce: setStatus,
   readGeometry: () => controls.lightScore,
   stringIsActive: instrument => instrument === 'Frame Strings' ? frameStrings.canAccompany : stringStage.canAccompany,
@@ -2012,7 +2014,6 @@ const atmosphere = createAtmosphere(samplerSession);
 const orchestra = createParticlesOrchestra(samplerSession);
 let scoreOwnsOrchestra = false;
 let liveOrchestraParams = {};
-const stageArrangement = createSceneArrangement(samplerSession, renderArrangement);
 const auditionArrangement = createSceneArrangement(samplerSession, state => {
   const button = $('[data-story-hear]');
   button.setAttribute('aria-pressed', String(Boolean(state)));
@@ -2024,6 +2025,7 @@ function arrangementId(story = currentStory()) {
 }
 
 function renderArrangement(state) {
+  beaconScore.setRadioActive(state?.id === 'kosmodrom');
   const score = CONFIG.sceneArrangements[arrangementId()];
   const panel = $('[data-arrangement-panel]');
   panel.hidden = !score;
@@ -9044,7 +9046,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'phrase-clock-20261205.1';
+const publicBuild = 'radio-room-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

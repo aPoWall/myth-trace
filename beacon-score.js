@@ -56,7 +56,7 @@ function pitchName(midi) {
   return pitchClasses[midi % 12] + (Math.floor(midi / 12) - 1);
 }
 
-export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, loopMixLabel, session, storage, announce, stringIsActive, readGeometry }) {
+export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, loopMixLabel, loopRoomToggle, setTransmissionLevel, session, storage, announce, stringIsActive, readGeometry }) {
   const choose = panel.querySelector('[data-score-template]');
   const geometryMode = panel.querySelector('[data-score-follow-geometry]');
   const geometryHint = panel.querySelector('[data-score-geometry-hint]');
@@ -87,6 +87,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   const voiceRoom = panel.querySelector('[data-score-voice-room]');
   let voiceCapture = false;
   let loopMix = 'idle';
+  let radioActive = false;
   const transports = [toggle, panel.querySelector('[data-score-start]'), captureToggle].filter(Boolean);
   const storageKey = 'mythtrace.beacon.score.v1';
   let preferences = {};
@@ -190,8 +191,13 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   function labelVoiceMix() {
     if (!loopMixLabel) return;
     const gain = voiceGain();
-    loopMixLabel.hidden = !bus || gain === 1;
-    const label = loopMixLabel.hidden ? '' : scores[choose.value].title + ' · ' + (gain === .25 ? '−12' : '−6') + ' dB';
+    const sources = [bus && scores[choose.value].title, radioActive && 'Kosmodrom radio'].filter(Boolean);
+    if (loopRoomToggle) {
+      loopRoomToggle.checked = voiceRoom.checked;
+      loopRoomToggle.closest('label').hidden = sources.length === 0;
+    }
+    loopMixLabel.hidden = sources.length === 0 || gain === 1;
+    const label = loopMixLabel.hidden ? '' : sources.join(' + ') + ' · ' + (gain === .25 ? '−12' : '−6') + ' dB';
     if (loopMixLabel.textContent !== label) loopMixLabel.textContent = label;
   }
   function labelCaptureScore() {
@@ -264,6 +270,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     return volume * Math.min(voiceGain(), pendingString ? .18 : 1);
   }
   function setMixLevel(smoothing = .025) {
+    setTransmissionLevel?.(voiceGain());
     labelVoiceMix();
     if (!bus) return;
     const gain = bus.gain, now = bus.context.currentTime;
@@ -736,7 +743,13 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   tempo.oninput = () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; save(); };
   choose.addEventListener('change', () => { panel.querySelector('[data-bpm-value]').textContent = tempo.value; });
   panel.querySelector('[data-bpm-value]').textContent = tempo.value;
-  voiceRoom.onchange = () => { setMixLevel(.06); save(); };
+  function setVoiceRoom(enabled) {
+    voiceRoom.checked = enabled;
+    setMixLevel(.06);
+    save();
+  }
+  voiceRoom.onchange = () => setVoiceRoom(voiceRoom.checked);
+  if (loopRoomToggle) loopRoomToggle.onchange = () => setVoiceRoom(loopRoomToggle.checked);
   level.oninput = () => { setMixLevel(); save(); };
   for (const button of transports) button.onclick = () => bus || starting ? stop() : start();
   labelCaptureScore();
@@ -766,6 +779,11 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   report('Off');
   return {
     preferences:getPreferences, restorePreferences,
+    setRadioActive(active) {
+      if (radioActive === active) return;
+      radioActive = active;
+      labelVoiceMix();
+    },
     prepareHomeScore(template) {
       const platform = template === 'platform';
       restorePreferences({
@@ -776,6 +794,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     update, start, stop, setVoiceCapture, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, title: scores[choose.value].title, bpm: +tempo.value,
+      ...(radioActive && voiceGain() < 1 ? { radioRoomDb: Math.round(20 * Math.log10(voiceGain())) } : {}),
       ...(bus && voiceGain() < 1 ? { voiceRoomDb: Math.round(20 * Math.log10(voiceGain())) } : {}),
       ...(choose.value === 'train' ? { trainRest: trainRest.value, trainWaiting: trainRest.value === 'wait' && !trainArmed } : {}),
       ...(choose.value === 'tide' ? { tideRoot: Number(tideRoot.value), tideRootName: pitchName(Number(tideRoot.value)) } : {}),

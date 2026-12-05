@@ -33,6 +33,17 @@ export function createSceneArrangement(session, report = () => {}) {
   let generation = 0;
   let requested = '';
   let lift = 0;
+  let transmissionLevel = 1;
+
+  function setTransmissionLevel(level) {
+    if (level === transmissionLevel) return;
+    transmissionLevel = level;
+    if (run) {
+      const gain = run.radioFader.gain;
+      const now = run.ctx.currentTime;
+      gain.setTargetAtTime(level, now, level < gain.value ? .04 : .15);
+    }
+  }
 
   function stop() {
     generation++;
@@ -73,13 +84,15 @@ export function createSceneArrangement(session, report = () => {}) {
       tone.Q.value = .65;
       tone.connect(master);
       delay.connect(echo).connect(tone);
-      radio.connect(master);
+      const radioFader = ctx.createGain();
+      radioFader.gain.value = transmissionLevel;
+      radio.connect(radioFader).connect(master);
       master.connect(output);
       const night = id === 'kosmodrom';
       echo.gain.value = night ? .23 : .16;
       const buffers = new Map(), voices = new Set();
-      const active = {ctx, master, radio, wave, voices, site:0, state:null,
-        nodes:[master, tone, radio, delay, echo]};
+      const active = {ctx, master, radio, radioFader, wave, voices, site:0, state:null,
+        nodes:[master, tone, radio, radioFader, delay, echo]};
       run = active;
 
       for (const [, , slot] of score.transmissions || []) {
@@ -203,6 +216,6 @@ export function createSceneArrangement(session, report = () => {}) {
     for (const value of run.wave) sum += value * value;
     return clamp(Math.sqrt(sum / run.wave.length) * 6 * run.master.gain.value);
   }
-  return {start, stop, radioSignal, setLift(value) {lift = clamp(value);},
+  return {start, stop, radioSignal, setTransmissionLevel, setLift(value) {lift = clamp(value);},
     get id() {return requested;}, get site() {return run?.site || 0;}, get state() {return run?.state;}};
 }

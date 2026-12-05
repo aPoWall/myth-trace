@@ -337,6 +337,17 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+#voice-looper .voice-loop__mix-switch {
+  min-height: 32px;
+  cursor: pointer;
+}
+#voice-looper [data-loop-voice-room] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #b7d9ca;
+}
+#voice-looper .voice-loop__mix-switch[hidden],
 #voice-looper .voice-loop__clock[hidden] { display: none; }
 #voice-looper .voice-loop__clock {
   gap: 12px;

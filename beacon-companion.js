@@ -420,7 +420,8 @@ function mountBeacon() {
     scoreRow.hidden = !score;
     if (!score) return;
     text(scoreLabel, [score.title, score.bpm + ' BPM', score.tideRootName,
-      score.voiceRoomDb ? 'Музыка −' + Math.abs(score.voiceRoomDb) + ' дБ' : ''].filter(Boolean).join(' · '));
+      score.voiceRoomDb ? 'Музыка −' + Math.abs(score.voiceRoomDb) + ' дБ' : '',
+      score.radioRoomDb ? 'Радио −' + Math.abs(score.radioRoomDb) + ' дБ' : ''].filter(Boolean).join(' · '));
     text(scoreToggle, score.active ? 'Стоп музыки' : 'Пуск музыки');
     scoreToggle.setAttribute('aria-pressed', String(score.active));
     scoreToggle.disabled = transport.disabled;

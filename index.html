@@ -31,7 +31,7 @@
   <meta property="og:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Alex Named · Myth Trace / Live Session"><meta name="twitter:description" content="Start a live performance with Kosmodrom strings, tracked hands or a voice loop. Choose your inputs, follow the stage with Beacon and record a local take."><meta name="twitter:image" content="https://apowall.github.io/myth-trace/assets/session-home-cover.png?v=1"><meta name="twitter:image:alt" content="Alex Named, Myth Trace Live Session. Hands cross the Kosmodrom performance portrait beside the stage title.">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' data: blob:">
-  <link rel="stylesheet" href="./session-home.css?v=phrase-clock-20261205.1">
+  <link rel="stylesheet" href="./session-home.css?v=radio-room-20261205.1">
 </head>
 <body>
   <main id="stage" aria-label="MYTH TRACE · live video art by Alexander Povaliaev">
@@ -1085,7 +1085,7 @@
         <label>Tempo · <span data-bpm-value>48</span> BPM <input type="range" min="36" max="90" value="48" data-score-tempo></label>
         <label>Level <input type="range" min="0" max="100" value="32" data-score-level></label>
         <label class="beacon-string-follow"><input type="checkbox" data-score-voice-room checked> Leave room for Voice Loop</label>
-        <span class="beacon-gesture-hint">Beacon plays 12 dB lower while recording a phrase and 6 dB lower while the loop plays.</span>
+        <span class="beacon-gesture-hint">Beacon and Kosmodrom radio drop 12 dB during recording and 6 dB during playback. Strings keep their level.</span>
         <label>Gesture travel · <span data-travel-value>6</span>% <input type="range" min="3" max="20" value="6" data-score-travel aria-label="Minimum gesture travel in percent"></label>
         <label hidden>When tracking pauses <select data-score-train-rest><option value="pulse">Keep pulse</option><option value="wait">Wait for movement</option></select></label>
         <label hidden>Body root <select data-score-tide-root></select></label>
@@ -1435,6 +1435,7 @@
         <div class="voice-loop__score" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <label class="voice-loop__clock" hidden>Phrase position<progress data-loop-clock max="1" value="0"></progress></label>
         <output data-loop-status role="status">Ready</output>
+        <label class="voice-loop__mix-switch" hidden>Leave room for voice<input type="checkbox" data-loop-voice-room checked></label>
         <small data-loop-mix hidden></small>
         <label>Loop effect<select data-loop-effect><option value="dry">Dry</option><option value="echo">Tape echo</option><option value="radio">Radio band</option></select></label>
         <div class="voice-loop__controls">
@@ -1604,8 +1605,8 @@
     <output id="aria-status" class="sr-only" aria-live="polite"></output>
   </main>
   <script src="./stage-entry.js?v=frame-strings-20261204.1"></script>
-  <script type="module" src="./main.js?v=phrase-clock-20261205.1"></script>
-  <script type="module" src="./beacon-companion.js?v=voice-room-20261205.2"></script>
+  <script type="module" src="./main.js?v=radio-room-20261205.1"></script>
+  <script type="module" src="./beacon-companion.js?v=radio-room-20261205.1"></script>
 
 </body>
 </html>
