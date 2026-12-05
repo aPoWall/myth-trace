@@ -54,7 +54,23 @@ export const dancePhrase = {
       level: 24, stringReply: 'last' },
   },
 };
-const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase].map(setup => [setup.key, setup]));
+const projectionStop = {
+  key: 'builtin:projection-stop',
+  name: 'Projection stop',
+  hint: 'Follow the dancer through the changing projection. Two held beats let the train fade. Move or cross a string to bring it back.',
+  preset: {
+    ...dancePhrase.preset,
+    filmCue: { ...dancePhrase.preset.filmCue, start: 28.80, end: 38.40 },
+    palette: 'ember', harmony: 'octaves',
+    beaconScore: { ...requestStop.preset.beaconScore, bpm: 64, level: 26, travel: 4,
+      geometryMode: 'live', trainRest: 'still' },
+  },
+};
+const templates = new Map([quietCarriage, quietReturn, requestStop, dancePhrase, projectionStop].map(setup => [setup.key, setup]));
+
+export function findSetupTemplate(name) {
+  return templates.get('builtin:' + name);
+}
 
 function setupName(value, limit) {
   const name = typeof value === 'string' ? value.trim().normalize('NFC') : '';

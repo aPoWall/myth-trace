@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js?v=dance-phrase-20261205.1';
-import { bindSetupLibrary, quietCarriage, dancePhrase } from './setup-library.js?v=dance-phrase-20261205.1';
-import { bindBeaconScore } from './beacon-score.js?v=film-phrase-20261205.1';
+import { bindSetupLibrary, findSetupTemplate } from './setup-library.js?v=projection-stop-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=projection-stop-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js?v=film-performer-20261205.1';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js?v=film-performer-20261205.1';
@@ -6372,7 +6372,8 @@ function openHomeTool(tool) {
     return;
   }
   const score = homeScores.get(tool);
-  if (!score && !['quiet-carriage','dance-phrase','frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
+  const setup = findSetupTemplate(tool);
+  if (!score && !setup && !['frame','voice-loop','capture','beacon','light','setup','setups'].includes(tool)) return;
   if (entry.dataset.hidden !== 'true') enterSystem();
   else leaveSessionHome();
   if (tool === 'voice-loop') {
@@ -6382,8 +6383,8 @@ function openHomeTool(tool) {
     return;
   }
   voiceLoopPanel.hideForNavigation();
-  if (tool === 'quiet-carriage' || tool === 'dance-phrase') {
-    playSetup(tool === 'dance-phrase' ? dancePhrase.preset : quietCarriage.preset);
+  if (setup) {
+    playSetup(setup.preset);
     return;
   }
   if (tool === 'setups') {

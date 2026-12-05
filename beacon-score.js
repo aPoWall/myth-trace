@@ -96,7 +96,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   if (Object.hasOwn(scores, preferences.template)) choose.value = preferences.template;
   tempo.value = Number.isFinite(preferences.bpm) ? clamp(preferences.bpm, 36, 90) : scores[choose.value].bpm;
   tideRoot.value = String(validTideRoot(preferences.tideRoot) ? preferences.tideRoot : defaultTideRoot);
-  trainRest.value = preferences.trainRest === 'wait' ? 'wait' : 'pulse';
+  trainRest.value = ['wait', 'still'].includes(preferences.trainRest) ? preferences.trainRest : 'pulse';
   restBeats.value = preferences.restBeats === 2 ? '2' : '1';
   if (Number.isFinite(preferences.level)) level.value = clamp(preferences.level, 0, 100);
   if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
@@ -122,7 +122,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
   let generation = 0, bus = null, starting = false, beat = 0, next = 0;
   let lastPointer = null, pointerUntil = 0, glowAt = -Infinity, glowPoint = null;
   let trainArmed = false, trainIdentity = null, trainStringUntil = 0;
-  function resetTrain() { trainArmed = false; trainIdentity = null; trainStringUntil = 0; }
+  let heldTrainBeats = 0;
+  function resetTrain() { trainArmed = false; trainIdentity = null; trainStringUntil = heldTrainBeats = 0; }
   const voices = new Set();
   let tideOutput = null;
   const tide = createBodyTide(() => {
@@ -157,6 +158,8 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       hint.textContent = `Lower your body for ${pitchName(root)}, rise for ${pitchName(root + 7)}. Or press and drag vertically. Hold still for silence.`;
     } else if (choose.value === 'platform') {
       hint.textContent = 'Sweep, lift or lower, then pause. Two notes answer on successive beats.';
+    } else if (choose.value === 'train' && trainRest.value === 'still') {
+      hint.textContent = 'Move to set the pulse in motion. Hold for two beats to let it fade. Move again to resume.';
     } else if (choose.value !== 'portrait') {
       hint.textContent = 'Move up for a higher note, down for a lower one.';
     } else if (!mouthVoice.checked) {
@@ -214,7 +217,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
     if (value?.version !== 1 || typeof value.template !== 'string' || !Object.hasOwn(scores, value.template) ||
         ![...geometryMode.options].some(option => option.value === value.geometryMode) ||
         !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
-        (Object.hasOwn(value, 'trainRest') && !['pulse','wait'].includes(value.trainRest)) ||
+        (Object.hasOwn(value, 'trainRest') && !['pulse','wait','still'].includes(value.trainRest)) ||
         (Object.hasOwn(value, 'tideRoot') && !validTideRoot(value.tideRoot)) ||
         (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
         (Object.hasOwn(value, 'voiceRoom') && typeof value.voiceRoom !== 'boolean') ||
@@ -308,8 +311,9 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       gesture.reset();
     }
     if (!followStrings.checked) return;
-    if (choose.value === 'train' && trainRest.value === 'wait') {
+    if (choose.value === 'train' && trainRest.value !== 'pulse') {
       trainArmed = true;
+      heldTrainBeats = 0;
       trainStringUntil = performance.now() + 2 * 60000 / Number(tempo.value);
     }
     // The audio clock may have reached the second note between animation frames.
@@ -543,7 +547,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       lastPointer = { x:pointer.x, y:pointer.y };
     }
     const mode = choose.value, score = scores[mode];
-    const waitForTrain = mode === 'train' && trainRest.value === 'wait';
+    const waitForTrain = mode === 'train' && trainRest.value !== 'pulse';
     const freshTrainTarget = target => !waitForTrain ||
       ((!Number.isFinite(target.lastSeen) || time - target.lastSeen <= CONFIG.lightScore.studies.freshMs) &&
        (!Number.isFinite(target.score) || target.score >= CONFIG.lightScore.studies.confidence));
@@ -570,9 +574,11 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       if (!available) {
         if (trainIdentity !== null) gesture.reset();
         trainIdentity = null;
+        heldTrainBeats = 0;
         if (time >= trainStringUntil) trainArmed = false;
       } else if (trainIdentity !== identity) {
         trainIdentity = identity;
+        heldTrainBeats = 0;
         gesture.reset();
         if (time >= trainStringUntil) trainArmed = false;
       }
@@ -633,7 +639,13 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       } else if (!stringBeat && mode !== 'tide') {
         const direction = gesture.onBeat(point, Number(travel.value) / 100);
         const answering = direction !== 'held';
-        if (waitForTrain && answering) trainArmed = true;
+        if (waitForTrain && answering) {
+          trainArmed = true;
+          heldTrainBeats = 0;
+        } else if (waitForTrain && trainRest.value === 'still' && trainArmed && time >= trainStringUntil) {
+          heldTrainBeats++;
+          if (heldTrainBeats === 2) trainArmed = false;
+        }
         const pulse = (point || mode === 'train') && (!waitForTrain || trainArmed) && score.beats.includes(beat % 4);
         if (pulse) {
           const degree = (Math.floor(beat / 4) + (point && point.y < .38 ? 2 : 0)) % score.notes.length;
@@ -650,8 +662,9 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
           glowStyle = answering && lastReply.palette ? lastReply : null;
           glowDirection = direction;
         }
+        const waitLabel = heldTrainBeats === 2 ? 'rest · two held beats' : 'waiting for movement';
         const description = waitForTrain && !trainArmed
-          ? score.title + ' · waiting for movement · ' + tempo.value + ' BPM'
+          ? score.title + ' · ' + waitLabel + ' · ' + tempo.value + ' BPM'
           : score.title + ' · ' + input + (point ? ' ' + direction : '') + (answering ? ' · ' + [lastReply.note, lastReply.harmonyNote].filter(Boolean).join(' + ') : '') + ' · ' + tempo.value + ' BPM';
         if (description !== status.textContent) report(description);
       }
@@ -784,8 +797,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       tide.reset();
       gesture.reset();
       mouth.reset();
-      trainIdentity = null;
-      trainArmed = false;
+      resetTrain();
     },
     setRadioActive(active) {
       if (radioActive === active) return;
@@ -804,7 +816,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, lo
       active: Boolean(bus || starting), template: choose.value, title: scores[choose.value].title, bpm: +tempo.value,
       ...(radioActive && voiceGain() < 1 ? { radioRoomDb: Math.round(20 * Math.log10(voiceGain())) } : {}),
       ...(bus && voiceGain() < 1 ? { voiceRoomDb: Math.round(20 * Math.log10(voiceGain())) } : {}),
-      ...(choose.value === 'train' ? { trainRest: trainRest.value, trainWaiting: trainRest.value === 'wait' && !trainArmed } : {}),
+      ...(choose.value === 'train' ? { trainRest: trainRest.value, trainWaiting: trainRest.value !== 'pulse' && !trainArmed } : {}),
       ...(choose.value === 'tide' ? { tideRoot: Number(tideRoot.value), tideRootName: pitchName(Number(tideRoot.value)) } : {}),
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),
       geometryMode: geometryMode.value, followStrings: followStrings.checked, stringReply: stringReply.value, travelPercent: +travel.value, lastReply: lastReply ? { ...lastReply, ...(lastReply.sourceNotes ? { sourceNotes: [...lastReply.sourceNotes] } : {}) } : null,
