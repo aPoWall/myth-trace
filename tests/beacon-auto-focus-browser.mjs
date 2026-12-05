@@ -84,13 +84,21 @@ test('Beacon auto focus follows measured stage anchors, clears on loss and exits
     assert.equal(await marker.getAttribute('data-target'), 'nose', 'still face remains selected beyond hold');
     await page.evaluate(() => { autoFocusTest.hand = true; });
     await target(/^(palm|tip)\.r$/);
-    const handTarget = await marker.getAttribute('data-target');
-    await page.evaluate(() => { autoFocusTest.hand = false; });
-    await page.waitForFunction(id => {
+    // Observe the actual loss paint in-page. Two separate automation calls can span
+    // the entire reacquisition grace period when a busy browser yields to the tracker.
+    const hiddenOnLoss = await page.evaluate(() => new Promise(resolve => {
       const node = document.querySelector('#mt-beacon-auto');
-      return !node || getComputedStyle(node).display === 'none' || node.dataset.target !== id;
-    }, handTarget, { timeout: 3000 });
-    assert.equal(await marker.isVisible(), false, 'loss hides the selected hand before choosing a replacement');
+      const observer = new MutationObserver(() => {
+        if (window.mythTraceStage.readFocusAnchors().some(a => a.source === 'hand')) return;
+        observer.disconnect();
+        clearTimeout(timeout);
+        resolve(!node.dataset.target && getComputedStyle(node).display === 'none');
+      });
+      const timeout = setTimeout(() => { observer.disconnect(); resolve(false); }, 5000);
+      observer.observe(node, {attributes:true});
+      autoFocusTest.hand = false;
+    }));
+    assert.equal(hiddenOnLoss, true, 'first loss paint hides the measured hand');
     await page.evaluate(() => { autoFocusTest.hand = true; });
     await target(/^(palm|tip)\.r$/);
     await page.evaluate(() => { autoFocusTest.hand = false; autoFocusTest.face = false; });
@@ -104,6 +112,12 @@ test('Beacon auto focus follows measured stage anchors, clears on loss and exits
     await marker.waitFor({ state: 'hidden' });
     await page.locator('#mt-beacon-face').waitFor({ state: 'visible', timeout: 5000 });
     assert.deepEqual(await page.evaluate(() => [autoFocusTest.camera, autoFocusTest.forbidden]), [1, 0]);
+    await mode.selectOption('pointer');
+    await page.mouse.move(301, 241);
+    await target(/^pointer$/);
+    assert.equal(await marker.getAttribute('data-source'),'pointer');
+    await mode.selectOption('face');
+    await marker.waitFor({state:'hidden'});
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
