@@ -33,8 +33,38 @@ try {
     const { bindBeaconScore } = await import('./beacon-score.js');
     let t = 10000;
     Object.defineProperty(performance, 'now', { configurable: true, value: () => t });
-    const ctx = new Proxy({}, { get: () => () => {}, set: () => true });
     async function harness(mode = 'pair') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 760;
+      const ctx = canvas.getContext('2d');
+      const draw = { segments: [] };
+      let path = [];
+      const begin = ctx.beginPath.bind(ctx),
+        move = ctx.moveTo.bind(ctx),
+        line = ctx.lineTo.bind(ctx),
+        stroke = ctx.stroke.bind(ctx);
+      ctx.beginPath = () => {
+        path = [];
+        begin();
+      };
+      function point(x, y) {
+        const m = ctx.getTransform();
+        return { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f };
+      }
+      ctx.moveTo = (x, y) => {
+        path.push({ kind: 'move', ...point(x, y) });
+        move(x, y);
+      };
+      ctx.lineTo = (x, y) => {
+        path.push({ kind: 'line', ...point(x, y) });
+        line(x, y);
+      };
+      ctx.stroke = () => {
+        if (path.some((p) => p.kind === 'line'))
+          draw.segments.push({ path: [...path], alpha: ctx.globalAlpha });
+        stroke();
+      };
       const panel = document.querySelector('#music-console').cloneNode(true);
       document.body.append(panel);
       panel.querySelector('[data-score-template]').value = 'tide';
@@ -49,9 +79,10 @@ try {
         linearRampToValueAtTime() {},
         exponentialRampToValueAtTime() {},
       });
+      let frozenAudioTime = null;
       const audio = {
         get currentTime() {
-          return t / 1000;
+          return frozenAudioTime ?? t / 1000;
         },
         createGain() {
           return {
@@ -115,6 +146,8 @@ try {
         last = '';
       function tick(ms = 20) {
         t += ms;
+        draw.segments = [];
+        ctx.clearRect(0, 0, 1200, 760);
         score.update(ctx, t, { camera: { active: false }, hands: [], poses: [], faces: [] }, null, 1200, 760);
         const r = score.snapshot().lastReply;
         const key = JSON.stringify(r);
@@ -126,20 +159,118 @@ try {
       function advance(ms) {
         for (let i = 0; i < Math.ceil(ms / 20); i++) tick();
       }
-      function hit(midi, name) {
-        score.stringPlayed({ midi, velocity: 1 }, name, 'Frame Strings', { x: 0.5, y: 0.5 });
+      function hit(midi, name, point = { x: 0.5, y: 0.5 }) {
+        score.stringPlayed({ midi, velocity: 1 }, name, 'Frame Strings', point);
       }
       async function close() {
         score.stop();
         panel.remove();
       }
-      return { panel, score, control, notes, changes, advance, hit, close };
+      return {
+        panel,
+        score,
+        control,
+        notes,
+        changes,
+        draw,
+        advance,
+        hit,
+        close,
+        freezeAudio() {
+          frozenAudioTime = t / 1000;
+        },
+        resumeAudio() {
+          frozenAudioTime = null;
+        },
+      };
     }
     function pair(h) {
       h.hit(48, 'C3');
       h.advance(250);
       h.hit(50, 'D3');
     }
+    const p1 = { x: 0.25, y: 0.3 },
+      p2 = { x: 0.75, y: 0.7 };
+    const lineFor = (h) =>
+      h.draw.segments.find(
+        (s) =>
+          s.path.length === 2 &&
+          s.path[0].kind === 'move' &&
+          s.path[1].kind === 'line' &&
+          Math.abs(s.path[0].x - 300) < 1 &&
+          Math.abs(s.path[0].y - 228) < 1,
+      ) || null;
+    async function setupLine() {
+      const h = await harness();
+      h.hit(48, 'C3', p1);
+      h.advance(260);
+      h.hit(50, 'D3', p2);
+      for (let i = 0; i < 200 && !h.changes.length; i++) h.advance(20);
+      return h;
+    }
+    const trace = await setupLine();
+    trace.advance(120);
+    const half = lineFor(trace);
+    trace.freezeAudio();
+    trace.advance(80);
+    const frozen = lineFor(trace);
+    trace.resumeAudio();
+    trace.advance(60);
+    const end = lineFor(trace);
+    trace.advance(200);
+    const fading = lineFor(trace);
+    trace.advance(240);
+    const expired = lineFor(trace);
+    await trace.close();
+    const cut = await setupLine();
+    cut.advance(100);
+    cut.hit(52, 'E3', { x: 0.1, y: 0.1 });
+    cut.advance(20);
+    const afterHit = lineFor(cut);
+    await cut.close();
+    const stoppedTrace = await setupLine();
+    stoppedTrace.advance(100);
+    stoppedTrace.score.stop();
+    stoppedTrace.advance(20);
+    const afterStop = lineFor(stoppedTrace);
+    await stoppedTrace.close();
+    const disabledTrace = await setupLine();
+    disabledTrace.advance(100);
+    const follow = disabledTrace.panel.querySelector('[data-score-follow-strings]');
+    follow.checked = false;
+    follow.dispatchEvent(new Event('change'));
+    disabledTrace.advance(20);
+    const afterDisable = lineFor(disabledTrace);
+    await disabledTrace.close();
+    const hiddenTrace = await setupLine();
+    hiddenTrace.advance(100);
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    hiddenTrace.advance(20);
+    const afterHidden = lineFor(hiddenTrace);
+    await hiddenTrace.close();
+    const plain = await harness('last');
+    plain.hit(48, 'C3', p1);
+    plain.advance(260);
+    plain.hit(50, 'D3', p2);
+    for (let i = 0; i < 200 && !plain.changes.length; i++) plain.advance(20);
+    plain.advance(120);
+    const singleLine = lineFor(plain);
+    await plain.close();
+    const traceResult = {
+      half,
+      frozen,
+      end,
+      fading,
+      expired,
+      afterHit,
+      afterStop,
+      afterDisable,
+      afterHidden,
+      singleLine,
+    };
     const normal = await harness();
     const pref = normal.score.preferences().stringReply;
     pair(normal);
@@ -196,6 +327,7 @@ try {
     const disabled = switched.changes.length === count;
     await switched.close();
     return {
+      traceResult,
       pref,
       phrase,
       scheduled,
@@ -211,6 +343,17 @@ try {
       disabled,
     };
   });
+  const tr = results.traceResult;
+  assert.ok(tr.half && tr.end && tr.fading, 'pair draws a visible line while growing and fading');
+  const end = tr.end.path[1],
+    half = tr.half.path[1];
+  assert.deepEqual(tr.frozen.path, tr.half.path, 'animation is driven by AudioContext time');
+  assert.ok(Math.abs(end.x - 900) < 2 && Math.abs(end.y - 532) < 2, 'line reaches second note coordinates');
+  assert.ok(half.x > 300 && half.x < 900 && half.y > 228 && half.y < 532, 'line progresses on both axes');
+  assert.ok(Math.abs((half.x - 300) / 600 - (half.y - 228) / 304) < 0.01, 'growth follows a straight line');
+  assert.ok(tr.fading.alpha < tr.end.alpha, 'line fades after arrival');
+  for (const key of ['expired', 'afterHit', 'afterStop', 'afterDisable', 'afterHidden', 'singleLine'])
+    assert.equal(tr[key], null, key + ' must have no line');
   assert.equal(results.pref, 'pair');
   assert.deepEqual(
     results.phrase.map((x) => [x.sourceNote, x.note, x.phraseStep]),

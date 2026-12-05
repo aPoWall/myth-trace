@@ -102,6 +102,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
   let pendingString = null;
   let previousString = null;
   let stringTail = null;
+  let stringTrace = null;
   let platformPhrase = null;
   let glowDirection = 'held';
   let lastReply = null;
@@ -123,7 +124,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     stringReply.disabled = !followStrings.checked;
     hint.hidden = !followStrings.checked;
     hint.textContent = stringReply.value === 'pair'
-      ? 'Play two different notes within one beat, then pause. Hear your rhythm one octave lower.'
+      ? 'Cross two strings within one beat, then pause. Light travels between the plucks as Beacon echoes your rhythm one octave lower.'
       : 'Pause after a string note to hear it one octave lower.';
   }
   function showMovementHint() {
@@ -226,6 +227,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
     gain.setTargetAtTime(volume * (pendingString ? .18 : 1), now, .025);
   }
   function cancelStringTail() {
+    stringTrace = null;
     if (!stringTail) return;
     if (bus.context.currentTime < stringTail.due) {
       stringTail.voice.disconnect();
@@ -285,12 +287,41 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       note(Math.max(0, first.midi - 12), .22 * first.velocity, shape, bus, now);
       const voice = note(Math.max(0, hit.midi - 12), .22 * hit.velocity, shape, bus, due);
       stringTail = { hit, due, voice, intervalMs };
+      if (first.point && hit.point) {
+        stringTrace = { from: first.point, to: hit.point, instrument: hit.instrument, start: now, due };
+      }
       showStringReply(first, score, time, 1, intervalMs);
     } else {
       note(Math.max(0, hit.midi - 12), .22 * hit.velocity, score);
       showStringReply(hit, score, time);
     }
     return true;
+  }
+  function drawStringTrace(ctx, width, height, color) {
+    if (!stringTrace) return;
+    const { from, to, start, due, instrument } = stringTrace;
+    const now = bus.context.currentTime;
+    const opacity = 1 - clamp((now - due) / .42, 0, 1);
+    if (!opacity || !stringIsActive(instrument)) {
+      stringTrace = null;
+      return;
+    }
+    const progress = clamp((now - start) / (due - start), 0, 1);
+    const x = (from.x + (to.x - from.x) * progress) * width;
+    const y = (from.y + (to.y - from.y) * progress) * height;
+    ctx.save();
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.globalAlpha = .8 * opacity;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(from.x * width, from.y * height);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.globalAlpha = opacity;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   function showStringReply(hit, score, time, step, intervalMs) {
     const midi = Math.max(0, hit.midi - 12);
@@ -525,6 +556,7 @@ export function bindBeaconScore({ panel, toggle, captureToggle, captureLabel, se
       }
       beat++; next = time + beatMs;
     }
+    drawStringTrace(ctx, width, height, score.color);
     const age = (time - glowAt) / 1250;
     if (!glowPoint || age >= 1) return;
     ctx.save(); ctx.translate(glowPoint.x*width, glowPoint.y*height);
