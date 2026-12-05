@@ -1,6 +1,6 @@
 import { createGeometryPresets } from './geometry-preset.js';
 import { bindSetupLibrary } from './setup-library.js';
-import { bindBeaconScore } from './beacon-score.js?v=portrait-mouth-20261205.1';
+import { bindBeaconScore } from './beacon-score.js?v=portrait-loop-20261205.1';
 import { studioOnly } from './studio-only.js';
 import { cueBuildDecision } from './cue-build.js';
 import { defaultGeometry, liveCuePatch, normalizeGeometry, normalizeShadow } from './geometry-mix.js';
@@ -39,7 +39,7 @@ import { bindStageLink } from './stage-link.js?v=voice-status-20261205.1';
 import { createBeaconStringsStage } from './beacon-strings-stage.js?v=duet-20261205.1';
 import { createSectorDeck, createSectorInput } from './kosmodrom.js?v=beacon-1';
 import { createSamplerSession } from './sampler-session.js?v=capture-level-20261205.1';
-import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=home-1';
+import { bindVoiceLoopPanel } from './voice-loop-panel.js?v=portrait-loop-20261205.1';
 import { createSamplerSceneSlots } from './sampler-scene-slots.js';
 import { createNonRepeatingClipSequence } from './non-repeating-clip-sequence.js';
 import { createPerformanceMapper } from './performance-mapping.js';
@@ -2227,6 +2227,7 @@ voiceLoopPanel = bindVoiceLoopPanel({
   root: $('#voice-looper'), micSelect, session: samplerSession, config: CONFIG.voiceLooper,
   refreshDevices: refreshCameraDevices,
   onVisibilityChange: updateStageTitle,
+  onCaptureChange: beaconScore.setVoiceCapture,
   async saveLoop(blob, state) {
     const clips = sampler.listClips();
     const used = clips.reduce((bytes, clip) => bytes + clip.size, 0);
@@ -8981,7 +8982,7 @@ else {
 if (restoredPerformance?.sceneOpen) setSceneConsole(true);
 resize();
 document.documentElement.dataset.server = 'published';
-const publicBuild = 'portrait-mouth-20261205.1';
+const publicBuild = 'portrait-loop-20261205.1';
 let checkingPublishedBuild = false;
 async function checkPublishedBuild() {
   if (document.hidden || checkingPublishedBuild) return;

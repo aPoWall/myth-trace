@@ -449,5 +449,7 @@
 
 .beacon-gesture-hint { color: #b6c8cd; font-size: .85em; align-self: center; }
 
-.beacon-score .beacon-string-follow { display: flex; align-items: center; gap: .5em; }
-.beacon-score .beacon-string-follow input { width: auto; margin: 0; }
+.beacon-score :is(.beacon-string-follow, .beacon-mouth-voice):not([hidden]) { display: flex; align-items: center; gap: .5em; }
+.beacon-score :is(.beacon-string-follow, .beacon-mouth-voice) input { width: auto; margin: 0; }
+
+.beacon-score label[hidden] { display: none; }

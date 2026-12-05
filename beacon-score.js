@@ -1,4 +1,4 @@
-import { createPortraitMouth } from './portrait-mouth.js?v=portrait-mouth-20261205.1';
+import { createPortraitMouth } from './portrait-mouth.js?v=portrait-loop-20261205.1';
 import { CONFIG } from './config.js';
 
 // Short musical phrases on the same output bus used by the local take recorder.
@@ -75,6 +75,8 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   const travelValue = panel.querySelector('[data-travel-value]');
   const gesture = createScoreGesture();
   const mouth = createPortraitMouth();
+  const mouthVoice = panel.querySelector('[data-score-mouth-voice]');
+  let voiceCapture = false;
   const transport = panel.querySelector('[data-score-start]');
   const storageKey = 'mythtrace.beacon.score.v1';
   let preferences = {};
@@ -86,6 +88,8 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   if (Number.isFinite(preferences.travel)) travel.value = clamp(preferences.travel, 3, 20);
   travelValue.textContent = travel.value;
   followStrings.checked = preferences.followStrings !== false;
+  mouthVoice.checked = preferences.mouthVoice !== false;
+  mouth.setSoundEnabled(mouthVoice.checked);
   if ([...geometryMode.options].some(option => option.value === preferences.geometryMode)) {
     geometryMode.value = preferences.geometryMode;
   }
@@ -99,12 +103,20 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   const voices = new Set();
 
   function showMovementHint() {
+    mouthVoice.closest('label').hidden = choose.value !== 'portrait';
     restBeats.closest('label').hidden = choose.value !== 'platform';
-    panel.querySelector('[data-score-movement-hint]').textContent = choose.value === 'platform'
-      ? 'Sweep, lift or lower, then pause. Two notes answer on successive beats.'
-      : choose.value === 'portrait'
-        ? 'With the camera on, close your mouth, then open it to hold A4. Close to release. Move up or down for other notes.'
-        : 'Move up for a higher note, down for a lower one.';
+    const hint = panel.querySelector('[data-score-movement-hint]');
+    if (choose.value === 'platform') {
+      hint.textContent = 'Sweep, lift or lower, then pause. Two notes answer on successive beats.';
+    } else if (choose.value !== 'portrait') {
+      hint.textContent = 'Move up for a higher note, down for a lower one.';
+    } else if (!mouthVoice.checked) {
+      hint.textContent = 'Open and close your mouth for light only. Move up or down for other notes.';
+    } else if (voiceCapture) {
+      hint.textContent = 'Voice Loop is recording. Your mouth controls light only.';
+    } else {
+      hint.textContent = 'With the camera on, close your mouth, then open it to hold A4. Close to release. Voice Loop recording pauses A4.';
+    }
   }
   function showVoicing(reply) {
     if (reply?.palette) {
@@ -124,7 +136,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
   function getPreferences() {
     return {
       template:choose.value, bpm:Number(tempo.value), level:Number(level.value),
-      restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, geometryMode:geometryMode.value,
+      mouthVoice:mouthVoice.checked, restBeats:Number(restBeats.value), travel:Number(travel.value), followStrings:followStrings.checked, geometryMode:geometryMode.value,
     };
   }
   function save() {
@@ -136,6 +148,7 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
         ![...geometryMode.options].some(option => option.value === value.geometryMode) ||
         !inRange(value.bpm, 36, 90) || !inRange(value.level, 0, 100) || !inRange(value.travel, 3, 20) ||
         (Object.hasOwn(value, 'restBeats') && !inRange(value.restBeats, 1, 2)) ||
+        (Object.hasOwn(value, 'mouthVoice') && typeof value.mouthVoice !== 'boolean') ||
         typeof value.followStrings !== 'boolean') throw new Error('Invalid Beacon score settings');
 
     mouth.reset();
@@ -145,6 +158,8 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     travel.value = value.travel;
     restBeats.value = String(value.restBeats ?? 1);
     followStrings.checked = value.followStrings;
+    mouthVoice.checked = value.mouthVoice !== false;
+    mouth.setSoundEnabled(mouthVoice.checked && !voiceCapture);
     geometryMode.value = value.geometryMode;
     travelValue.textContent = travel.value;
     panel.querySelector('[data-bpm-value]').textContent = tempo.value;
@@ -350,14 +365,13 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     if (platformPhrase && point && platformPhrase.identity !== identity) platformPhrase = null;
     const mouthFace = mode === 'portrait' && !livePointer && !pendingString && tracking.camera?.active !== false
       && face?.score >= CONFIG.lightScore.faceLinks.minScore ? face : null;
-    const mouthPlaying = mouth.update(mouthFace, time, bus);
-    if (mouthPlaying) {
+    if (mouth.update(mouthFace, time, bus)) mouth.draw(ctx, mouthFace, width, height, score.color);
+    if (mouth.sounding) {
       if (status.textContent !== 'Portrait halo · mouth · A4') {
         lastReply = { direction: 'open', input: 'mouth', midi: 69, note: 'A4' };
         gesture.reset();
         report('Portrait halo · mouth · A4');
       }
-      mouth.draw(ctx, mouthFace, width, height, score.color);
       return;
     }
     if (status.textContent === 'Portrait halo · mouth · A4') report('Portrait halo · mouth released');
@@ -425,6 +439,17 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
     showVoicing();
     save();
   };
+  function setVoiceCapture(active) {
+    if (voiceCapture === active) return;
+    voiceCapture = active;
+    mouth.setSoundEnabled(mouthVoice.checked && !voiceCapture);
+    showMovementHint();
+  }
+  mouthVoice.onchange = () => {
+    mouth.setSoundEnabled(mouthVoice.checked && !voiceCapture);
+    showMovementHint();
+    save();
+  };
   followStrings.onchange = () => {
     forgetString();
     if (lastReply?.input === 'string') lastReply = null;
@@ -475,10 +500,10 @@ export function bindBeaconScore({ panel, toggle, session, storage, announce, str
       const platform = template === 'platform';
       restorePreferences({
         version: 1, template, bpm: scores[template].bpm, level: 42, travel: platform ? 4 : 6,
-        restBeats: platform ? 2 : 1, followStrings: true, geometryMode: 'frost',
+        mouthVoice: mouthVoice.checked, restBeats: platform ? 2 : 1, followStrings: true, geometryMode: 'frost',
       });
     },
-    update, stop, stringPlayed, active: () => Boolean(bus || starting),
+    update, stop, setVoiceCapture, stringPlayed, active: () => Boolean(bus || starting),
     snapshot: () => ({
       active: Boolean(bus || starting), template: choose.value, bpm: +tempo.value,
       ...(choose.value === 'platform' ? { phrasePhase: platformPhase(), restBeats: Number(restBeats.value) } : {}),

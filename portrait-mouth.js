@@ -2,7 +2,7 @@
 // the next attack so a newly acquired face or a resumed tab starts quietly.
 export function createPortraitMouth() {
   let faceId = null, lastSeen = -Infinity, openedAt = null;
-  let armed = false, voice = null;
+  let armed = false, holding = false, soundArmed = false, soundEnabled = true, voice = null;
 
   function release() {
     if (!voice) return;
@@ -14,9 +14,17 @@ export function createPortraitMouth() {
     voice = null;
   }
 
+  function setSoundEnabled(enabled) {
+    if (soundEnabled === enabled) return;
+    soundEnabled = enabled;
+    soundArmed = false;
+    release();
+  }
+
   function reset() {
     release();
     faceId = null;
+    holding = soundArmed = false;
     lastSeen = -Infinity;
     armed = false;
     openedAt = null;
@@ -32,18 +40,25 @@ export function createPortraitMouth() {
     }
     if (face.id !== faceId || face.lastSeen - lastSeen > 400 || face.lastSeen < lastSeen) reset();
     faceId = face.id;
-    if (lastSeen === face.lastSeen) return Boolean(voice);
+    if (lastSeen === face.lastSeen) return holding;
     lastSeen = face.lastSeen;
     if (opening <= .10) {
       release();
+      holding = false;
       armed = true;
+      soundArmed = soundEnabled;
       openedAt = null;
       return false;
     }
-    if (!voice) {
+    if (!holding) {
       if (!armed || opening <= .24) { openedAt = null; return false; }
       openedAt ??= lastSeen;
       if (lastSeen - openedAt < 120) return false;
+      holding = true;
+      armed = false;
+    }
+    if (!voice && soundArmed && soundEnabled) {
+      soundArmed = false;
       const gain = bus.context.createGain();
       const oscillator = bus.context.createOscillator();
       gain.gain.value = 0;
@@ -57,8 +72,8 @@ export function createPortraitMouth() {
       };
       oscillator.start();
       voice = { oscillator, gain };
-      armed = false;
     }
+    if (!voice) return holding;
     const now = bus.context.currentTime;
     const level = .015 + .04 * Math.min(1, opening);
     voice.gain.gain.cancelScheduledValues(now);
@@ -93,5 +108,5 @@ export function createPortraitMouth() {
     ctx.restore();
   }
 
-  return { update, reset, draw };
+  return { update, reset, draw, setSoundEnabled, get sounding() { return Boolean(voice); } };
 }

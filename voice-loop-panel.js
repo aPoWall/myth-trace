@@ -1,6 +1,6 @@
 import { createVoiceLooper } from './voice-looper.js';
 
-export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDevices, saveLoop, onVisibilityChange }) {
+export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDevices, saveLoop, onVisibilityChange, onCaptureChange }) {
   const button = name => root.querySelector('[data-loop-' + name + ']');
   const record = button('record');
   const device = button('device');
@@ -18,6 +18,7 @@ export function bindVoiceLoopPanel({ root, micSelect, session, config, refreshDe
   const engine = createVoiceLooper({
     config, getAudioContext: session.getAudioContext, getOutputDestination: session.getOutputDestination,
     onStatus(state) {
+      onCaptureChange?.(['requesting', 'recording', 'finishing'].includes(state.phase));
       if (['layer-added', 'layer-removed', 'cleared', 'effect-changed'].includes(state.lastEvent)) revision++;
       notice = '';
       clearRequested = false;
