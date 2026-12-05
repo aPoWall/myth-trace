@@ -22,7 +22,7 @@ export function bindFaceInput(root, walk, signal) {
   layer.id = 'mt-beacon-face';
   layer.setAttribute('aria-hidden', 'true');
   layer.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1999;pointer-events:none;display:none';
-  layer.innerHTML = '<g fill="none" stroke="#d9adff"><path stroke-opacity=".6"/><circle r="9"/><circle r="2" fill="#ecceff"/></g><text fill="#ecceff" font-family="monospace" font-size="12">AGENT · ЛИЦО</text>';
+  layer.innerHTML = '<g fill="none" stroke="#d9adff"><path stroke-opacity=".6"/><circle r="9"/><circle r="2" fill="#ecceff"/></g><text fill="#ecceff" font-family="monospace" font-size="12">AGENT.R</text>';
   const path = layer.querySelector('path');
   const circles = layer.querySelectorAll('circle');
   const label = layer.querySelector('text');

@@ -1,4 +1,4 @@
-import { bindFaceInput } from './beacon-face-input.js?v=face-input-20261205.1';
+import { bindFaceInput } from './beacon-face-input.js?v=face-input-20261205.2';
 import { readRecordingState } from './recording-state.js';
 
 const recordingNames = { video:'ВИДЕО', 'voice-loop':'ГОЛОС', sampler:'СЕМПЛ', 'voice-game':'ФРАЗА', score:'ПАРТИТУРА', geometry:'ГЕОМЕТРИЯ' };
