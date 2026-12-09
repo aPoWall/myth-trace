@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>MYTH TRACE – тело становится сигналом | Александр Поваляев</title>
-  <meta name="description" content="Перформанс Александра Поваляева, инструменты Myth Trace и String Field, звуковые работы и карта исследований. Играй жестом, слушай партитуру, следи за сигналом.">
+  <meta name="description" content="Перформанс Александра Поваляева, Shaper Field и String Field. Открой Beacon Live и попробуй движение указателем, затем собери свою партитуру.">
   <meta name="author" content="Александр Поваляев · AI Mindset">
+  <meta name="mythtrace-case-revision" content="case-beacon-20261209.1">
   <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
   <meta name="theme-color" content="#08090a">
   <link rel="canonical" href="https://apowall.github.io/myth-trace/case/">
@@ -16,14 +17,15 @@
   <meta property="og:locale" content="ru_RU">
   <meta property="og:url" content="https://apowall.github.io/myth-trace/case/">
   <meta property="og:title" content="MYTH TRACE – пока ты движешься, я знаю, где ты">
-  <meta property="og:description" content="Перформанс Александра Поваляева, инструменты Myth Trace и String Field, звуковые работы и карта исследований. Играй жестом, слушай партитуру, следи за сигналом.">
+  <meta property="og:description" content="Перформанс Александра Поваляева, Shaper Field и String Field. Открой Beacon Live и попробуй движение указателем, затем собери свою партитуру.">
   <meta property="og:image" content="https://apowall.github.io/myth-trace/case/og-myth-trace-v3.png">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Тело, рука и лицо в поле трекинга Myth Trace">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MYTH TRACE – пока ты движешься, я знаю, где ты">
-  <meta name="twitter:description" content="Перформанс Александра Поваляева, инструменты Myth Trace и String Field, звуковые работы и карта исследований. Играй жестом, слушай партитуру, следи за сигналом.">
+  <meta name="twitter:description" content="Перформанс Александра Поваляева, Shaper Field и String Field. Открой Beacon Live и попробуй движение указателем, затем собери свою партитуру.">
   <meta name="twitter:image" content="https://apowall.github.io/myth-trace/case/og-myth-trace-v3.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"CreativeWork","name":"MYTH TRACE","alternateName":"MythTrace","creator":{"@type":"Person","name":"Александр Поваляев","url":"https://t.me/alex_named"},"publisher":{"@type":"Person","name":"Alexander Povaliaev","url":"https://t.me/alex_named"},"inLanguage":"ru","url":"https://apowall.github.io/myth-trace/case/","image":"https://apowall.github.io/myth-trace/case/og-myth-trace-v3.png","description":"Браузерное произведение, в котором руки играют звук, камера режет тело на кадры, а пауза оставляет след.","keywords":["video art","interactive installation","WebGL2","body tracking","hand tracking","sound art"]}</script>
   <style>
@@ -47,6 +49,29 @@
     .section{position:relative;border-top:1px solid var(--line);background:var(--bg);overflow:clip}.section::after{content:"";position:absolute;z-index:8;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--paper),transparent);opacity:.24;transform:translateX(-55%);transition:transform 1.4s cubic-bezier(.16,.8,.2,1)}.section:has(.is-visible)::after{transform:translateX(55%)}.wrap{width:min(1640px,100%);margin:auto;padding:clamp(86px,10vw,170px) clamp(20px,6vw,104px)}.tag{margin:0 0 23px;color:var(--signal);font:500 9px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase}.display{max-width:1200px;margin:0;font-family:var(--sans);font-size:clamp(38px,6.2vw,112px);font-weight:500;line-height:.96;letter-spacing:-.075em;text-wrap:balance}.lede{max-width:720px;margin:28px 0 0;color:#adb2b1;font-size:clamp(16px,1.5vw,22px);line-height:1.62}
     .premise .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(310px,.58fr);gap:clamp(50px,9vw,160px)}.signal-map{align-self:end;border-top:1px solid var(--line)}.signal-map__row{display:grid;grid-template-columns:90px 1fr auto;gap:17px;align-items:center;min-height:68px;border-bottom:1px solid var(--line);font:500 9px/1.45 var(--mono);text-transform:uppercase}.signal-map__row b{color:var(--signal);font-weight:500}.signal-map__row span{color:#c7cac8}.signal-map__row output{color:var(--faint)}
     .stage{padding:0 clamp(0px,2vw,34px) clamp(70px,8vw,130px)}.stage__frame{position:relative;min-height:min(67vw,900px);overflow:hidden;border:1px solid var(--line);background:#020303}.stage__frame video,.stage__frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) sepia(.12) contrast(1.18) brightness(.78)}.stage__frame::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,7,.06),rgba(5,6,7,.12) 47%,rgba(5,6,7,.82)),repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.17) 4px)}.stage__label{position:absolute;z-index:2;padding:7px 9px;border:1px solid rgba(238,240,237,.48);background:rgba(6,7,8,.42);color:#e7e9e7;font:500 8px/1 var(--mono);text-transform:uppercase}.stage__label::after{content:"";position:absolute;left:50%;top:100%;height:28px;border-left:1px solid rgba(238,240,237,.38)}.stage__label--face{top:31%;right:21%}.stage__label--hand{top:58%;left:45%}.stage__label--body{top:48%;left:17%}.stage__copy{position:absolute;z-index:3;left:clamp(20px,6vw,105px);right:clamp(20px,6vw,105px);bottom:clamp(27px,5vw,73px);display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.38fr);align-items:end;gap:40px}.stage__copy h2{max-width:960px;margin:0;font-size:clamp(39px,6.2vw,105px);font-weight:500;line-height:.94;letter-spacing:-.075em}.stage__copy p{margin:0;color:#d2d5d2;font-size:14px;line-height:1.6}.stage__hint{position:absolute;z-index:3;right:20px;top:20px;color:#b7bbb9;font:500 8px/1.5 var(--mono);text-align:right;text-transform:uppercase}
+
+    #field,#beacon{scroll-margin-top:50px}
+    .beacon-guide{--mono:"IBM Plex Mono",Menlo,Consolas,monospace;text-transform:none;max-width:1480px;margin:0 auto;padding:clamp(23px,3.8vw,56px) clamp(18px,4vw,60px) clamp(28px,4vw,60px)}
+    .beacon-guide__grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:start;gap:clamp(22px,4vw,58px)}
+    .beacon-guide .tag{margin-bottom:10px}
+    .beacon-guide h2{margin:0;font:650 clamp(25px,3.4vw,48px)/1.04 var(--mono);letter-spacing:-.045em}
+    .beacon-guide__lede{max-width:54ch;margin:12px 0 15px;color:var(--paper);font:400 14px/1.5 var(--mono)}
+    .beacon-guide__steps{margin:13px 0;padding-inline-start:24px;color:var(--paper);font:400 12px/1.55 var(--mono)}
+    .beacon-guide__steps li+li{margin-top:7px}
+    .beacon-guide__steps li::marker{color:var(--signal)}
+    .beacon-guide kbd{font:inherit;border:1px solid var(--line);padding:0 4px}
+    .beacon-guide__figure{margin:0;border:1px solid var(--line);background:#070809}
+    .beacon-guide__figure img{display:block;width:100%;height:auto}
+    .beacon-guide__figure figcaption{padding:9px 10px;border-top:1px solid var(--line);color:var(--muted);font:400 10px/1.4 var(--mono)}
+    .beacon-guide__help{border-top:1px solid var(--line);margin-top:13px;padding-top:9px;color:var(--muted);font:400 12px/1.5 var(--mono)}
+    .beacon-guide__help summary{color:var(--paper);cursor:pointer}
+    .beacon-guide__help summary:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+    .beacon-guide__help ul{padding-inline-start:19px;margin:8px 0 2px}
+    .beacon-guide__help li+li{margin-top:4px}
+    .beacon-guide__links{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font:500 11px/1.35 var(--mono)}
+    .beacon-guide__links a{padding:7px 0;text-underline-offset:.2em}
+    .beacon-guide__build{display:flex;flex-wrap:wrap;gap:5px 14px;margin:0;color:var(--muted);font:400 10px/1.55 var(--mono);overflow-wrap:anywhere}
+    @media(max-width:780px){.beacon-guide__grid{grid-template-columns:1fr;gap:17px}}
     .grammar{background:var(--bg2)}.grammar .wrap{padding-top:0}.grammar__header{display:grid;grid-template-columns:.7fr 1.3fr;border-bottom:1px solid var(--line)}.grammar__header>*{padding:32px clamp(20px,3vw,50px)}.grammar__header .tag{margin:0}.grammar__header p:last-child{margin:0;border-left:1px solid var(--line);color:var(--muted);font:400 11px/1.6 var(--mono)}.grammar__grid{display:grid;grid-template-columns:repeat(4,1fr)}.grammar__item{position:relative;min-height:300px;padding:clamp(24px,3vw,47px);border-right:1px solid var(--line);overflow:hidden}.grammar__item:last-child{border-right:0}.grammar__item::after{content:attr(data-index);position:absolute;right:-.08em;bottom:-.23em;color:rgba(235,238,235,.035);font:500 170px/1 var(--sans)}.grammar__item b{display:block;color:var(--signal);font:500 9px/1 var(--mono);letter-spacing:.11em}.grammar__item h3{margin:42px 0 0;font-size:clamp(23px,2.1vw,36px);font-weight:500;line-height:1.04;letter-spacing:-.06em}.grammar__item p{position:relative;z-index:1;margin:17px 0 0;color:var(--muted);font-size:14px;line-height:1.58}
     .evidence{background:#060708}.evidence .wrap{padding-left:clamp(12px,2vw,32px);padding-right:clamp(12px,2vw,32px)}.evidence__head{display:flex;align-items:end;justify-content:space-between;gap:30px;padding:0 clamp(8px,3vw,50px) 35px;overflow:visible}.evidence__head.reveal{clip-path:none}.evidence__head .display{max-width:1120px;font-size:clamp(44px,6.8vw,124px);overflow-wrap:normal}.evidence__head p:last-child{max-width:440px;margin:0;color:var(--muted);font:400 11px/1.7 var(--mono)}.mosaic{display:grid;grid-template-columns:1.15fr .86fr .86fr;grid-template-rows:420px 320px;gap:1px;background:var(--line)}.tile{position:relative;margin:0;overflow:hidden;background:#111}.tile:first-child{grid-row:1/3}.tile:nth-child(4){grid-column:2/4}.tile img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) sepia(.1) contrast(1.12);transition:transform .8s cubic-bezier(.2,.8,.2,1),filter .35s}.tile:hover img{transform:scale(1.055);filter:grayscale(.45) sepia(.14) contrast(1.18)}.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 48%,rgba(4,5,6,.88))}.tile figcaption{position:absolute;z-index:2;left:15px;right:15px;bottom:13px;display:flex;justify-content:space-between;gap:20px;padding:8px 10px;background:rgba(6,7,8,.68);font:500 8px/1.45 var(--mono);letter-spacing:.07em}.tile figcaption span{max-width:48%;color:var(--muted);text-align:right}.screen-sequence{display:flex;height:430px;margin-top:1px;gap:1px;background:var(--line);overflow:hidden}.screen-sequence__item{position:relative;flex:1 1 0;margin:0;overflow:hidden;background:#08090a;transition:flex .8s cubic-bezier(.16,.8,.2,1)}.screen-sequence__item:hover{flex:1.75 1 0}.screen-sequence__item img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.2) brightness(.73);transition:transform .9s cubic-bezier(.16,.8,.2,1),filter .6s}.screen-sequence__item:hover img{transform:scale(1.06);filter:grayscale(.35) contrast(1.18) brightness(.9)}.screen-sequence__item::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,7,.12),rgba(5,6,7,.82))}.screen-sequence__item figcaption{position:absolute;z-index:2;left:20px;right:20px;bottom:20px}.screen-sequence__item b{display:block;color:var(--signal);font:500 8px/1 var(--mono);letter-spacing:.1em}.screen-sequence__item strong{display:block;max-width:390px;margin-top:14px;font-size:clamp(20px,2.1vw,36px);font-weight:500;line-height:1;letter-spacing:-.05em}.screen-sequence__item span{display:block;max-width:390px;margin-top:12px;color:#bec2c0;font:400 9px/1.55 var(--mono);opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}.screen-sequence__item:hover span{opacity:1;transform:none}
     .voice-section{background:var(--bg2)}.voice-grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(360px,1.18fr);border:1px solid var(--line)}.voice-copy,.voice-console{padding:clamp(27px,4.5vw,70px)}.voice-copy{display:flex;min-height:620px;flex-direction:column;justify-content:space-between}.voice-copy h2{margin:0;font-size:clamp(43px,6vw,98px);font-weight:500;line-height:.92;letter-spacing:-.075em}.voice-copy blockquote{max-width:600px;margin:50px 0 0;color:#aeb3b1;font-size:clamp(17px,1.5vw,22px);line-height:1.63}.voice-note{max-width:610px;margin:28px 0 0;padding-top:24px;border-top:1px solid var(--line);color:#777d7b;font:400 10px/1.7 var(--mono)}.voice-console{display:flex;flex-direction:column;border-left:1px solid var(--line);background:#08090a}.console-head{display:flex;justify-content:space-between;gap:20px;padding-bottom:14px;border-bottom:1px solid var(--line);font:500 9px/1.3 var(--mono);text-transform:uppercase}.console-head span{color:var(--muted)}.track{display:grid;grid-template-columns:auto 1fr auto;gap:17px;align-items:center;padding:24px 0;border-bottom:1px solid var(--line)}.track button{width:58px;height:58px;border:1px solid var(--paper);background:var(--paper);color:var(--bg);cursor:pointer;font:600 9px/1 var(--mono);text-transform:uppercase}.track button:hover{background:var(--signal)}.track strong,.track small{display:block}.track strong{font:500 12px/1.4 var(--mono)}.track small{margin-top:5px;color:var(--muted);font:400 9px/1.4 var(--mono)}.track time{color:var(--signal);font:500 10px var(--mono)}.wave{display:grid;grid-template-columns:repeat(32,1fr);align-items:center;gap:3px;height:76px;margin-top:32px}.wave i{height:var(--h);background:#777d7b;transform-origin:center;transition:background .2s}.wave.is-on i{background:var(--paper);animation:wave .8s ease-in-out infinite alternate}.wave i:nth-child(3n){animation-delay:-.2s}.wave i:nth-child(4n){animation-delay:-.45s}.poem{margin-top:auto;padding-top:34px;color:#858b89;font:400 11px/1.8 var(--mono);white-space:pre-line}.privacy{margin-top:24px;padding-top:15px;border-top:1px solid var(--line);color:var(--faint);font:400 9px/1.55 var(--mono);text-transform:uppercase}
@@ -70,6 +95,7 @@
     @media(max-width:680px){.pointer-cursor{display:none}.hero__modes button{padding:0 9px;font-size:7px}.philosophy{min-height:auto}.philosophy__lines p{font-size:clamp(43px,14vw,72px)}.philosophy__panel{min-height:430px}.philosophy__probe{width:94px;height:122px}.stack-lattice{grid-template-columns:1fr}.stack-node{min-height:225px}.stack-node h3{font-size:34px}.format-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.format-card{flex:0 0 82vw;min-height:430px;scroll-snap-align:start}.format-note{display:block}.format-note span{display:block;margin-top:8px;text-align:left}.format-entry{padding:20px}.format-entry .btn{width:100%}.code-receipt pre{font-size:9px}.section:nth-of-type(n) .reveal{transform:translateY(22px);clip-path:none}.section .reveal.is-visible{transform:none;clip-path:inset(0)}}
     @media(max-width:1000px){.philosophy .wrap,.stack-idea{grid-template-columns:1fr}.philosophy__panel{min-height:680px}.gesture-route{grid-template-columns:repeat(2,1fr)}.gesture-route__node::after{display:none!important}.stack-idea__copy{border-right:0;border-bottom:1px solid var(--line)}.screen-sequence{height:390px}.screen-sequence__item span{opacity:1;transform:none}}
     @media(max-width:680px){.philosophy .wrap{gap:50px}.philosophy__lines .tag{font-size:8px}.philosophy__lines h2{font-size:clamp(48px,15vw,76px)}.philosophy__lines .philosophy__argument{font-size:15px}.philosophy__panel{min-height:590px}.philosophy__screen--a{width:52%;height:24%}.philosophy__screen--b{left:5%;width:39%;height:28%}.philosophy__screen--c{right:3%;width:36%;height:22%}.philosophy__probe{width:116px;height:158px}.philosophy__probe::after{left:calc(100% + 13px);width:38px;height:38px}.philosophy__status{right:8px;bottom:38px;max-width:190px}.screen-sequence{height:440px;overflow-x:auto;scroll-snap-type:x mandatory}.screen-sequence__item{flex:0 0 78vw;scroll-snap-align:start}.gesture-route{grid-template-columns:1fr}.gesture-route__node{min-height:150px}.stack-idea__copy,.stack-idea__code{padding:36px 20px}}
+    @media(max-width:680px){.topbar__nav a[href="#beacon"]{display:grid}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.boot,.pointer-echo,.pointer-probe,.pointer-cursor{display:none}.topbar__state::before,.wave.is-on i,::view-transition-old(root),::view-transition-new(root){animation:none!important}.reveal{opacity:1;transform:none!important;filter:none;clip-path:none!important;transition:none}.tile img,.btn,.hero__video,.philosophy__screen,.screen-sequence__item{transition:none}.stage__frame video,.hero__video,.philosophy__video{display:none}}
   </style>
 </head>
@@ -78,7 +104,7 @@
   <div class="boot" id="boot" aria-hidden="true"><div class="boot__mark"></div><span>initialising public signal field</span></div>
   <header class="topbar">
     <a class="topbar__brand" href="../" aria-label="Alex Named – Myth Trace"><span><b>ALEX NAMED</b> / LIVE VIDEO ART</span></a>
-    <nav class="topbar__nav" aria-label="Главное меню"><a href="#field">field</a><a href="#voice">voice</a><a href="#score">score</a><a href="?view=map#audio/strings">ecosystem</a><a href="../">enter tool ↗</a></nav>
+    <nav class="topbar__nav" aria-label="Главное меню"><a href="#field">field</a><a href="#beacon">beacon</a><a href="#voice">voice</a><a href="#score">score</a><a href="?view=map#audio/strings">ecosystem</a><a href="../">enter tool ↗</a></nav>
     <span class="topbar__state">public field / live</span>
   </header>
 
@@ -128,6 +154,43 @@
     </section>
 
     <section class="section stage" id="field" aria-label="Живая сцена">
+      <section class="beacon-guide" id="beacon" aria-labelledby="beacon-title">
+        <div class="beacon-guide__grid">
+          <div>
+            <p class="tag">Shaper Field · вход в сцену</p>
+            <h2 id="beacon-title">Beacon Live</h2>
+            <p class="beacon-guide__lede">Beacon показывает, откуда сцена берёт движение, и подсвечивает выбранную цель. Указатель, лицо и автоматический выбор цели доступны в <b>AGENT INPUT</b>.</p>
+            <a class="btn btn--solid" id="open-beacon" href="../?home=1&amp;beacon=1" target="_blank" rel="noopener">Открыть Beacon ↗</a>
+            <ol class="beacon-guide__steps">
+              <li><b>Без камеры.</b> Нажми <b>Start pointer</b>, раскрой Beacon и выбери <b>Указатель</b>. Проведи мышью по сцене.</li>
+              <li><b>С камерой.</b> В сцене нажми <kbd>C</kbd>, выбери <b>Лицо</b> и включи <b>Эхо жеста</b>. Поворот головы раскрывает дугу. В покое она сжимается, при потере лица исчезает.</li>
+            </ol>
+          </div>
+          <div>
+            <figure class="beacon-guide__figure">
+              <img src="field-stills/beacon-pointer-v1.jpg" width="1024" height="604" alt="Публичная сцена Myth Trace с раскрытым Beacon Live в режиме «Указатель»" decoding="async">
+              <figcaption>Кадр из публичной сцены · режим «Указатель» · камера и звук выключены</figcaption>
+            </figure>
+            <details class="beacon-guide__help">
+              <summary>Пульт и видеопоток</summary>
+              <ul>
+                <li>В сцене пульт открывается через <b>Setup → Beacon Live</b>. Нижняя кнопка <b>Start Beacon</b> запускает световую партитуру.</li>
+                <li><b>Нет видеопотока</b> – <b>Retry</b> повторяет подключение выбранной камеры. <b>Кадры в норме</b> относится к отрисовке сцены.</li>
+                <li><b>Жду лицо в кадре</b> – видео приходит. Повернись к камере.</li>
+                <li><b>Камера остановлена</b> – подключи её вручную через <kbd>C</kbd>.</li>
+              </ul>
+            </details>
+          </div>
+        </div>
+        <nav class="beacon-guide__links" aria-label="Другие инструменты Myth Trace">
+          <a href="../strings/">String Field v8 ↗</a>
+          <a href="../room.html">Room Score ↗</a>
+          <a href="../?panel=setups">Saved setups ↗</a>
+          <a href="?view=map#audio/strings">Звуковой атлас ↗</a>
+          <a href="#score">Партитура ↓</a>
+        </nav>
+        <p class="beacon-guide__build"><span>Кейс <code>case-beacon-20261209.1</code></span><a id="stage-edition" href="../edition.json">Манифест сцены ↗</a></p>
+      </section>
       <div class="stage__frame reveal">
         <img src="mythtrace-performance-poster.jpg" alt="Проекция MythTrace на экране">
         <video id="performance-loop" muted loop playsinline preload="metadata" poster="mythtrace-performance-poster.jpg" aria-label="Короткий фрагмент перформанса MythTrace"><source src="mythtrace-performance-loop.mp4" type="video/mp4"></video>
@@ -249,6 +312,16 @@
     (()=>{
       if (new URLSearchParams(location.search).get('view') === 'map') return;
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const stageEdition=document.getElementById('stage-edition');
+      fetch(stageEdition.href,{cache:'no-store',credentials:'omit',mode:'same-origin'})
+        .then(response=>response.ok?response.json():null)
+        .then(edition=>{
+          if(typeof edition?.stamp==='string' && /^[a-z\d._-]{1,80}$/i.test(edition.stamp)){
+            stageEdition.textContent='Сцена '+edition.stamp+' ↗';
+          }
+        })
+        .catch(()=>{});
+
       const boot=document.getElementById('boot');
       addEventListener('load',()=>setTimeout(()=>boot.classList.add('ready'),reduced?0:260),{once:true});
 
