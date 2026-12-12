@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="ru" translate="no">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
   <link rel="icon" href="data:,">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Echo Wall</title>
-<meta name="description" content="Echo Wall – стена слушает комнату и видит тело. Чернила текут под музыку, а через несколько секунд стена отвечает эхом вместе с силуэтом того же момента.">
+<meta name="description" content="Echo Wall – a wall that listens to the room and sees the body. Ink flows with the music, and a few seconds later the wall answers with an echo and the silhouette of that moment.">
 <link rel="canonical" href="https://echo-wall.lab.aimindset.org/">
-<meta property="og:title" content="ECHO WALL · стена слушает комнату и отвечает эхом">
-<meta property="og:description" content="Камера видит тело, микрофон слышит комнату. Через несколько секунд стена повторяет услышанное эхом вместе с силуэтом того же момента.">
+<meta property="og:title" content="ECHO WALL · a wall that listens to the room and answers with an echo">
+<meta property="og:description" content="The camera sees the body, the microphone hears the room. A few seconds later the wall repeats what it heard as an echo, together with the silhouette of that moment.">
 <meta property="og:url" content="https://echo-wall.lab.aimindset.org/play/">
 <meta property="og:image" content="https://echo-wall.lab.aimindset.org/og-echo-wall.png?v=1">
 <meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Echo Wall: силуэт в чернилах и кольца звука на стене">
+<meta property="og:image:alt" content="Echo Wall: an ink silhouette and sound rings on the wall">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://echo-wall.lab.aimindset.org/og-echo-wall.png?v=1">
 <style>
@@ -79,6 +79,11 @@
   #panel .p-foot button:hover { border-color: var(--ink); }
   #panel .p-status { margin-top: 6px; color: var(--ink); }
   #panel .p-link { width: 100%; margin-top: 6px; font: inherit; font-size: 10px; color: var(--ink); background: transparent; border: 1px solid rgba(225,230,235,.2); padding: 3px 5px; }
+  #panel .p-meter { position: relative; display: block; height: 6px; background: rgba(225,230,235,.1); }
+  #panel .p-meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--dim); transition: width .12s linear; }
+  #panel .p-meter.open i { background: var(--ink); }
+  #panel .p-meter b { position: absolute; top: -3px; width: 1px; height: 12px; background: #e07a5f; }
+  #panel .p-row:has(.p-meter) .p-val { letter-spacing: 0; }
 </style>
 </head>
 <body>
@@ -86,18 +91,18 @@
 <video id="video" playsinline muted></video>
 <div id="gate">
   <div>
-    <button id="start" type="button">Echo Wall · камера и звук</button>
-    <small>F – полный экран · H – скрыть · ⇧ – настройки · X – выключить всё</small>
+    <button id="start" type="button">Echo Wall · camera and sound</button>
+    <small>F fullscreen · H hide · ⇧ settings · X all off</small>
   </div>
 </div>
 <div id="card"></div>
 <div id="hud">
   <div class="title">Echo Wall</div>
   <div class="row" id="st-scenes"></div>
-  <div class="row" id="st-cam">C камера · выкл</div>
-  <div class="row" id="st-mic">A звук · выкл <span id="meter"><i></i><i></i><i></i><i></i></span></div>
+  <div class="row" id="st-cam">C camera · off</div>
+  <div class="row" id="st-mic">A sound · off <span id="meter"><i></i><i></i><i></i><i></i></span></div>
   <div class="row" id="st-echo"></div>
-  <div class="row" id="st-look">1–4 палитра · 0 дрейф · [ ] память · G призрак · V камера</div>
+  <div class="row" id="st-look"></div>
   <div class="row" id="st-fx"></div>
   <div class="row" id="st-fps"></div>
 </div>

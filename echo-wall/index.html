@@ -97,6 +97,8 @@
   .layer p { margin: 0; color: var(--copy); }
   .reads h3, .echo h3 { margin: 0 0 18px; font-size: 11px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
 
+  .demo { margin: 0; } .demo figcaption { padding: 8px 0 0; font-size: 12px; color: var(--dim); }
+  .echo .demo.wide { grid-column: 1 / -1; }
   /* The score: one clip, seven branches */
   .score { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: clamp(20px, 4vw, 64px); align-items: start; }
   .score .stage-meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; padding: 16px 0 0; }
@@ -127,7 +129,7 @@
 
   /* Echo and the microphone */
   .echo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(24px, 5vw, 80px); }
-  .echo .piece { grid-column: 1 / -1; --ar: 16/3; }
+  .echo > .piece { grid-column: 1 / -1; --ar: 16/3; }
   .echo .tags span { align-self: end; }
 
   /* Cases: clips in a staggered column pair */
@@ -183,9 +185,9 @@
     <a href="play/index.html">Open the wall ↗</a>
   </nav>
   <div class="title">
-    <p class="eyebrow">body · hands · room sound · echo</p>
+    <p class="eyebrow">body · face · room sound · echo</p>
     <h1>Echo<br>Wall</h1>
-    <p class="lead">A projected wall that reads the body, hears the room and plays the moment back seconds later. It is live here: move the pointer.</p>
+    <p class="lead">A projected wall that reads the body and face, hears the room and plays the moment back seconds later. It is live here: move the pointer.</p>
   </div>
   <div class="words" id="words" aria-label="Scenes on the live wall"></div>
 </header>
@@ -203,34 +205,35 @@
   </section>
 
   <div class="frames" aria-label="On the projector">
-    <figure class="wide"><div class="piece" style="--ar:21/9"><img src="frames/mist.jpg" alt="Mist on the home projector: a silhouette in grey ink across the whole wall" loading="lazy"></div><figcaption>On the projector · Mist</figcaption></figure>
+    <figure class="wide"><div class="piece" style="--ar:21/9"><img src="frames/mist.jpg" alt="Fog on the home projector: a silhouette in grey ink across the whole wall" loading="lazy"></div><figcaption>On the projector · Fog</figcaption></figure>
     <figure><div class="piece"><img src="frames/embers.jpg" alt="Embers on the projector: warm ink around a figure" loading="lazy"></div><figcaption>Embers</figcaption></figure>
-    <figure class="low"><div class="piece"><img src="frames/deep.jpg" alt="Deep on the projector: a blue halo around a figure" loading="lazy"></div><figcaption>Deep</figcaption></figure>
+    <figure class="low"><div class="piece"><img src="frames/deep.jpg" alt="Depth on the projector: a blue halo around a figure" loading="lazy"></div><figcaption>Depth</figcaption></figure>
   </div>
 
   <section id="how">
     <h2>How it reads<br>the room</h2>
-    <p class="intro">A camera and a microphone, read in the browser. Each signal has one answer on the wall, and the answers sit in three layers.</p>
+    <p class="intro">MediaPipe Pose runs in a browser worker: up to two people, about 15 times a second, 33 points and a body mask each. Web Audio splits the sound into four bands with a noise gate. Nothing leaves the browser.</p>
     <div class="reads">
       <div>
         <h3>What it tracks → what you see</h3>
         <dl class="pairs" id="pairs">
           <dt>Body<small>pose, silhouette</small></dt><dd>Pushes the ink aside and leaves its contour in it.</dd>
-          <dt>Hands<small>wrist speed</small></dt><dd>A fast swing throws sparks along the gesture.</dd>
+          <dt>Face<small>points 0–10</small></dt><dd>Eyes with pupils, a mouth and a head oval, drawn from the pose. The mouth opens with the voice.</dd>
+          <dt>Hands<small>wrist and index</small></dt><dd>A fast swing throws sparks along the gesture.</dd>
           <dt>Two people<small>chest to chest</small></dt><dd>A thread hangs between them and snaps when they part.</dd>
           <dt>Stillness<small>3 s in frame</small></dt><dd>A red heart lights up in the chest; after twelve seconds the flow slows to a quarter.</dd>
-          <dt>Leaving<small>after 10 s</small></dt><dd>The last silhouette stays as a line and cools.</dd>
+          <dt>Leaving<small>after 10 s</small></dt><dd>The last silhouette stays as a line, face included, and cools.</dd>
           <dt>Empty room<small>8 s nobody</small></dt><dd>Slow streams keep drawing; the next person is met by three rings.</dd>
           <dt>Bass<small>30–140 Hz</small></dt><dd>Drives the flow and the glow; a sharp rise sends a ring from the body.</dd>
-          <dt>Voice<small>loud for 0.5 s</small></dt><dd>Pulls the echo forward: the room hears itself at once.</dd>
+          <dt>Voice<small>a phrase after quiet</small></dt><dd>Loud for half a second after 1.5 s of quiet: the echo answers at once. Steady music does not set it off.</dd>
         </dl>
       </div>
       <div>
         <h3>How the layers stack</h3>
         <div class="layers">
-          <div class="layer"><span class="n">01</span><strong>Field</strong><p>Ink with memory. The body pushes it, the bass steers it, the echo writes a past silhouette into it. Memory sets how long a gesture stays: short in Flame, long in Mist.</p></div>
-          <div class="layer"><span class="n">02</span><strong>Lines</strong><p>Rings, sparks, the thread and the trace are drawn fresh every frame over the field and leave nothing in it. They cross the ink and each other and stay sharp.</p></div>
-          <div class="layer"><span class="n">03</span><strong>Heart</strong><p>Burns over everything and darkens the field behind it.</p></div>
+          <div class="layer"><span class="n">01</span><strong>Field</strong><p>Ink with memory. The body pushes it, the bass steers it, the echo writes a past silhouette into it. Memory sets how long a gesture stays: short in Flame, long in Fog.</p></div>
+          <div class="layer"><span class="n">02</span><strong>Answers, in order</strong><p>heart › thread › trace › echo › sparks › rings. The answer on top dims the ones after it by about half, with a soft fade, so one gesture reads at a time. Sparks fade out at the edge of the screen.</p></div>
+          <figure class="demo"><div class="piece"><video muted loop playsinline preload="none" poster="demo/heart-sparks.jpg" data-src="demo/heart-sparks.mp4" aria-label="A heart burns in the chest of a dancer while sparks fly from the hands, quieter than the heart"></video></div><figcaption>Heart on top: the sparks still fly, at half strength.</figcaption></figure>
           <div class="layer"><span class="n">U</span><strong>Colour split</strong><p>Shifts the three colour channels apart on every bass hit, across all layers at once.</p></div>
         </div>
       </div>
@@ -272,13 +275,13 @@
       <div id="mic">
         <h3>The microphone</h3>
         <dl class="pairs">
-          <dt>Low<small>30–140 Hz</small></dt><dd>Flow, glow, rings.</dd>
-          <dt>Low mids<small>140–600 Hz</small></dt><dd>The thread trembles.</dd>
-          <dt>Mids<small>0.6–2.6 kHz</small></dt><dd>Ink moves to the second colour.</dd>
-          <dt>Top<small>2.6–11 kHz</small></dt><dd>Grain.</dd>
+          <dt>room</dt><dd>Open gate, full gain: the hum of a hall moves the field too.</dd>
+          <dt>close voice</dt><dd>The gate closes below −46 dB: hum stays under it and the field rests between phrases.</dd>
+          <dt>loud concert</dt><dd>Less gain, a high gate: only the music above the PA noise counts.</dd>
         </dl>
-        <p class="also">Gain adapts, so a quiet room and a loud PA both fill the range. Point the microphone at the room, away from the desk.</p>
+        <p class="also">Shift opens the panel: pick the microphone by name, watch the level against the red gate mark, set sensitivity, noise gate and the split between bass and voice. Low band: flow, glow, rings. Above the split: the mouth, the voice branch, the second colour. Top: grain.</p>
       </div>
+      <figure class="demo wide"><div class="piece" style="--ar:32/9"><video muted loop playsinline preload="none" poster="demo/sound-profiles.jpg" data-src="demo/sound-profiles.mp4" aria-label="The same voice in a humming room: left with the room profile the field keeps moving, right with close voice it rests until the phrase"></video><div class="tags" style="--cols:2"><span>room</span><span>close voice</span></div></div><figcaption>One voice, one humming room. Left: room. Right: close voice, still until the phrase.</figcaption></figure>
     </div>
   </section>
 
@@ -290,14 +293,14 @@
         <div class="meta"><span class="n">01</span><h3>Concert and VJ</h3><p>Number keys change the scene between songs; the 2.5-second blend lands on a downbeat.</p></div></article>
       <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="stage/dust.jpg" data-src="stage/dust.mp4" aria-label="Dust scene with long spark streaks around a dancer"></video></div>
         <div class="meta"><span class="n">02</span><h3>Dance</h3><p>The body leaves its contour in the ink, a fast hand throws sparks.</p></div></article>
-      <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="how/voice.jpg" data-src="how/voice.mp4" aria-label="Voice branch: a loud phrase pulls the echo forward"></video></div>
-        <div class="meta"><span class="n">03</span><h3>Voice and vocal</h3><p>Hold a loud phrase for half a second and the wall sings it back seconds later.</p></div></article>
-      <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="how/thread.jpg" data-src="how/thread.mp4" aria-label="Thread branch: a line between two people"></video></div>
-        <div class="meta"><span class="n">04</span><h3>Two people</h3><p>A duet, a couple, two strangers: a thread between them snaps when they part.</p></div></article>
+      <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="demo/face-voice.jpg" data-src="demo/face-voice.mp4" aria-label="A face drawn on the wall over a dancer while a phrase is spoken"></video></div>
+        <div class="meta"><span class="n">03</span><h3>Voice and vocal</h3><p>The mouth on the wall opens with the singer; a phrase out of quiet brings the echo back at once.</p></div></article>
+      <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="demo/thread-two.jpg" data-src="demo/thread-two.mp4" aria-label="Two faces and a white thread between them over a blue echo"></video></div>
+        <div class="meta"><span class="n">04</span><h3>Two people</h3><p>A duet, a couple, two strangers: two faces and a thread that snaps when they part.</p></div></article>
       <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="how/meet.jpg" data-src="how/meet.mp4" aria-label="Meet branch: three rings for someone entering an empty room"></video></div>
         <div class="meta"><span class="n">05</span><h3>Foyer or gallery</h3><p>The wall runs itself, changes scene every three minutes and meets each newcomer with three rings.</p></div></article>
-      <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="how/heart.jpg" data-src="how/heart.mp4" aria-label="Heart branch: a red heart in the chest of a still figure"></video></div>
-        <div class="meta"><span class="n">06</span><h3>Talk or lecture</h3><p>A speaker who stands still gets a slow heartbeat; the field calms behind them.</p></div></article>
+      <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="demo/trace-face.jpg" data-src="demo/trace-face.mp4" aria-label="The outline of a person who left, with the face still drawn inside it"></video></div>
+        <div class="meta"><span class="n">06</span><h3>Talk or lecture</h3><p>Close voice keeps the hall hum out; when the speaker leaves, the outline and face stay and cool.</p></div></article>
       <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="stage/pigment.jpg" data-src="stage/pigment.mp4" aria-label="Decay scene in pigment with granular echo and colour split"></video></div>
         <div class="meta"><span class="n">07</span><h3>Club</h3><p>The kick drives the flow and every hit splits the colour.</p></div></article>
       <article class="case"><div class="piece"><video muted loop playsinline preload="none" poster="scenes/silence.jpg" data-src="scenes/silence.mp4" aria-label="Silence scene with one stream"></video></div>
@@ -332,7 +335,7 @@
 (() => {
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = id => document.getElementById(id);
-  const SCENES = [['mist', 'Mist'], ['etching', 'Etching'], ['embers', 'Embers'], ['deep', 'Deep'], ['decay', 'Decay'], ['silence', 'Silence'], ['dust', 'Dust'], ['flame', 'Flame']];
+  const SCENES = [['mist', 'Fog'], ['etching', 'Etching'], ['embers', 'Embers'], ['deep', 'Depth'], ['decay', 'Decay'], ['silence', 'Silence'], ['dust', 'Dust'], ['flame', 'Flame']];
   const REEL = { mist: 'scenes/mist.mp4', etching: 'scenes/etching.mp4', embers: 'scenes/embers.mp4', deep: 'stage/deep.mp4', decay: 'stage/pigment.mp4', silence: 'scenes/silence.mp4', dust: 'stage/dust.mp4', flame: 'stage/flame.mp4' };
 
   /* Hero: the live wall starts at once on hardware WebGL; the recorded reel plays under it, or instead of it. */
@@ -381,12 +384,12 @@
   /* The score: one clip, seven branches, plays through until the visitor picks one */
   const B = [
     { id: 'heart', key: '⇧1', name: 'Heart', act: 'Stand and hold still → a red heart lights up in your chest and beats at 66 bpm.', cond: 'Body in frame for 3 s and still for 0.5 s. Full in a second, fades over three once you move.' },
-    { id: 'meet', key: '⇧2', name: 'Meet', act: 'Walk into an empty room → three rings spread from your chest.', cond: 'Nobody in frame for the previous 8 s.' },
+    { id: 'meet', key: '⇧2', name: 'Meeting', act: 'Walk into an empty room → three rings spread from your chest.', cond: 'Nobody in frame for the previous 8 s.' },
     { id: 'calm', key: '⇧3', name: 'Calm', act: 'Hold still for twelve seconds → the flow slows to a quarter and the contour thickens.', cond: 'Left: the field without calm. Right: with calm.', ar: '32/9', tags: ['without calm', 'calm'] },
-    { id: 'trace', key: '⇧4', name: 'Trace', act: 'Stay, then leave → your last silhouette remains as a thin line and cools.', cond: 'Present for longer than 10 s. The line holds 7 s, longer with a long trail.' },
+    { id: 'trace', key: '⇧4', name: 'Trace', act: 'Stay, then leave → your last silhouette and face remain as a thin line and cool.', cond: 'Present for longer than 10 s. The line holds 7 s, longer with a long trail.' },
     { id: 'sparks', key: '⇧5', name: 'Sparks', act: 'Swing a hand fast → sparks fly off the wrist along the gesture.', cond: 'The hand has settled in frame and the wrist passes the speed threshold. At most every 0.12 s.' },
     { id: 'thread', key: '⇧6', name: 'Thread', act: 'Stand as two → a thread sags and trembles between you and snaps when you part.', cond: 'Two bodies in frame, closer than three quarters of the screen width.' },
-    { id: 'voice', key: '⇧7', name: 'Voice', act: 'Say something loud → the echo answers at once.', cond: 'Level above the threshold for 0.5 s, echo not off. At most every 6 s.' },
+    { id: 'voice', key: '⇧7', name: 'Voice', act: 'Say something loud → the echo answers at once.', cond: 'A phrase after 1.5 s of quiet, loud for 0.5 s. Steady music does not count. At most every 6 s.' },
   ];
   const ul = $('branches'), scv = $('score-video'), svBox = $('score-vid'), tags = $('score-tags'), prog = $('score-progress');
   ul.innerHTML = B.map((b, i) => `<li><button type="button" data-i="${i}" aria-pressed="false"><kbd>${b.key}</kbd><strong>${b.name}</strong><span>${b.act.split(' → ')[0]}</span></button></li>`).join('');

@@ -176,6 +176,6 @@ export function createEcho() {
     return { mask: best, amount: env, shift: [r.shift[0] + jitter[0], r.shift[1] + jitter[1]], scale: r.scale, degree: r.degree };
   }
 
-  const label = () => s.mode === 'off' ? 'выкл' : `${s.mode === 'auto' ? 'авто' : 'всегда'} · ${s.open ? E.degrees[s.degree].name : 'тишина'}${s.voices ? ' · звучит' : ''}`;
+  const label = () => s.mode === 'off' ? 'off' : `${s.mode === 'auto' ? 'auto' : 'always'} · ${s.open ? E.degrees[s.degree].name : 'silent'}${s.voices ? ' · playing' : ''}`;
   return { state: s, attach, detach, update, noteMask, visual, cycleMode, setMode, setDegree, cycleDegree, setVolume, label };
 }
