@@ -1,0 +1,146 @@
+// Echo Wall (MythTrace family). Ambient wall: camera silhouette + room sound → ink field and echo.
+// Self-contained: this file owns every Echo Wall constant; MythTrace config.js stays untouched.
+
+export const CONFIG = Object.freeze({
+  camera: Object.freeze({ width: 1280, height: 720, frameRate: 30 }),
+  tracking: Object.freeze({
+    visionBundle: './vendor/mediapipe/vision_bundle.mjs',
+    wasmRoot: './vendor/mediapipe/wasm',
+    poseModel: './assets/models/pose_landmarker_lite.task',
+    numPoses: 2,
+    detectionConfidence: 0.4,
+    intervalMs: 66,          // ~15 Hz into the worker, render stays at display rate
+    holdMs: 900,             // pose/mask survive short dropouts
+    frameWidth: 384,         // worker input; mask comes back at this size
+    frameHeight: 216,
+    handSmoothing: 0.45,
+  }),
+  audio: Object.freeze({
+    fftSize: 2048,
+    analyserSmoothing: 0.5,
+    // Hz ranges: bass, low-mid, mid, high
+    bands: Object.freeze([[30, 140], [140, 600], [600, 2600], [2600, 11000]]),
+    peakDecay: 0.9985,       // adaptive gain: works for quiet room and loud speaker alike
+    floorRise: 0.0008,
+    attack: 0.55,
+    release: 0.12,
+    onsetRatio: 1.5,
+    onsetMin: 0.12,
+    onsetCooldownMs: 170,
+  }),
+  render: Object.freeze({
+    simScale: 0.5,
+    maxDpr: 1,
+    demoDpr: 0.5,            // ?demo=1 landing background
+    demoFps: 30,
+    memory: Object.freeze({ min: 0.95, max: 0.997, initial: 0.993, step: 0.002 }),
+    sedimentDecay: 0.9986,
+    flow: 0.0011,            // base curl advection per frame (uv)
+    bassFlow: 0.0028,
+    bodyPush: 0.006,
+    handSwirl: 0.0035,
+    edgeInk: 0.16,
+    motionInk: 0.35,
+    bodyVoid: 0.12,          // the figure carves a dark void in the ink
+    exposure: 1.1,
+    bloom: 0.22,
+    grain: 0.035,
+    ghostInitial: 0.0,       // camera luma inside the silhouette, off by default
+    rings: 4,
+    ringSpeed: 0.55,
+    ringLife: 1.6,
+    emitBase: 0.15,          // wanderer/hand ink without sound; projector black needs a visible floor
+    ambientFloor: 0.45,
+    wanderers: 5,      // wanderers keep drawing at this share even with a body in frame
+    idleAfterMs: 2200,
+    idleFadeMs: 1500,
+  }),
+  echo: Object.freeze({
+    defaultMode: 'off',      // off | auto | on; the wall launcher passes ?echo=auto
+    volume: 0.7,
+    bufferSec: 22,           // tape of room sound and silhouettes
+    onSec: [35, 90],         // auto: echo windows…
+    offSec: [25, 70],        // …and silent windows between them
+    degreeWeights: [0.3, 0.4, 0.3],
+    loudRatio: 1.7, loudMin: 0.004, loudSpacingSec: 0.5,
+    tailSec: 2.5,
+    degrees: Object.freeze([
+      Object.freeze({ name: 'Отражение', back: [2, 6], dur: [1.2, 2.8], gap: [4, 9] }),
+      Object.freeze({ name: 'Дрейф', back: [4, 14], dur: [1.5, 3.5], gap: [5, 12], semitones: [-5, -3, -2, 0, 0, 2, 3], reverseChance: 0.3 }),
+      Object.freeze({ name: 'Распад', back: [3, 18], dur: [1.5, 3], gap: [6, 14], grains: [18, 48], semitones: [-12, -5, 0, 0, 7, 12], reverseChance: 0.4 }),
+    ]),
+    ink: 0.35,
+  }),
+  // Scenes: whole looks instead of sliders. Numbers crossfade over sceneFadeMs.
+  // echo: 'off' | 'auto' | 0 | 1 | 2 (a number holds that degree on).
+  sceneFadeMs: 2500,
+  scenes: Object.freeze([
+    Object.freeze({ name: 'Туман', palette: 0, memory: 0.994, flow: 0.0009, bassFlow: 0.0024, edgeInk: 0.14, motionInk: 0.5, bloom: 0.3, exposure: 1.1, grain: 0.03, ghost: 0, wanderers: 3, ambientFloor: 0.4, ringSpeed: 0.45, echo: 'auto' }),
+    Object.freeze({ name: 'Офорт', palette: 0, memory: 0.982, flow: 0.0006, bassFlow: 0.0016, edgeInk: 0.3, motionInk: 0.25, bloom: 0.08, exposure: 1.25, grain: 0.06, ghost: 0.8, wanderers: 2, ambientFloor: 0.3, ringSpeed: 0.6, echo: 0 }),
+    Object.freeze({ name: 'Угли', palette: 1, memory: 0.99, flow: 0.0012, bassFlow: 0.0042, edgeInk: 0.18, motionInk: 0.6, bloom: 0.4, exposure: 1.2, grain: 0.04, ghost: 0, wanderers: 4, ambientFloor: 0.5, ringSpeed: 0.7, echo: 1 }),
+    Object.freeze({ name: 'Глубина', palette: 2, memory: 0.996, flow: 0.0008, bassFlow: 0.002, edgeInk: 0.12, motionInk: 0.4, bloom: 0.35, exposure: 1.0, grain: 0.025, ghost: 0, wanderers: 5, ambientFloor: 0.55, ringSpeed: 0.35, echo: 'auto' }),
+    Object.freeze({ name: 'Распад', palette: 3, memory: 0.988, flow: 0.0018, bassFlow: 0.0036, edgeInk: 0.2, motionInk: 0.9, bloom: 0.25, exposure: 1.2, grain: 0.05, ghost: 0, wanderers: 5, ambientFloor: 0.5, ringSpeed: 0.8, echo: 2 }),
+    Object.freeze({ name: 'Тишина', palette: 0, memory: 0.992, flow: 0.0005, bassFlow: 0.001, edgeInk: 0.1, motionInk: 0.3, bloom: 0.18, exposure: 0.95, grain: 0.03, ghost: 0, wanderers: 1, ambientFloor: 0.25, ringSpeed: 0.3, echo: 'off' }),
+    Object.freeze({ name: 'Пыль', palette: 0, memory: 0.997, flow: 0.0004, bassFlow: 0.0012, edgeInk: 0.04, motionInk: 0.45, bloom: 0.05, exposure: 0.85, grain: 0.13, ghost: 0, wanderers: 9, ambientFloor: 0.7, ringSpeed: 0.5, echo: 'auto' }),
+    Object.freeze({ name: 'Пламя', palette: 1, memory: 0.98, flow: 0.0024, bassFlow: 0.0055, edgeInk: 0.42, motionInk: 0.18, bloom: 0.45, exposure: 1.05, grain: 0.03, ghost: 0, wanderers: 3, ambientFloor: 0.4, ringSpeed: 0.9, echo: 2 }),
+  ]),
+  // Q cycles render quality: the field is simulated at `field` lines (0 = every canvas pixel).
+  // `ss` renders the canvas at least that many pixels per screen pixel, so the top level is sharper than the screen even on a 1080p projector.
+  quality: Object.freeze([
+    Object.freeze({ name: '540', field: 540, dpr: 1, ss: 1 }),
+    Object.freeze({ name: '720', field: 720, dpr: 1, ss: 1 }),
+    Object.freeze({ name: '1080', field: 1080, dpr: 1.5, ss: 1 }),
+    Object.freeze({ name: 'родное×2', field: 0, dpr: 2, ss: 2 }),
+  ]),
+  defaultQuality: 1,
+  // Effects are templates, cycled by key, remembered between sessions.
+  effects: Object.freeze({
+    chroma: Object.freeze([           // U: colour split that breathes with the bass
+      Object.freeze({ name: 'выкл', base: 0, bass: 0 }),
+      Object.freeze({ name: 'тонкий', base: 0.0015, bass: 0.006 }),
+      Object.freeze({ name: 'сильный', base: 0.003, bass: 0.018 }),
+    ]),
+    trail: Object.freeze([            // L: how long the soft forms of the branches linger and stretch
+      Object.freeze({ name: 'выкл', k: 0 }),
+      Object.freeze({ name: 'короткий', k: 0.6 }),
+      Object.freeze({ name: 'длинный', k: 1.6 }),
+    ]),
+    line: Object.freeze([             // T: width and softness of the branch lines (rings, sparks, thread, trace)
+      Object.freeze({ name: 'тонкие', w: 0.6 }),
+      Object.freeze({ name: 'мягкие', w: 1 }),
+      Object.freeze({ name: 'широкие', w: 1.9 }),
+    ]),
+    defaultTrail: 1,
+    defaultLine: 1,
+  }),
+  // Score branches: presence, pause and leaving. B toggles them all, Shift+1…7 one by one, each also has its own `on`.
+  branches: Object.freeze({
+    confirmMs: 500,                   // the body must hold this long before branches believe it
+    loseMs: 1600,                     // and be gone this long before they let it go
+    minVisibility: 0.4,               // nose and shoulders below this visibility do not count
+    hiddenHipDrop: 1.5,               // hips out of view: they sit this many shoulder widths below the shoulders
+    stillSpeed: 0.14,                 // torso speed, screen heights per second, below it the person stands
+    handStill: 0.4,                  // hand speed ceiling for standing
+    heart: Object.freeze({ on: true, name: 'сердце', confidentMs: 3000, stillMs: 500, growPerSec: 0.9, fallPerSec: 0.3, lostPerSec: 0.4, bpm: 66,
+      core: '#ffc46b', flame: '#ff2a12', size: 0.5,       // size: share of torso height at full growth
+      trailFollow: [2.2, 0.8], trailAmt: [0.45, 0.25] }),   // two afterglow hearts lag behind the chest when it moves
+    meet: Object.freeze({ on: true, name: 'встреча', absentMs: 8000, rings: 3, ringGapMs: 260, kick: 0.8 }),
+    calm: Object.freeze({ on: true, name: 'покой', stillMs: 12000, flowMul: 0.25, inkMul: 1.8, easePerSec: 0.25 }),
+    trace: Object.freeze({ on: true, name: 'след', presentMs: 10000, holdMs: 7000, glow: 0.9, trailHold: 0.8 }),   // trailHold: extra hold per unit of the trail template
+    sparks: Object.freeze({ on: true, name: 'искры', handSpeed: 0.55, handSettled: 0.9, perBurst: 4, lifeSec: 0.9, speed: 0.55, drag: 2.2, max: 16, cooldownMs: 120,
+      streakSec: 0.12 }),             // streak length in seconds of flight, times the trail template
+    thread: Object.freeze({ on: true, name: 'нить', breakDist: 0.75, easePerSec: 1.5, wobble: 0.025, sag: 0.14 }),   // sag: drop of the curve per unit of distance
+    voice: Object.freeze({ on: true, name: 'голос', level: 0.6, holdMs: 500, cooldownMs: 6000 }),
+  }),
+  hud: Object.freeze({ idleMs: 3500 }),
+  chapterMs: 180000,         // auto palette drift when enabled
+  paletteFadeMs: 6000,
+  palettes: Object.freeze([
+    Object.freeze({ name: 'Кость', bg: '#07080a', a: '#e1e6eb', b: '#8fa3b8', c: '#f3efe6' }),
+    Object.freeze({ name: 'Угли', bg: '#090606', a: '#e8e2d6', b: '#c2462e', c: '#f0b35a' }),
+    Object.freeze({ name: 'Глубина', bg: '#04060c', a: '#9fd3ff', b: '#3a5cff', c: '#e1e6eb' }),
+    Object.freeze({ name: 'Пигмент', bg: '#070509', a: '#e6dcf2', b: '#b23a8c', c: '#39c6b4' }),
+  ]),
+});
+
+export const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru" translate="no">
+<head>
+<meta charset="utf-8">
+  <link rel="icon" href="data:,">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Echo Wall</title>
+<meta name="description" content="Echo Wall – стена слушает комнату и видит тело. Чернила текут под музыку, а через несколько секунд стена отвечает эхом вместе с силуэтом того же момента.">
+<link rel="canonical" href="https://echo-wall.lab.aimindset.org/">
+<meta property="og:title" content="ECHO WALL · стена слушает комнату и отвечает эхом">
+<meta property="og:description" content="Камера видит тело, микрофон слышит комнату. Через несколько секунд стена повторяет услышанное эхом вместе с силуэтом того же момента.">
+<meta property="og:url" content="https://echo-wall.lab.aimindset.org/play/">
+<meta property="og:image" content="https://echo-wall.lab.aimindset.org/og-echo-wall.png?v=1">
+<meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Echo Wall: силуэт в чернилах и кольца звука на стене">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://echo-wall.lab.aimindset.org/og-echo-wall.png?v=1">
+<style>
+  :root { --ink: #e1e6eb; --dim: #818b95; --bg: #07080a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  body { font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace; color: var(--ink); }
+  body.idle { cursor: none; }
+  canvas#field { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  video { display: none; }
+  #hud { position: fixed; left: 28px; bottom: 24px; font-size: 12px; line-height: 1.55; letter-spacing: .04em;
+    text-transform: uppercase; transition: opacity .8s; pointer-events: none; text-shadow: 0 0 8px #000; }
+  body.idle #hud, body.clean #hud { opacity: 0; }
+  #hud .title { font-size: 13px; font-weight: 600; letter-spacing: .14em; }
+  #hud .row { color: var(--dim); }
+  #hud .on { color: var(--ink); }
+  #hud .err { color: #e07a5f; }
+  #meter { display: inline-flex; gap: 3px; vertical-align: middle; margin-left: 6px; }
+  #meter i { display: block; width: 4px; height: 12px; background: var(--dim); transform-origin: bottom; }
+  #gate { position: fixed; inset: 0; display: grid; place-items: center; background: transparent; }
+  #gate button { font: inherit; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink);
+    background: rgba(7,8,10,.55); border: 1px solid rgba(225,230,235,.5); padding: 18px 34px; cursor: pointer; }
+  #gate button:hover { border-color: var(--ink); }
+  #gate small { display: block; margin-top: 12px; color: var(--dim); font-size: 11px; letter-spacing: .08em; text-align: center; }
+  #gate.hidden { display: none; }
+  #card { position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%); font-size: 15px; letter-spacing: .5em;
+    text-transform: uppercase; opacity: 0; pointer-events: none; text-shadow: 0 0 12px #000; white-space: nowrap; }
+  #card.show { animation: card 3.2s ease forwards; }
+  body.clean #card { display: none; }
+  @keyframes card { 0% { opacity: 0; letter-spacing: .9em; } 18% { opacity: .85; } 70% { opacity: .85; } 100% { opacity: 0; letter-spacing: .5em; } }
+  #hud .row span.on { color: var(--ink); }
+  #hud .row span.off { opacity: .35; text-decoration: line-through; }
+</style>
+</head>
+<body>
+<canvas id="field"></canvas>
+<video id="video" playsinline muted></video>
+<div id="gate">
+  <div>
+    <button id="start" type="button">Echo Wall · камера и звук</button>
+    <small>F – полный экран · H – скрыть · X – выключить всё</small>
+  </div>
+</div>
+<div id="card"></div>
+<div id="hud">
+  <div class="title">Echo Wall</div>
+  <div class="row" id="st-scenes"></div>
+  <div class="row" id="st-cam">C камера · выкл</div>
+  <div class="row" id="st-mic">A звук · выкл <span id="meter"><i></i><i></i><i></i><i></i></span></div>
+  <div class="row" id="st-echo"></div>
+  <div class="row" id="st-look">1–4 палитра · 0 дрейф · [ ] память · G призрак · V камера</div>
+  <div class="row" id="st-fx"></div>
+  <div class="row" id="st-fps"></div>
+</div>
+<script type="module" src="./wall.js"></script>
+</body>
+</html>

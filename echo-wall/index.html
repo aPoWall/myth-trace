@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ru" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO WALL · стена слушает комнату и отвечает эхом</title>
+<meta name="description" content="ECHO WALL – живая стена Александра Поваляева из семьи MythTrace. Камера видит тело, микрофон слышит комнату, чернила текут под музыку, а через несколько секунд стена повторяет услышанное эхом вместе с силуэтом того же момента.">
+<link rel="canonical" href="https://apowall.github.io/myth-trace/echo-wall/">
+<meta property="og:title" content="ECHO WALL · стена слушает комнату и отвечает эхом">
+<meta property="og:description" content="Камера видит тело, микрофон слышит комнату. Чернила текут под музыку, а через несколько секунд стена повторяет услышанное эхом вместе с силуэтом того же момента.">
+<meta property="og:url" content="https://apowall.github.io/myth-trace/echo-wall/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Alex Named · Myth Trace">
+<meta property="og:image" content="https://apowall.github.io/myth-trace/echo-wall/og-echo-wall-named.png?v=1">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Echo Wall: силуэт в чернилах и кольца звука на стене, Александр Поваляев">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ECHO WALL · стена слушает комнату и отвечает эхом">
+<meta name="twitter:description" content="Камера видит тело, микрофон слышит комнату. Через несколько секунд стена повторяет услышанное эхом вместе с силуэтом того же момента.">
+<meta name="twitter:image" content="https://apowall.github.io/myth-trace/echo-wall/og-echo-wall-named.png?v=1">
+<meta name="twitter:image:alt" content="Echo Wall: силуэт в чернилах и кольца звука на стене">
+<style>
+  :root { --bg: #07080a; --ink: #e1e6eb; --dim: #818b95; --line: rgba(225,230,235,.16); --cold: #8fa3b8;
+    --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    --grot: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); color: var(--ink); scroll-behavior: smooth; }
+  body { margin: 0; font-family: var(--mono); font-size: 15px; line-height: 1.6; }
+  main a { color: inherit; }
+  .field { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; opacity: 0; transition: opacity 1.6s; }
+  .poster { position: fixed; inset: 0; z-index: 0; background: #000 url(frames/mist.jpg) center/cover; opacity: .55; transition: opacity 1.6s; }
+  body.awake .field { opacity: 1; } body.awake .poster { opacity: 0; }
+  .veil { position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(7,8,10,0) 0%, rgba(7,8,10,0) 55%, rgba(7,8,10,.82) 100%); }
+  main { position: relative; z-index: 2; pointer-events: none; }
+  main a, main button, .scroll { pointer-events: auto; }
+  .hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 32px 9vh; }
+  .hero h1 { font-family: var(--grot); font-weight: 800; font-size: clamp(72px, 15vw, 230px); line-height: .82; letter-spacing: -.045em;
+    margin: 0 0 28px; text-transform: uppercase; }
+  .lead { max-width: 640px; font-size: 17px; margin: 0 0 26px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .btn { display: inline-block; padding: 15px 26px; border: 1px solid var(--ink); text-decoration: none; text-transform: uppercase;
+    letter-spacing: .16em; font-size: 13px; background: rgba(7,8,10,.5); }
+  .btn:hover { background: var(--ink); color: var(--bg); }
+  .btn.ghost { border-color: var(--line); }
+  .note { color: var(--dim); font-size: 12px; }
+  .hint { color: var(--dim); font-size: 12px; margin-top: 18px; }
+  main section { background: var(--bg); padding: 110px 32px; border-top: 1px solid var(--line); pointer-events: auto; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 0 0 22px; }
+  main h2 { font-family: var(--grot); font-weight: 800; font-size: clamp(36px, 5vw, 64px); letter-spacing: -.03em; line-height: .95; margin: 0 0 40px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .cell { background: var(--bg); padding: 28px 26px 32px; }
+  .cell b { display: block; font-size: 12px; letter-spacing: .16em; color: var(--cold); margin-bottom: 12px; }
+  .cell h3 { font-family: var(--grot); font-size: 24px; margin: 0 0 10px; letter-spacing: -.01em; }
+  .cell p { margin: 0; color: #c3cad1; }
+  .frames { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 10px; }
+  .frames figure { margin: 0; position: relative; overflow: hidden; background: #000; }
+  .frames figure:nth-child(1) { grid-column: span 4; grid-row: span 2; }
+  .frames figure:nth-child(n+2) { grid-column: span 2; }
+  .frames figure:nth-child(4), .frames figure:nth-child(5) { grid-column: span 3; }
+  .frames img { display: block; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 16/9; }
+  .frames figcaption { position: absolute; left: 12px; bottom: 10px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    text-shadow: 0 0 8px #000; }
+  .scenes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .scenes div { background: var(--bg); padding: 22px 24px; }
+  .scenes span { display: inline-block; min-width: 28px; color: var(--dim); }
+  .scenes strong { font-family: var(--grot); font-size: 20px; }
+  .scenes p { margin: 8px 0 0; color: #c3cad1; font-size: 14px; }
+  ol.log { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--line); }
+  ol.log li { position: relative; padding: 0 0 34px 34px; max-width: 760px; }
+  ol.log li::before { content: ""; position: absolute; left: -4px; top: 9px; width: 7px; height: 7px; background: var(--ink); }
+  ol.log time { display: block; font-size: 12px; color: var(--cold); letter-spacing: .12em; }
+  ol.log p { margin: 4px 0 0; }
+  .keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 40px; max-width: 900px; }
+  .keys div { display: flex; gap: 16px; border-bottom: 1px solid var(--line); padding: 8px 0; }
+  kbd { font-family: var(--mono); min-width: 70px; color: var(--ink); }
+  .keys span { color: #c3cad1; }
+  .credits { position: relative; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: 40px 32px 60px; pointer-events: auto;
+    color: var(--dim); font-size: 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+  .intro { max-width: 720px; color: #c3cad1; margin: -18px 0 36px; }
+  .vers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .ver { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 4px; align-content: start;
+    background: var(--bg); padding: 0 0 24px; text-decoration: none; overflow: hidden; }
+  .ver img { grid-column: 1 / -1; display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; margin-bottom: 16px;
+    filter: saturate(.9) brightness(.9); transition: transform .9s cubic-bezier(.2,.7,.2,1), filter .5s; }
+  .ver:hover img, .ver:focus-visible img { transform: scale(1.045); filter: none; }
+  .ver .vn { padding-left: 22px; font-size: 12px; color: var(--cold); letter-spacing: .12em; line-height: 1.9; }
+  .ver strong { font-family: var(--grot); font-size: 21px; letter-spacing: -.01em; padding-right: 22px; }
+  .ver em { grid-column: 2; font-style: normal; color: #aab3bc; font-size: 13.5px; padding-right: 22px; }
+  .ver i { grid-column: 2; font-style: normal; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin-top: 8px; }
+  .ver:hover i, .ver:focus-visible i { color: var(--ink); }
+  .ver:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
+
+  .how-sub { font-family: var(--grot); font-size: 26px; letter-spacing: -.01em; margin: 64px 0 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; }
+  .how-sub small { font-family: var(--mono); font-size: 12px; color: var(--dim); letter-spacing: .04em; font-weight: 400; }
+  .how-lead { color: #c3cad1; max-width: 760px; margin: 0 0 22px; font-size: 14px; }
+  .clips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .clip { margin: 0; background: var(--bg); display: flex; flex-direction: column; }
+  .clip.span { grid-column: 1 / -1; }
+  .clips.two { grid-template-columns: repeat(2, 1fr); border-top: 0; }
+  .vid { position: relative; background: #000; overflow: hidden; }
+  .vid video { display: block; width: 100%; height: auto; aspect-ratio: var(--ar, 16/9); object-fit: cover; }
+  .tags { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols, 1), 1fr); grid-template-rows: repeat(var(--rows, 1), 1fr); pointer-events: none; }
+  .tags span { align-self: start; justify-self: start; margin: 10px 12px; padding: 3px 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; background: rgba(7,8,10,.62); }
+  .clip figcaption { padding: 18px 22px 24px; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 6px; }
+  .clip figcaption kbd { min-width: 0; color: var(--cold); font-size: 13px; line-height: 1.75; }
+  .clip figcaption strong { font-family: var(--grot); font-size: 20px; letter-spacing: -.01em; }
+  .clip figcaption p { grid-column: 2; margin: 0; color: #dfe4e9; font-size: 14px; }
+  .clip figcaption small { grid-column: 2; color: var(--dim); font-size: 12px; line-height: 1.55; }
+  .urls { width: 100%; max-width: 900px; border-collapse: collapse; margin-top: 40px; font-size: 13.5px; }
+  .urls th { text-align: left; font-weight: 400; color: var(--dim); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
+  .urls td { padding: 9px 18px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: #c3cad1; }
+  .urls td:first-child { color: var(--ink); white-space: nowrap; }
+  @media (max-width: 1100px) { .vers, .clips { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 820px) {
+    .grid3, .scenes, .keys, .vers, .clips { grid-template-columns: 1fr; }
+    .urls td:first-child { white-space: normal; }
+    .frames { grid-template-columns: 1fr; }
+    .frames figure, .frames figure:nth-child(n) { grid-column: auto; grid-row: auto; }
+    .hero, main section { padding-left: 18px; padding-right: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="poster"></div>
+<iframe class="field" data-frame="play/index.html?demo=1" title="Echo Wall, живое поле от курсора"></iframe>
+<div class="veil"></div>
+<a class="back" href="../" style="position:fixed;left:24px;top:20px;z-index:3;font-size:12px;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--ink);background:rgba(7,8,10,.55);padding:8px 12px">← Myth Trace</a>
+
+<main>
+  <div class="hero">
+    <h1>Echo<br>Wall</h1>
+    <p class="lead">Стена слушает комнату и видит тело. Чернила текут под музыку, удар в басу пускает кольцо, и через несколько секунд стена повторяет услышанное, а рядом проступает силуэт того же момента.</p>
+    <div class="cta">
+      <a class="btn" href="play/index.html">Открыть стену</a>
+      <a class="btn ghost" href="#versions">12 версий ↓</a>
+      <span class="note">камера и звук остаются в браузере</span>
+    </div>
+    <p class="hint">Поводи курсором или коснись экрана: стена проснётся и будет рисовать от руки.</p>
+  </div>
+
+  <section id="versions">
+    <div class="wrap">
+      <p class="label">01 · версии</p>
+      <h2>Двенадцать стен</h2>
+      <p class="intro">Каждая версия открывается своим адресом: сцена, палитра и характер эха уже выставлены. Стена попросит камеру и микрофон, всё считается в этом браузере. Без камеры рисует курсор.</p>
+      <div class="vers">
+        <a class="ver" id="v-mist-silent" href="play/index.html?scene=0&amp;echo=off">
+          <img src="versions/mist-silent.jpg" alt="Версия Туман: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">01</span><strong>Туман</strong><em>эхо молчит, след тела тает медленно</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-etching-reflect" href="play/index.html?scene=1&amp;echo=on&amp;degree=1">
+          <img src="versions/etching-reflect.jpg" alt="Версия Офорт · Отражение: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">02</span><strong>Офорт · Отражение</strong><em>резкий контур, комната возвращается приглушённой</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-embers-drift" href="play/index.html?scene=2&amp;echo=on&amp;degree=2">
+          <img src="versions/embers-drift.jpg" alt="Версия Угли · Дрейф: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">03</span><strong>Угли · Дрейф</strong><em>бас раскачивает поле, эхо уходит вниз по тону</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-deep-decay" href="play/index.html?scene=3&amp;echo=on&amp;degree=3">
+          <img src="versions/deep-decay.jpg" alt="Версия Глубина · Распад: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">04</span><strong>Глубина · Распад</strong><em>долгая память, звук рассыпается на зёрна</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-decay-auto" href="play/index.html?scene=4&amp;echo=auto">
+          <img src="versions/decay-auto.jpg" alt="Версия Распад · сам: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">05</span><strong>Распад · сам</strong><em>стена сама решает, когда отвечать</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-silence" href="play/index.html?scene=5&amp;echo=off">
+          <img src="versions/silence.jpg" alt="Версия Тишина: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">06</span><strong>Тишина</strong><em>почти пусто, только контур и струи</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-mist-pigment" href="play/index.html?scene=0&amp;palette=4&amp;echo=on&amp;degree=2">
+          <img src="versions/mist-pigment.jpg" alt="Версия Туман в пигменте: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">07</span><strong>Туман в пигменте</strong><em>мягкая память, пурпур и бирюза, Дрейф</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-etching-embers" href="play/index.html?scene=1&amp;palette=2&amp;echo=on&amp;degree=3">
+          <img src="versions/etching-embers.jpg" alt="Версия Офорт в углях: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">08</span><strong>Офорт в углях</strong><em>гравюра огнём, прошлое тело рассыпается</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-deep-bone" href="play/index.html?scene=3&amp;palette=1&amp;echo=on&amp;degree=1">
+          <img src="versions/deep-bone.jpg" alt="Версия Глубина в кости: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">09</span><strong>Глубина в кости</strong><em>медленное течение без цвета, Отражение</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-embers-deep" href="play/index.html?scene=2&amp;palette=3&amp;echo=auto">
+          <img src="versions/embers-deep.jpg" alt="Версия Угли в глубине: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">10</span><strong>Угли в глубине</strong><em>синий жар, эхо по своему расписанию</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-silence-pigment" href="play/index.html?scene=5&amp;palette=4&amp;echo=on&amp;degree=3">
+          <img src="versions/silence-pigment.jpg" alt="Версия Тишина в пигменте: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">11</span><strong>Тишина в пигменте</strong><em>редкие струи и зёрна чужого голоса</em><i>открыть ↗</i>
+        </a>
+        <a class="ver" id="v-drift" href="play/index.html?drift=1&amp;echo=auto">
+          <img src="versions/drift.jpg" alt="Версия Дрейф сцен: кадр стены с силуэтом танцора" loading="lazy" width="1280" height="720">
+          <span class="vn">12</span><strong>Дрейф сцен</strong><em>восемь сцен по кругу, эхо приходит и уходит</em><i>открыть ↗</i>
+        </a>
+      </div>
+      <p class="hint">Кадры сняты в браузере на видео танцора с музыкой вместо микрофона, каждый в пике эха, когда поле набрало цвет. Вторая краска рядом с телом – эхо: силуэт того же момента, что сейчас звучит.</p>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="label">02 · как это работает</p>
+      <h2>Каждая клавиша в движении</h2>
+      <p class="intro">Ролики сняты в этом же браузере на видео танцора с музыкой вместо микрофона. Ветки, которые трудно поймать вживую, включали в коде на нужной позе, остальное стена делает сама. Все клавиши работают на открытой стене, их состояние видно в подписях снизу (H прячет и показывает).</p>
+      <h3 class="how-sub">Ветки партитуры <small>B все сразу · Shift+1–7 по одной · выбор запоминается</small></h3>
+      <p class="how-lead">Ветки следят за присутствием, паузой и уходом. Стена верит телу, когда голова и плечи продержались в кадре полсекунды, и отпускает через полторы секунды пропажи, поэтому один пропущенный кадр ничего не включает.</p>
+      <div class="clips">
+        <figure class="clip"><div class="vid" style="--ar:16/9"><video muted loop playsinline preload="none" poster="how/heart.jpg" data-src="how/heart.mp4" aria-label="Сердце: Встань и замри → в груди разгорается красное сердце и бьётся в такт."></video></div>
+          <figcaption><kbd>⇧1</kbd><strong>Сердце</strong><p>Встань и замри → в груди разгорается красное сердце и бьётся в такт.</p><small>Тело 3 с в кадре и полсекунды неподвижно. Доходит до полной яркости за секунду, после движения гаснет за три.</small></figcaption></figure>
+        <figure class="clip"><div class="vid" style="--ar:16/9"><video muted loop playsinline preload="none" poster="how/meet.jpg" data-src="how/meet.mp4" aria-label="Встреча: Войди в пустую комнату → от груди расходятся три кольца."></video></div>
+          <figcaption><kbd>⇧2</kbd><strong>Встреча</strong><p>Войди в пустую комнату → от груди расходятся три кольца.</p><small>Перед этим 8 с в кадре никого не было.</small></figcaption></figure>
+        <figure class="clip"><div class="vid" style="--ar:16/9"><video muted loop playsinline preload="none" poster="how/trace.jpg" data-src="how/trace.mp4" aria-label="След: Побудь в кадре и уйди → последний силуэт остаётся тонкой линией и остывает."></video></div>
+          <figcaption><kbd>⇧4</kbd><strong>След</strong><p>Побудь в кадре и уйди → последний силуэт остаётся тонкой линией и остывает.</p><small>Присутствие дольше 10 с. Линия держится 7 с, с длинным шлейфом дольше.</small></figcaption></figure>
+        <figure class="clip"><div class="vid" style="--ar:16/9"><video muted loop playsinline preload="none" poster="how/sparks.jpg" data-src="how/sparks.mp4" aria-label="Искры: Резко махни рукой → с кисти слетают искры по ходу жеста."></video></div>
+          <figcaption><kbd>⇧5</kbd><strong>Искры</strong><p>Резко махни рукой → с кисти слетают искры по ходу жеста.</p><small>Рука устоялась в кадре, кисть быстрее порога. Не чаще раза в 0,12 с.</small></figcaption></figure>
+        <figure class="clip"><div class="vid" style="--ar:16/9"><video muted loop playsinline preload="none" poster="how/thread.jpg" data-src="how/thread.mp4" aria-label="Нить: Встаньте вдвоём → между вами провисает и дрожит нить, при расхождении рвётся."></video></div>
+          <figcaption><kbd>⇧6</kbd><strong>Нить</strong><p>Встаньте вдвоём → между вами провисает и дрожит нить, при расхождении рвётся.</p><small>Два тела уверенно в кадре ближе трёх четвертей ширины экрана.</small></figcaption></figure>
+        <figure class="clip"><div class="vid" style="--ar:16/9"><video muted loop playsinline preload="none" poster="how/voice.jpg" data-src="how/voice.mp4" aria-label="Голос: Скажи громко → эхо приходит сразу."></video></div>
+          <figcaption><kbd>⇧7</kbd><strong>Голос</strong><p>Скажи громко → эхо приходит сразу.</p><small>Громкость выше порога полсекунды, эхо не выключено. Не чаще раза в 6 с.</small></figcaption></figure>
+        <figure class="clip span"><div class="vid" style="--ar:32/9"><video muted loop playsinline preload="none" poster="how/calm.jpg" data-src="how/calm.mp4" aria-label="Покой: Замри на 12 секунд → течение замедляется вчетверо, контур густеет."></video><div class="tags" style="--cols:2;--rows:1"><span>без покоя</span><span>покой</span></div></div>
+          <figcaption><kbd>⇧3</kbd><strong>Покой</strong><p>Замри на 12 секунд → течение замедляется вчетверо, контур густеет.</p><small>Слева то же поле без покоя, справа с покоем.</small></figcaption></figure>
+      </div>
+      <h3 class="how-sub">Форма веток <small>L и T, каждый перебирается по кругу и запоминается</small></h3>
+      <div class="clips">
+        <figure class="clip span"><div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/trail.jpg" data-src="how/trail.mp4" aria-label="Шлейф: L → полосы искр длиннее, за движущимся сердцем тянутся мягкие контуры, след и нить держатся дольше."></video><div class="tags" style="--cols:3;--rows:1"><span>выкл</span><span>короткий</span><span>длинный</span></div></div>
+          <figcaption><kbd>L</kbd><strong>Шлейф</strong><p>L → полосы искр длиннее, за движущимся сердцем тянутся мягкие контуры, след и нить держатся дольше.</p><small>Выкл · короткий · длинный, слева направо.</small></figcaption></figure>
+        <figure class="clip span"><div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/line.jpg" data-src="how/line.mp4" aria-label="Линии: T → кольца, искры, нить и контур следа тоньше или шире."></video><div class="tags" style="--cols:3;--rows:1"><span>тонкие</span><span>мягкие</span><span>широкие</span></div></div>
+          <figcaption><kbd>T</kbd><strong>Линии</strong><p>T → кольца, искры, нить и контур следа тоньше или шире.</p><small>Тонкие · мягкие · широкие.</small></figcaption></figure>
+      </div>
+      <h3 class="how-sub">Картинка и звук</h3>
+      <div class="clips">
+        <figure class="clip span"><div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/chroma.jpg" data-src="how/chroma.mp4" aria-label="Сдвиг: U → на ударе баса каналы цвета расходятся от центра."></video><div class="tags" style="--cols:3;--rows:1"><span>выкл</span><span>тонкий</span><span>сильный</span></div></div>
+          <figcaption><kbd>U</kbd><strong>Сдвиг</strong><p>U → на ударе баса каналы цвета расходятся от центра.</p><small>Выкл · тонкий · сильный.</small></figcaption></figure>
+        <figure class="clip span"><div class="vid" style="--ar:32/9"><video muted loop playsinline preload="none" poster="how/quality.jpg" data-src="how/quality.mp4" aria-label="Качество: Q → поле считается в 540, 720 или 1080 строк либо вдвое плотнее экрана."></video><div class="tags" style="--cols:2;--rows:1"><span>540</span><span>родное×2</span></div></div>
+          <figcaption><kbd>Q</kbd><strong>Качество</strong><p>Q → поле считается в 540, 720 или 1080 строк либо вдвое плотнее экрана.</p><small>Крупный план края в натуральную величину: слева 540 (поле 960×540), справа родное×2 (3840×2160 на экране 1080p).</small></figcaption></figure>
+        <figure class="clip span"><div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/echo.jpg" data-src="how/echo.mp4" aria-label="Эхо и степени: E → эхо выкл, авто или всегда. R → Отражение, Дрейф, Распад: силуэт прошлого момента возвращается на место, смещается или прыгает зёрнами."></video><div class="tags" style="--cols:3;--rows:1"><span>отражение</span><span>дрейф</span><span>распад</span></div></div>
+          <figcaption><kbd>E · R</kbd><strong>Эхо и степени</strong><p>E → эхо выкл, авто или всегда. R → Отражение, Дрейф, Распад: силуэт прошлого момента возвращается на место, смещается или прыгает зёрнами.</p><small>Ролики с эхо в режиме «всегда». Звук эха в роликах не записан.</small></figcaption></figure>
+        <figure class="clip span"><div class="vid" style="--ar:32/9"><video muted loop playsinline preload="none" poster="how/scenes.jpg" data-src="how/scenes.mp4" aria-label="Сцены: Цифра → сцена: палитра, память, течение, свечение и эхо меняются вместе за 2,5 с. 0 перебирает сцены сам."></video><div class="tags" style="--cols:4;--rows:2"><span>1 туман</span><span>2 офорт</span><span>3 угли</span><span>4 глубина</span><span>5 распад</span><span>6 тишина</span><span>7 пыль</span><span>8 пламя</span></div></div>
+          <figcaption><kbd>1–8</kbd><strong>Сцены</strong><p>Цифра → сцена: палитра, память, течение, свечение и эхо меняются вместе за 2,5 с. 0 перебирает сцены сам.</p></figcaption></figure>
+        <figure class="clip span"><div class="vid" style="--ar:64/9"><video muted loop playsinline preload="none" poster="how/palettes.jpg" data-src="how/palettes.mp4" aria-label="Палитра: P → следующая палитра поверх текущей сцены."></video><div class="tags" style="--cols:4;--rows:1"><span>кость</span><span>угли</span><span>глубина</span><span>пигмент</span></div></div>
+          <figcaption><kbd>P</kbd><strong>Палитра</strong><p>P → следующая палитра поверх текущей сцены.</p><small>Кость · Угли · Глубина · Пигмент.</small></figcaption></figure>
+      </div>
+      <div class="clips two">
+        <figure class="clip"><div class="vid" style="--ar:32/9"><video muted loop playsinline preload="none" poster="how/memory.jpg" data-src="how/memory.mp4" aria-label="Память: [ и ] → поле забывает быстрее или копит слои дольше."></video><div class="tags" style="--cols:2;--rows:1"><span>короткая</span><span>длинная</span></div></div>
+          <figcaption><kbd>[ ]</kbd><strong>Память</strong><p>[ и ] → поле забывает быстрее или копит слои дольше.</p><small>Слева самая короткая память, справа самая длинная.</small></figcaption></figure>
+        <figure class="clip"><div class="vid" style="--ar:32/9"><video muted loop playsinline preload="none" poster="how/ghost.jpg" data-src="how/ghost.mp4" aria-label="Призрак: G → внутри силуэта проступает изображение камеры в четыре тона."></video><div class="tags" style="--cols:2;--rows:1"><span>выкл</span><span>вкл</span></div></div>
+          <figcaption><kbd>G</kbd><strong>Призрак</strong><p>G → внутри силуэта проступает изображение камеры в четыре тона.</p><small>Изображение не покидает браузер.</small></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="label">03 · партитура</p>
+      <h2>Три сигнала, одна стена</h2>
+      <div class="grid3">
+        <div class="cell"><b>RANGE</b><h3>Звук комнаты</h3><p>Бас, низкая середина, середина и верх с самонастройкой уровня. Бас разгоняет течение и свечение, середина тянет чернила ко второй краске, верх добавляет зерно. Работает и с тихой комнатой, и с громкой колонкой.</p></div>
+        <div class="cell"><b>EVENT</b><h3>Удар</h3><p>Резкий рост баса пускает тонкое кольцо от центра тела и короткий толчок с цветовым сдвигом по краям.</p></div>
+        <div class="cell"><b>ABSENCE</b><h3>Пауза</h3><p>Без тела по полю бродят струи. В тишине поле оседает, а осадок всего нарисованного за вечер тонко проступает на фоне.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="label">04 · на стене</p>
+      <h2>Кадры с проектора</h2>
+      <div class="frames">
+        <figure><img src="frames/mist.jpg" alt="Сцена Туман: силуэт в серых чернилах и кольца звука" loading="lazy"><figcaption>Туман</figcaption></figure>
+        <figure><img src="frames/embers.jpg" alt="Сцена Угли: тёплый силуэт и кольцо на груди" loading="lazy"><figcaption>Угли</figcaption></figure>
+        <figure><img src="frames/deep.jpg" alt="Сцена Глубина: синий ореол вокруг тела" loading="lazy"><figcaption>Глубина</figcaption></figure>
+        <figure><img src="frames/decay.jpg" alt="Сцена Распад: пурпурные кольца и бирюзовые струи" loading="lazy"><figcaption>Распад</figcaption></figure>
+        <figure><img src="frames/etching.jpg" alt="Сцена Офорт: изображение с камеры внутри силуэта, в четыре тона" loading="lazy"><figcaption>Офорт</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="label">05 · эхо</p>
+      <h2>Стена отвечает</h2>
+      <div class="grid3">
+        <div class="cell"><b>I</b><h3>Отражение</h3><p>Момент двух-шести секунд давности звучит почти как был, мягче и с коротким хвостом. Силуэт того же момента возвращается на своё место холодной краской.</p></div>
+        <div class="cell"><b>II</b><h3>Дрейф</h3><p>Высота сдвинута на несколько полутонов, полоса частот плывёт, звук идёт из стороны в сторону, иногда задом наперёд. Силуэт смещён и чуть увеличен.</p></div>
+        <div class="cell"><b>III</b><h3>Распад</h3><p>Фраза рассыпается на 18–48 зёрен по времени, высоте и стерео. Силуэт прыгает по фразе вслед за зёрнами.</p></div>
+      </div>
+      <p class="hint">Лента держит 22 секунды звука и силуэтов. Пока эхо звучит, на ленту пишется тишина, поэтому эхо кончается и само себя не повторяет. В авторежиме окна эха по 35–90 секунд сменяются тишиной.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="label">06 · сцены</p>
+      <h2>Восемь сцен вместо ползунков</h2>
+      <div class="scenes">
+        <div><span>1</span><strong>Туман</strong><p>Кость и серый, долгая память, эхо в авторежиме.</p></div>
+        <div><span>2</span><strong>Офорт</strong><p>Камера внутри силуэта в четыре тона, сухое зерно, эхо отражением.</p></div>
+        <div><span>3</span><strong>Угли</strong><p>Тёплые чернила, сильный бас, кольца шире, эхо дрейфом.</p></div>
+        <div><span>4</span><strong>Глубина</strong><p>Синий ореол, самая долгая память, пять струй.</p></div>
+        <div><span>5</span><strong>Распад</strong><p>Пигмент и бирюза, быстрое течение, зернистое эхо всегда.</p></div>
+        <div><span>6</span><strong>Тишина</strong><p>Одна струя, эхо выключено. Для разговора в комнате.</p></div>
+        <div><span>7</span><strong>Пыль</strong><p>Холодная кость, девять струй, сухое крупное зерно, тело почти не заливает поле.</p></div>
+        <div><span>8</span><strong>Пламя</strong><p>Красные языки по контуру, быстрое течение, короткая память, эхо распадом.</p></div>
+      </div>
+      <p class="hint">Числа сцен перетекают за две с половиной секунды. Клавиша 0 сама меняет сцену раз в три минуты.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="label">07 · процесс</p>
+      <h2>Один вечер, 11 декабря 2026</h2>
+      <ol class="log">
+        <li><time>21:20</time><p>Голосом: третий монитор выведен на стену через проектор XGIMI, музыка играет отдельно из колонки. Нужен фон, который видит меня через камеру и дышит от звука в комнате.</p></li>
+        <li><time>21:25</time><p>Первая проба в браузере с тестовой камерой: розовая засветка и пятна вместо линий. Заливка была сильнее затухания.</p></li>
+        <li><time>21:27</time><p>Вместо камеры подано видео танцора, вместо микрофона трек. Движение заливало экран белым. В поле добавлен компрессор: яркие чернила сгорают быстрее, след движения ложится только с новым кадром маски. Появились жилки и мембраны.</p></li>
+        <li><time>21:31</time><p>Стена вышла на XGIMI отдельным киоском Chrome, 60 кадров в секунду, 1920×1080. В тёмной комнате тело осталось одно, и бродячие струи теперь живут рядом с ним.</p></li>
+        <li><time>21:40</time><p>Просьба про эхо: слушать и повторять через случайное время, с разной степенью искажения, местами молчать. Лента на 22 секунды, три степени, окна эха и тишины, силуэт прошлого второй краской.</p></li>
+        <li><time>21:55</time><p>Шесть сцен вместо ползунков, имя Echo Wall, приложение на маке, эта страница.</p></li>
+        <li><time>22:05</time><p>Первая выкладка отклонена проверкой сайтов AI Mindset: новая страница обязана стоять в общей шапке и футере. Лендинг собран на общей оболочке, сама стена уехала в play/ и публикуется байт в байт.</p></li>
+        <li><time>22:30</time><p>Живое поле в шапке не укладывалось в лимит браузерных проверок. На фоне встал кадр с проектора, поле просыпается от первого движения курсора и считается в половинном разрешении при 30 кадрах.</p></li>
+        <li><time>22:52</time><p>Доводка на стене: кольца удара ушли из поля в слой показа и рисуются тонкой линией, у бродячих струй появился нижний уровень яркости, пауза без звука и тела читается.</p></li>
+        <li><time>23:20</time><p>Сервер публикации держал страницу в карантине: на машине без видеокарты поле считалось программно и проверка не успевала. Без аппаратного WebGL и при просьбе о меньшем движении страница оставляет кадр с проектора.</p></li>
+        <li><time>00:40</time><p>«Залейте кучу версий»: двенадцать стен по своим адресам, у каждой сцена, палитра и характер эха. Кадры сняты в браузере на видео танцора с музыкой вместо микрофона.</p></li>
+        <li><time>01:40</time><p>«Более красивые кадры»: каждая версия переснята в полный кадр 1920×1080. Съёмка ждёт, пока поле наберёт цвет, и щёлкает в пике эха или на ударе баса; из пяти кандидатов остаётся самый контрастный.</p></li>
+        <li><time>05:40</time><p>Стена учится вести партитуру ветками. Q перебирает качество от 540 строк до родного разрешения экрана, U разводит цвета по басу. Ветки: человек долго стоит – в груди разгорается красное сердце; пришёл в пустую комнату – встреча кольцами; замер надолго – поле успокаивается; ушёл после долгого присутствия – остаётся остывающий след; резкий жест – искры с руки; двое рядом – между ними дрожит нить; громкая фраза сразу будит эхо. B выключает все ветки.</p></li>
+        <li><time>06:05</time><p>Сердце разгорается через секунду после того, как человек замер, за секунду доходит до полной яркости и гаснет за три. Оно горит поверх поля: сердцевина светится изнутри, по контуру красные языки, ореол бьётся в такт 66 ударов. Четвёртая ступень качества считает поле вдвое плотнее экрана, на проекторе 1080p это 3840×2160. Две новые сцены: Пыль и Пламя. Симметрия убрана.</p></li>
+        <li><time>06:25</time><p>Ветки верят телу с задержкой: поза должна продержаться полсекунды, чтобы её заметили, и пропасть на полторы, чтобы её отпустили. На видео танцора сырая поза мигнула 24 раза за 30 секунд, ветки переключились пять раз, и все пять – настоящие уходы из кадра. Формы стали плавнее: искры летят полосами, нить провисает кривой, движущееся сердце оставляет за собой два мягких контура, след ушедшего держит снимок его силуэта тонкой линией. L задаёт длину шлейфа, T толщину линий, каждую ветку можно выключить отдельно на Shift с цифрой. На живой камере дома ветки не видели сидящего: бёдра вне кадра. Теперь хватает головы и плеч, а скорость тела считается по сглаженному положению, дрожание модели больше не сбивает неподвижность, и сердце разгорелось у человека за столом.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <p class="label">08 · пульт</p>
+      <h2>Клавиши</h2>
+      <div class="keys">
+        <div><kbd>1–8</kbd><span>сцены</span></div>
+        <div><kbd>0</kbd><span>сцены меняются сами</span></div>
+        <div><kbd>E</kbd><span>эхо: выкл · авто · всегда</span></div>
+        <div><kbd>R</kbd><span>степень эха</span></div>
+        <div><kbd>− +</kbd><span>громкость эха</span></div>
+        <div><kbd>P</kbd><span>следующая палитра</span></div>
+        <div><kbd>[ ]</kbd><span>длина памяти</span></div>
+        <div><kbd>G</kbd><span>камера внутри силуэта</span></div>
+        <div><kbd>V</kbd><span>следующая камера</span></div>
+        <div><kbd>M</kbd><span>зеркало</span></div>
+        <div><kbd>Q</kbd><span>качество: 540 · 720 · 1080 · родное×2</span></div>
+        <div><kbd>U</kbd><span>цветовой сдвиг по басу</span></div>
+        <div><kbd>B</kbd><span>все ветки партитуры вкл/выкл</span></div>
+        <div><kbd>⇧1–7</kbd><span>одна ветка: сердце · встреча · покой · след · искры · нить · голос</span></div>
+        <div><kbd>L</kbd><span>шлейф плавных форм: выкл · короткий · длинный</span></div>
+        <div><kbd>T</kbd><span>линии веток: тонкие · мягкие · широкие</span></div>
+        <div><kbd>C · A</kbd><span>камера · микрофон вкл/выкл</span></div>
+        <div><kbd>F · H</kbd><span>полный экран · спрятать подписи</span></div>
+        <div><kbd>X</kbd><span>выключить камеру, микрофон и эхо</span></div>
+        <div><kbd>Enter · Space</kbd><span>запустить камеру и звук</span></div>
+      </div>
+      <table class="urls">
+        <thead><tr><th>Адрес</th><th>Что делает</th></tr></thead>
+        <tbody>
+          <tr><td>?scene=0…7</td><td>сцена с нуля: 0 Туман … 7 Пламя</td></tr>
+          <tr><td>?palette=1…4</td><td>палитра: Кость, Угли, Глубина, Пигмент</td></tr>
+          <tr><td>?echo=off|auto|on</td><td>режим эха</td></tr>
+          <tr><td>?degree=1…3</td><td>степень эха в режиме on: Отражение, Дрейф, Распад</td></tr>
+          <tr><td>?drift=1</td><td>сцены меняются сами</td></tr>
+          <tr><td>?quality=540|720|1080|native</td><td>разрешение поля, native = родное×2</td></tr>
+          <tr><td>?chroma=0…2</td><td>цветовой сдвиг: выкл, тонкий, сильный</td></tr>
+          <tr><td>?trail=0…2</td><td>шлейф: выкл, короткий, длинный (можно словом)</td></tr>
+          <tr><td>?line=0…2</td><td>линии веток: тонкие, мягкие, широкие</td></tr>
+          <tr><td>?branches=0|1</td><td>все ветки выкл или вкл</td></tr>
+          <tr><td>?branches=heart,sparks</td><td>только перечисленные: heart, meet, calm, trace, sparks, thread, voice</td></tr>
+          <tr><td>?cam=fuji</td><td>камера по части названия</td></tr>
+          <tr><td>?go=1 · ?auto=1</td><td>старт без кнопки · старт, если доступ уже дан</td></tr>
+          <tr><td>?clean=1</td><td>без подписей</td></tr>
+          <tr><td>?demo=1</td><td>без камеры и звука, рисует курсор</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">Для стены нужен Chrome на компьютере, камера и микрофон. Звук эха идёт в выбранный в системе выход. Распознавание тела работает локально в браузере на модели MediaPipe Pose, ничего никуда не отправляется.</p>
+    </div>
+  </section>
+  <div class="credits">
+  <span>Echo Wall · Александр Поваляев · семья работ <a href="../">Myth Trace</a></span>
+  <span>camera · body · room sound · webgl2 · lisbon · 2026</span>
+</div>
+</main>
+
+<script>
+  // The wall sleeps as a projector frame and wakes on the visitor's first pointer move or touch.
+  // Software WebGL (no GPU) and reduced motion keep the projector frame: the live field would only heat the machine.
+  const hardwareGl = (() => {
+    try { return !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); }
+    catch { return false; }
+  })();
+  const stayStill = !hardwareGl || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wake = () => {
+    const f = document.querySelector('iframe[data-frame]');
+    if (!f || f.src) return;
+    f.src = f.dataset.frame; f.addEventListener('load', () => document.body.classList.add('awake'), { once: true });
+    removeEventListener('pointermove', wake); removeEventListener('touchstart', wake);
+  };
+  if (!stayStill) { addEventListener('pointermove', wake, { passive: true }); addEventListener('touchstart', wake, { passive: true }); }
+
+  // Feature clips load and play only while on screen. Reduced motion keeps the poster; a click plays or pauses.
+  const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const load = v => { if (!v.src) v.src = v.dataset.src; };
+  const clips = [...document.querySelectorAll('video[data-src]')];
+  clips.forEach(v => v.addEventListener('click', () => { load(v); v.paused ? v.play().catch(() => {}) : v.pause(); }));
+  if (!quiet && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      const v = e.target;
+      if (e.isIntersecting) { load(v); v.play().catch(() => {}); } else if (v.src) v.pause();
+    }), { rootMargin: '200px 0px', threshold: .15 });
+    clips.forEach(v => io.observe(v));
+  }
+</script>
+</body>
+</html>
