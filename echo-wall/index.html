@@ -137,6 +137,57 @@
   .cta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px; }
   .cta h3 { font-size: clamp(40px, 6vw, 92px); letter-spacing: -.09em; line-height: .8; }
   .cta .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  /* 02 the score: one stage, seven branches */
+  .score { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .score > * { background: var(--bg); }
+  .stage-box { position: relative; display: flex; flex-direction: column; }
+  .stage-box .vid { flex: none; }
+  .stage-meta { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; padding: 20px 24px 24px; align-content: start; }
+  .stage-meta kbd { font: inherit; font-size: 13px; color: var(--cold); line-height: 1.6; }
+  .stage-meta h3 { font-size: 22px; letter-spacing: -.02em; }
+  .stage-meta p { grid-column: 2; margin: 0; color: var(--copy); }
+  .stage-meta small { grid-column: 2; color: var(--dim); font-size: 12px; line-height: 1.55; }
+  .progress { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(255,255,255,.08); z-index: 1; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--hi); }
+  .branches { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .branches li { flex: 1; } .branches li + li { border-top: 1px solid var(--hair); }
+  .branches button { width: 100%; height: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 2px 12px; align-items: baseline; padding: 13px 20px; border: 0; background: transparent; text-align: left; cursor: pointer; transition: background .15s; }
+  .branches button:hover { background: rgba(221,229,236,.06); }
+  .branches button[aria-pressed="true"] { background: rgba(221,229,236,.11); box-shadow: inset 2px 0 0 var(--hi); }
+  .branches kbd { font: inherit; font-size: 12px; color: var(--cold); }
+  .branches strong { font-weight: 600; color: var(--hi); }
+  .branches span { grid-column: 2 / 4; color: var(--dim); font-size: 12.5px; line-height: 1.45; }
+  .branches em { font-style: normal; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .sub { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 18px; margin: 64px 0 16px; }
+  .sub h3 { font-size: 20px; letter-spacing: -.02em; }
+  .sub small { color: var(--dim); font-size: 12px; }
+  .cap { padding: 16px 20px 22px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+  .cap kbd { font: inherit; color: var(--cold); font-size: 13px; line-height: 1.55; }
+  .cap p { grid-column: 2; margin: 0; color: var(--copy); font-size: 13px; }
+  .span-all { grid-column: 1 / -1; }
+
+  /* 05 concerts */
+  .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 56px); padding: 34px 0; border-top: 1px solid var(--hair); }
+  .use:nth-child(even) .vid { order: 2; }
+  .use .n { color: var(--mute); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+  .use h3 { margin: 8px 0 12px; font-size: clamp(22px, 2.4vw, 32px); font-weight: 540; letter-spacing: -.05em; line-height: 1; }
+  .use p { margin: 0 0 12px; color: var(--copy); font-size: 13.5px; }
+  .use .setup { margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--hair); color: var(--dim); font-size: 12px; }
+  .use .setup code { font: inherit; color: var(--ink); overflow-wrap: anywhere; }
+  .features code, .urls td { overflow-wrap: anywhere; }
+
+  .band { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 0 0 1px; }
+  .band figure { margin: 0; position: relative; overflow: hidden; background: #000; }
+  .band figure.big { grid-column: 1 / -1; }
+  .band img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+  .band figure.big img { aspect-ratio: 21/9; }
+  .band figcaption { position: absolute; left: 14px; bottom: 12px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--hi); text-shadow: 0 0 8px #000; }
+  .contacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; }
+  .contacts div { border-top: 1px solid var(--hair); padding-top: 10px; }
+  .contacts a { display: block; color: var(--hi); text-decoration: none; font-size: 14px; } .contacts a:hover { text-decoration: underline; }
+  .contacts span { color: var(--dim); font-size: 12px; }
+  @media (max-width: 880px) { .score { grid-template-columns: minmax(0, 1fr); } .use { grid-template-columns: minmax(0, 1fr); } .use:nth-child(even) .vid { order: 0; } }
+  @media (max-width: 560px) { .band { grid-template-columns: minmax(0, 1fr); } .band figure.big img { aspect-ratio: 16/9; } .contacts { grid-template-columns: minmax(0, 1fr); } }
   .credits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 22px var(--pad) max(34px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--mute); font-size: 11px; letter-spacing: .06em; }
 
   @media (max-width: 1100px) { .c5, .c7 { grid-column: span 12; } .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -203,6 +254,26 @@
 </section>
 
 <main>
+  <div class="band" aria-label="On the projector">
+    <figure class="big"><img src="frames/mist.jpg" alt="Mist on the home projector: a silhouette in grey ink across the whole wall" loading="lazy"><figcaption>On the projector · Mist</figcaption></figure>
+    <figure><img src="frames/embers.jpg" alt="Embers on the projector" loading="lazy"><figcaption>Embers</figcaption></figure>
+    <figure><img src="frames/deep.jpg" alt="Deep on the projector" loading="lazy"><figcaption>Deep</figcaption></figure>
+  </div>
+  <div class="dash" style="margin-bottom:1px">
+    <article class="tile c12" id="score">
+      <header><h3>The score</h3><span class="up">seven branches · the room plays the wall</span></header>
+      <p>Each branch is a condition in the room and an answer on the wall. Pick one, or let the score play through.</p>
+      <div class="score">
+        <div class="stage-box">
+          <div class="progress"><i id="score-progress"></i></div>
+          <div class="vid" id="score-vid" style="--ar:16/9"><video id="score-video" muted playsinline preload="none" poster="how/heart.jpg" aria-label="Branch clip"></video><div class="tags" id="score-tags"></div></div>
+          <div class="stage-meta"><kbd id="score-key">⇧1</kbd><h3 id="score-name">Heart</h3><p id="score-act"></p><small id="score-cond"></small></div>
+        </div>
+        <ul class="branches" id="branches"></ul>
+      </div>
+
+    </article>
+  </div>
   <div class="dash">
     <article class="tile c5">
       <header><h3>What it does</h3><span class="up">range · event · absence</span></header>
@@ -216,19 +287,13 @@
     </article>
 
     <article class="tile c7">
-      <header><h3>The score</h3><span class="up">seven branches · ⇧1–7</span></header>
-      <div class="vid" id="b-vid"><video id="b-video" muted loop playsinline preload="none" poster="how/heart.jpg" aria-label="Branch clip"></video><div class="tags" id="b-tags"></div></div>
-      <ul class="list" id="b-list"></ul>
-    </article>
-
-    <article class="tile c7">
       <header><h3>Eight scenes</h3><span class="up">one key · 2.5 s blend</span></header>
       <div class="vid"><video id="s-video" muted loop playsinline preload="none" poster="scenes/mist.jpg" aria-label="Scene clip"></video></div>
       <div class="cap"><span><b id="s-name">1 Mist</b> · <span id="s-line">bone and grey, long memory</span></span><span>fourteen values per scene</span></div>
       <div class="thumbs" id="s-thumbs"></div>
     </article>
 
-    <article class="tile c5">
+    <article class="tile c7">
       <header><h3>Echo</h3><span class="up">E mode · R degree</span></header>
       <div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/echo.jpg" data-src="how/echo.mp4" aria-label="Echo degrees: reflection, drift, decay"></video><div class="tags" style="--cols:3"><span>reflection</span><span>drift</span><span>decay</span></div></div>
       <div class="sig">
@@ -237,12 +302,6 @@
         <b>III</b><span><strong>Decay.</strong> Broken into 18 to 48 grains.</span>
       </div>
       <p>The tape records silence while it plays back, so an echo never repeats itself.</p>
-    </article>
-
-    <article class="tile c7">
-      <header><h3>For live music</h3><span class="up">laptop · camera · mic · projector</span></header>
-      <div class="vid"><video id="u-video" muted loop playsinline preload="none" poster="stage/flame.jpg" aria-label="Stage clip"></video></div>
-      <ul class="list" id="u-list"></ul>
     </article>
 
     <article class="tile c5">
@@ -259,10 +318,46 @@
       </ul>
     </article>
 
-    <article class="tile c12" id="controls">
-      <header><h3>The keyboard is the console</h3><span class="up">hover or press a key</span></header>
-      <div class="kb" id="kb" aria-label="Echo Wall keyboard map"></div>
-      <div class="readout" aria-live="polite"><span class="k" id="ro-key">↵</span><span class="g" id="ro-grp">input</span><span class="a" id="ro-act">Enter starts camera and sound. Every control on the wall is one key.</span></div>
+    <article class="tile c12" id="cases">
+      <header><h3>Where it plays</h3><span class="up">concerts · stages · rooms</span></header>
+      <p>The wall needs a laptop with Chrome, a camera, a microphone and a projector. Five ways to use it.</p>
+      <div class="uses">
+        <article class="use">
+          <div class="vid"><video muted loop playsinline preload="none" poster="stage/flame.jpg" data-src="stage/flame.mp4" aria-label="Flame scene with heart, sparks, meet rings, drift echo and colour split"></video></div>
+          <div><span class="n">01 · Live concert and VJ</span><h3>Scenes on the downbeat</h3>
+            <p>Run the wall from the stage laptop on the venue projector. Number keys change the scene between songs; the 2.5-second blend lets a change land on a downbeat without a cut. B and Shift+1–7 decide which body events the audience sees in each part of the set.</p></div>
+        </article>
+        <article class="use">
+          <div class="vid"><video muted loop playsinline preload="none" poster="stage/pigment.jpg" data-src="stage/pigment.mp4" aria-label="Decay scene in pigment with granular echo and strong colour split"></video></div>
+          <div><span class="n">02 · Bass and voice</span><h3>The room plays the field</h3>
+            <p>Point the microphone at the room, not the desk. The kick drives flow and glow; a sharp bass rise fires a ring, and U splits the colour on every hit. A vocalist who holds a loud phrase for half a second pulls the echo forward at once, so a line sung now returns seconds later in the second colour, pitched or broken into grains.</p></div>
+        </article>
+        <article class="use">
+          <div class="vid"><video muted loop playsinline preload="none" poster="stage/dust.jpg" data-src="stage/dust.mp4" aria-label="Dust scene with long spark streaks around a dancer"></video></div>
+          <div><span class="n">03 · A dancer's stage</span><h3>Choreography as score</h3>
+            <p>Pose tracking reads one or two bodies. A fast hand throws sparks, two dancers closer than three quarters of the frame share a thread that snaps when they part, an exit after ten seconds leaves a cooling outline. L and T match the length and weight of these forms to the movement.</p></div>
+        </article>
+        <article class="use">
+          <div class="vid"><video muted loop playsinline preload="none" poster="stage/deep.jpg" data-src="stage/deep.mp4" aria-label="Deep scene with a bright blue contour and reflection echo"></video></div>
+          <div><span class="n">04 · Foyer installation</span><h3>The wall runs itself</h3>
+            <p>With scene drift on, the wall changes scene every three minutes and opens echo windows of 35 to 90 seconds between silences. Someone walking into an empty foyer is met with three rings. When the room empties, wandering streams keep the wall alive.</p></div>
+        </article>
+        <article class="use">
+          <div class="vid"><video muted loop playsinline preload="none" poster="scenes/silence.jpg" data-src="scenes/silence.mp4" aria-label="Silence scene with one stream"></video></div>
+          <div><span class="n">05 · After the set</span><h3>Quiet mode</h3>
+            <p>Scene 6 keeps one stream and turns the echo off, so the wall stays present while people talk. Twelve seconds of stillness slow the flow to a quarter. X switches off camera, microphone and echo in one press.</p></div>
+        </article>
+      </div>
+        </article>
+
+    <article class="tile c12" id="contact">
+      <header><h3>Contact</h3><span class="up">booking · collaboration</span></header>
+      <p>Echo Wall travels as a link and one laptop. For a concert, a stage or a room, write on Telegram.</p>
+      <div class="contacts">
+        <div><a href="https://t.me/alex_named">t.me/alex_named</a><span>Alexander Povaliaev · Telegram</span></div>
+        <div><a href="https://www.instagram.com/_inside_insanity/">@_inside_insanity</a><span>Instagram · live takes</span></div>
+        <div><a href="https://github.com/aPoWall/myth-trace">github.com/aPoWall/myth-trace</a><span>Myth Trace · open source</span></div>
+      </div>
     </article>
 
     <article class="tile c12 cta">
@@ -322,7 +417,7 @@
   }
   document.querySelector('.table').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.br) { const t = document.querySelector(`#b-list button[data-i="${b.dataset.br}"]`); t.click(); t.closest('.tile').scrollIntoView({ behavior: quiet ? 'auto' : 'smooth', block: 'center' }); return; }
+    if (b.dataset.br) { const t = document.querySelector(`#branches button[data-i="${b.dataset.br}"]`); t.click(); t.closest('.tile').scrollIntoView({ behavior: quiet ? 'auto' : 'smooth', block: 'center' }); return; }
     if (!W) { location.href = 'play/index.html?demo=1' + (b.dataset.scene ? '&scene=' + b.dataset.scene : ''); return; }
     const s = W.state;
     if (b.dataset.scene) { key('Digit' + (+b.dataset.scene + 1)); s.drift = false; }
@@ -350,15 +445,6 @@
     list.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); });
     pick(0); watch(video);
   };
-  const BR = [['⇧1', 'Heart', 'Hold still: a red heart beats in your chest.', 'heart'], ['⇧2', 'Meet', 'Enter an empty room: three rings greet you.', 'meet'],
-    ['⇧3', 'Calm', 'Twelve still seconds slow the field.', 'calm', ['without', 'calm']], ['⇧4', 'Trace', 'Leave: your outline stays and cools.', 'trace'],
-    ['⇧5', 'Sparks', 'A fast hand throws sparks.', 'sparks'], ['⇧6', 'Thread', 'Two people share a trembling thread.', 'thread'], ['⇧7', 'Voice', 'Speak up: the echo answers at once.', 'voice']];
-  $('t-br').innerHTML = BR.map((b, i) => btn(b[0], b[1], '', `data-br="${i}"`)).join('');
-  switcher($('b-video'), $('b-list'), BR, b => `<kbd>${b[0]}</kbd><strong>${b[1]}</strong><span>${b[2]}</span>`, b => `how/${b[3]}.mp4`,
-    b => { const t = $('b-tags'); t.style.setProperty('--cols', b[4] ? 2 : 1); t.innerHTML = (b[4] || []).map(x => `<span>${x}</span>`).join(''); $('b-vid').style.setProperty('--ar', b[4] ? '32/9' : '16/9'); });
-  const USES = [['01', 'Concert, VJ', 'Change scenes between songs; the blend lands on the downbeat.', 'flame'], ['02', 'Bass, voice', 'The kick drives the ink; a sung line returns as an echo.', 'pigment'],
-    ['03', 'Dancer', 'Sparks, thread and trace follow the choreography.', 'dust'], ['04', 'Foyer', 'Scene drift and auto echo run the wall for hours.', 'deep']];
-  switcher($('u-video'), $('u-list'), USES, u => `<kbd>${u[0]}</kbd><strong>${u[1]}</strong><span>${u[2]}</span>`, u => `stage/${u[3]}.mp4`);
   const th = $('s-thumbs'), sv = $('s-video');
   th.innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}" aria-label="${s[1]}"><img src="scenes/${s[0]}.jpg" alt="" loading="lazy" width="640" height="360"><span>${i + 1}</span></button>`).join('');
   const pickScene = i => { th.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i)); const s = SCENES[i];
@@ -367,33 +453,43 @@
   th.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickScene(+b.dataset.i); });
   pickScene(0); watch(sv);
 
-  /* Compact keyboard map */
-  const K = { Escape: ['score', 'Close the settings panel.'], Digit1: ['scene', 'Scene 1 · Mist'], Digit2: ['scene', 'Scene 2 · Etching'], Digit3: ['scene', 'Scene 3 · Embers'], Digit4: ['scene', 'Scene 4 · Deep'],
-    Digit5: ['scene', 'Scene 5 · Decay'], Digit6: ['scene', 'Scene 6 · Silence'], Digit7: ['scene', 'Scene 7 · Dust'], Digit8: ['scene', 'Scene 8 · Flame'], Digit0: ['scene', 'Scenes change on their own.'],
-    Minus: ['echo', 'Echo volume down.'], Equal: ['echo', 'Echo volume up.'], KeyQ: ['image', 'Quality: 540 · 720 · 1080 · native×2.'], KeyE: ['echo', 'Echo: off · auto · always.'],
-    KeyR: ['echo', 'Echo degree: reflection · drift · decay.'], KeyT: ['score', 'Line width of the branch forms.'], KeyU: ['image', 'Colour split on each bass hit.'], KeyP: ['scene', 'Next palette.'],
-    BracketLeft: ['scene', 'Shorter memory.'], BracketRight: ['scene', 'Longer memory.'], KeyA: ['input', 'Microphone on or off.'], KeyF: ['image', 'Full screen.'], KeyG: ['image', 'Camera ghost inside the silhouette.'],
-    KeyH: ['image', 'Hide the captions.'], KeyL: ['score', 'Trail of the branch forms.'], KeyX: ['input', 'Stop camera, microphone and echo.'], KeyC: ['input', 'Camera on or off.'], KeyV: ['input', 'Next camera.'],
-    KeyB: ['score', 'All seven branches on or off.'], KeyM: ['image', 'Mirror.'], Enter: ['input', 'Start camera and sound.'], Space: ['input', 'Start camera and sound.'],
-    Shift: ['score', 'Tap: settings panel. With a digit: one branch on or off.'] };
-  const lab = { Escape: 'esc', Minus: '−', Equal: '+', BracketLeft: '[', BracketRight: ']', Enter: '↵', Space: 'space', Shift: '⇧' };
-  const rows = [['Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
-    ['Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],
-    ['Caps', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', ['Enter', 3]],
-    [['Shift', 2], 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', ['Space', 4]]];
-  const kb = $('kb');
-  kb.innerHTML = rows.map(r => `<div class="row">` + r.map(k => { const [c, w] = Array.isArray(k) ? k : [k, 1]; const d = K[c];
-    return `<button type="button" class="key${w > 1 ? ' wide' : ''}" style="${w > 1 ? `--w:${w}` : ''}" data-code="${c}"${d ? ` data-g="${d[0]}"` : ' tabindex="-1" aria-hidden="true"'}>${lab[c] || c.replace(/^(Key|Digit)/, '')}</button>`; }).join('') + '</div>').join('');
-  const read = c => { const d = K[c]; if (!d) return; $('ro-key').textContent = lab[c] || c.replace(/^(Key|Digit)/, ''); $('ro-grp').textContent = d[0]; $('ro-act').textContent = d[1]; };
-  kb.addEventListener('pointerover', e => { const k = e.target.closest('.key[data-g]'); if (k) read(k.dataset.code); });
-  kb.addEventListener('focusin', e => { const k = e.target.closest('.key[data-g]'); if (k) read(k.dataset.code); });
-  let kbSeen = false; new IntersectionObserver(([e]) => { kbSeen = e.isIntersecting; }, { threshold: .3 }).observe(kb);
   addEventListener('keydown', e => {
-    if (kbSeen) { const k = kb.querySelector(`[data-code="${e.code}"]`) || (e.key === 'Shift' && kb.querySelector('[data-code="Shift"]'));
-      if (k && k.dataset.g) { k.classList.add('lit'); read(k.dataset.code); setTimeout(() => k.classList.remove('lit'), 240); } return; }
     if (e.code === 'Enter' && !(e.target.closest && e.target.closest('a,button'))) location.href = 'play/index.html';
     else if (W && /^Digit[0-8]$/.test(e.code) && !e.shiftKey) { key(e.code); if (e.code !== 'Digit0') W.state.drift = false; telemetry(); }
   });
+  /* The score: one stage, seven branches, plays through until the visitor picks one. */
+  const B = [
+    { id: 'heart', key: '⇧1', name: 'Heart', act: 'Stand and hold still → a red heart lights up in your chest and beats at 66 bpm.', cond: 'Body in frame for 3 s and still for 0.5 s. Full brightness in a second, fades over three once you move.' },
+    { id: 'meet', key: '⇧2', name: 'Meet', act: 'Walk into an empty room → three rings spread from your chest.', cond: 'Nobody in frame for the previous 8 s.' },
+    { id: 'calm', key: '⇧3', name: 'Calm', act: 'Hold still for twelve seconds → the flow slows to a quarter and the contour thickens.', cond: 'Left: the same field without calm. Right: with calm.', ar: '32/9', tags: ['without calm', 'calm'] },
+    { id: 'trace', key: '⇧4', name: 'Trace', act: 'Stay, then leave → your last silhouette remains as a thin line and cools.', cond: 'Present for longer than 10 s. The line holds 7 s, longer with a long trail.' },
+    { id: 'sparks', key: '⇧5', name: 'Sparks', act: 'Swing a hand fast → sparks fly off the wrist along the gesture.', cond: 'The hand has settled in frame and the wrist passes the speed threshold. At most every 0.12 s.' },
+    { id: 'thread', key: '⇧6', name: 'Thread', act: 'Stand as two → a thread sags and trembles between you and snaps when you part.', cond: 'Two bodies in frame, closer than three quarters of the screen width.' },
+    { id: 'voice', key: '⇧7', name: 'Voice', act: 'Say something loud → the echo answers at once.', cond: 'Level above the threshold for 0.5 s, echo not off. At most every 6 s.' },
+  ];
+  const ul = document.getElementById('branches'), scv = document.getElementById('score-video'), svBox = document.getElementById('score-vid'), tags = document.getElementById('score-tags'), prog = document.getElementById('score-progress');
+  ul.innerHTML = B.map((b, i) => `<li><button type="button" data-i="${i}" aria-pressed="false"><kbd>${b.key}</kbd><strong>${b.name}</strong><em>${b.id}</em><span>${b.act.split(' → ')[0]}</span></button></li>`).join('');
+  let cur = -1, held = false, scoreSeen = false;
+  const show = (i, play) => {
+    cur = i; const b = B[i];
+    ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', j === i));
+    document.getElementById('score-key').textContent = b.key; document.getElementById('score-name').textContent = b.name;
+    document.getElementById('score-act').textContent = b.act; document.getElementById('score-cond').textContent = b.cond;
+    svBox.style.setProperty('--ar', b.ar || '16/9');
+    tags.style.setProperty('--cols', (b.tags || []).length || 1); tags.innerHTML = (b.tags || []).map(x => `<span>${x}</span>`).join('');
+    scv.poster = `how/${b.id}.jpg`; scv.setAttribute('aria-label', `${b.name}: ${b.act}`);
+    scv.loop = held;
+    if (play && !quiet) { scv.src = `how/${b.id}.mp4`; scv.play().catch(() => {}); } else { scv.removeAttribute('src'); scv.load(); }
+  };
+  ul.addEventListener('click', e => { const btn = e.target.closest('button'); if (!btn) return; held = true; show(+btn.dataset.i, true); });
+  scv.addEventListener('ended', () => { if (!held) show((cur + 1) % B.length, true); });
+  scv.addEventListener('timeupdate', () => { prog.style.width = scv.duration ? (scv.currentTime / scv.duration * 100).toFixed(1) + '%' : 0; });
+  scv.addEventListener('click', () => { if (!scv.src) { show(cur, true); return; } scv.paused ? scv.play().catch(() => {}) : scv.pause(); });
+  show(0, false);
+  $('t-br').innerHTML = B.map((b, i) => btn(b.key, b.name, '', `data-br="${i}"`)).join('');
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!scoreSeen) { scoreSeen = true; show(cur, true); } else if (!quiet && scv.src) scv.play().catch(() => {}); } else scv.pause(); }, { threshold: .25 }).observe(scv);
+  document.querySelectorAll('[data-pick-x]').forEach(a => a.addEventListener('click', () => { held = true; scoreSeen = true; show(B.findIndex(b => b.id === a.dataset.pick), true); }));
+
 })();
 </script>
 </body>
