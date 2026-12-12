@@ -26,6 +26,8 @@ const state = {
   trail: +(localStorage.getItem('mythtrace.wall.trail') ?? CONFIG.effects.defaultTrail),
   line: +(localStorage.getItem('mythtrace.wall.line') ?? CONFIG.effects.defaultLine),
   cam: { res: +(localStorage.getItem('mythtrace.wall.camres') ?? CONFIG.camera.defaultResolution), fps: +(localStorage.getItem('mythtrace.wall.camfps') ?? CONFIG.camera.defaultRate) },
+  faces: [0, 1].map(() => ({ eL: { x: .5, y: .5 }, eR: { x: .5, y: .5 }, mL: { x: .5, y: .5 }, mR: { x: .5, y: .5 }, head: { x: .5, y: .5, r: .1 }, amt: 0 })), traceFace: null,
+  mixK: Object.fromEntries(CONFIG.mix.order.map(k => [k, 1])),
   confident: false, seenSince: -1e9, missSince: -1e9, heartTrail: [{ x: .5, y: .5 }, { x: .5, y: .5 }], traceSnap: false,
   // score branches
   presentSince: -1e9, stillSince: -1e9, absentSince: 0, torso: { x: .5, y: .5, h: .3, speed: 1 },
@@ -40,7 +42,7 @@ const pathGet = (o, k) => k.split('.').reduce((a, x) => a?.[x], o);
 const pathSet = (o, k, v) => { const ks = k.split('.'), last = ks.pop(); ks.reduce((a, x) => a[x], o)[last] = v; };
 // Own versions: scene rows per scene name, branch rows once. `live` is what plays, `saved` what survives a reload.
 const TUNE_KEY = 'mythtrace.wall.tune';
-const tune = { saved: { scenes: {}, branches: {}, ...JSON.parse(localStorage.getItem(TUNE_KEY) || '{}') } };
+const tune = { saved: { scenes: {}, branches: {}, audio: {}, ...JSON.parse(localStorage.getItem(TUNE_KEY) || '{}') } };
 tune.live = JSON.parse(JSON.stringify(tune.saved));
 for (const [k, v] of Object.entries(tune.live.branches)) if (pathGet(BR, k) !== undefined) pathSet(BR, k, v);
 
@@ -53,7 +55,7 @@ const target = { ...look };
 // ───────────────────────── GL
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 function fail(msg) { state.errors.push(msg); hud(); }
-if (!gl) throw fail('WebGL2 недоступен');
+if (!gl) throw fail('WebGL2 is not available');
 const halfFloat = !!gl.getExtension('EXT_color_buffer_float');
 gl.getExtension('OES_texture_float_linear');
 
@@ -155,7 +157,26 @@ uniform vec2 uRes; uniform float uTime, uKick, uExposure, uBloom, uGrain, uGhost
 uniform vec4 uBands; uniform vec3 uBg, uA, uB, uC; uniform vec4 uRing[4];
 uniform float uChroma, uTrace, uThreadAmt, uThreadSag, uThreadWobble, uLine; uniform vec4 uThread; uniform vec4 uSpark[16], uSparkT[16]; uniform vec4 uHeart, uHeartTrail[2]; uniform vec3 uHeartCore, uHeartFlame; uniform float uHeartBpm;
 uniform sampler2D uTraceMask;
+uniform vec4 uFace[9]; uniform vec3 uFaceOpen; uniform float uFaceEye;
 ${NOISE}${CAM}
+float segd(vec2 p, vec2 a, vec2 b){ vec2 s = b-a; float h = clamp(dot(p-a, s)/max(dot(s, s), 1e-8), 0., 1.); return length(p - a - s*h); }
+// face i: eyes as almonds with pupils, a mouth whose lower lip opens with the voice, a soft head oval. Slot 2 is the trace.
+float face(vec2 p, int i, float asp){
+  vec4 E = uFace[i*3], M = uFace[i*3+1], H = uFace[i*3+2];
+  if (H.w <= .001) return 0.;
+  vec2 a = vec2(asp, 1.), el = E.xy*a, er = E.zw*a, ml = M.xy*a, mr = M.zw*a, hc = H.xy*a;
+  float ed = max(distance(el, er), 1e-3), lw = ed*.05*uLine, ink = 0., op = uFaceOpen[i];
+  vec2 ax = (er-el)/ed, up = vec2(-ax.y, ax.x); if (up.y < 0.) up = -up;
+  float rx = ed*uFaceEye, ry = rx*.42;
+  for (int k=0;k<2;k++){ vec2 q = p - (k==0 ? el : er); vec2 l = vec2(dot(q, ax)/rx, dot(q, up)/ry);
+    float d = abs(length(l) - 1.)*ry; ink += exp(-d*d/(lw*lw)) + exp(-dot(q, q)/(rx*rx*.08))*1.1; }
+  vec2 mc = (ml+mr)*.5, mu = mc + up*ed*.04, md = mc - up*ed*(.06 + op);
+  float dm = min(min(segd(p, ml, mu), segd(p, mu, mr)), min(segd(p, ml, md), segd(p, md, mr)));
+  ink += exp(-dm*dm/(lw*lw))*(.9 + op*2.);
+  vec2 hq = p - hc; float dh = abs(length(vec2(dot(hq, ax)/(H.z*.86), dot(hq, up)/(H.z*1.12))) - 1.)*H.z;
+  ink += exp(-dh*dh/(lw*lw*2.6))*.4;
+  return ink*H.w;
+}
 // heart: implicit curve, flame licks from noise, core hotter than the rim
 vec3 heart(vec2 uv, vec4 H, float solid){   // solid 0: afterglow, outline and halo only
   if (H.w <= .001) return vec3(0.);
@@ -206,6 +227,8 @@ void main(){
       for (int i=0;i<8;i++){ float a = float(i)*.785398; ring8 += texture(uTraceMask, cu + o*vec2(cos(a), sin(a))).r; }
       float e = abs(m - ring8/8.);
       c += mix(uC, uB, 1.-uTrace) * (smoothstep(.04, .5, e)*1.8 + m*.12) * uTrace; } }
+  { float asp = uRes.x/uRes.y; vec2 p = vec2(vUv.x*asp, vUv.y);
+    c += mix(uA, uC, .45) * (face(p, 0, asp) + face(p, 1, asp)) + mix(uC, uB, 1.-uTrace) * face(p, 2, asp); }
   vec3 hrt = heart(vUv, uHeart, 1.) + heart(vUv, uHeartTrail[0], 0.) + heart(vUv, uHeartTrail[1], 0.);
   { float asp = uRes.x/uRes.y; vec2 p = vec2(vUv.x*asp, vUv.y); float wl = 1./(uLine*uLine);
     // sparks: soft streaks along their flight, a capsule from the head back along the tail
@@ -316,13 +339,13 @@ function createTracker() {
       const track = stream.getVideoTracks()[0];
       s.label = track.label; s.settings = track.getSettings(); s.deviceId = s.settings.deviceId || '';
       s.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-      track.onended = () => { stop(); s.error = 'камера отключилась'; };
+      track.onended = () => { stop(); s.error = 'camera disconnected'; };
       s.active = true;
       worker = new Worker('./wall-worker.js');
       worker.onmessage = ({ data: d }) => {
         if (token !== generation) return;
         if (d.type === 'ready') { ready = true; s.loading = false; }
-        if (d.type === 'fatal') { s.error = `модель: ${d.error}`; s.loading = false; }
+        if (d.type === 'fatal') { s.error = `model: ${d.error}`; s.loading = false; }
         if (d.type === 'frame') {
           busy = false;
           if (d.error) s.error = d.error;
@@ -365,25 +388,35 @@ function createTracker() {
 // ───────────────────────── room sound (analysis only, never routed to speakers)
 function createAudio(echo) {
   const A = CONFIG.audio;
-  const s = { running: false, suspended: false, error: '', label: '', bands: [0, 0, 0, 0], level: 0, rms: 0, onset: false };
+  const s = { running: false, suspended: false, error: '', label: '', bands: [0, 0, 0, 0], level: 0, rms: 0, db: -120, gateOpen: false, onset: false,
+    devices: [], deviceId: localStorage.getItem('mythtrace.wall.mic') || '' };
   let ctx = null, stream = null, analyser = null, freq = null, time = null, bins = [];
   const peak = [1e-4, 1e-4, 1e-4, 1e-4], floor = [1, 1, 1, 1], norm = [0, 0, 0, 0];
-  let flux = 0, fluxAvg = .05, lastOnset = 0;
-  async function start() {
+  let flux = 0, fluxAvg = .05, lastOnset = 0, gateBelow = 0, gateK = 0, split = 0;
+  // the split moves the edge between the bass band and the voice band
+  function layout(sp) {
+    split = sp; if (!ctx) return;
+    const hz = ctx.sampleRate / A.fftSize, bands = A.bands.map(b => [...b]); bands[0][1] = sp; bands[1][0] = sp;
+    bins = bands.map(([lo, hi]) => [Math.max(1, Math.floor(lo / hz)), Math.min(freq.length - 1, Math.max(Math.floor(lo / hz) + 1, Math.ceil(hi / hz)))]);
+  }
+  async function start(deviceId = s.deviceId) {
     stop(); s.error = '';
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
-      s.label = stream.getAudioTracks()[0]?.label || '';
+      const want = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { ...want, deviceId: { exact: deviceId } } : want, video: false })
+        .catch(() => navigator.mediaDevices.getUserMedia({ audio: want, video: false }));
+      const track = stream.getAudioTracks()[0];
+      s.label = track?.label || ''; s.deviceId = track?.getSettings().deviceId || '';
       ctx = new AudioContext();
       const src = ctx.createMediaStreamSource(stream);
       analyser = ctx.createAnalyser(); analyser.fftSize = A.fftSize; analyser.smoothingTimeConstant = A.analyserSmoothing;
       src.connect(analyser);
       freq = new Float32Array(analyser.frequencyBinCount); time = new Float32Array(analyser.fftSize);
-      const hz = ctx.sampleRate / A.fftSize;
-      bins = A.bands.map(([lo, hi]) => [Math.max(1, Math.floor(lo / hz)), Math.min(freq.length - 1, Math.ceil(hi / hz))]);
+      layout(soundValue('split'));
       peak.fill(1e-4); floor.fill(1);
       if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
       s.running = true;
+      await list().catch(() => {});
       await echo.attach(ctx, src);
     } catch (e) { stop(); s.error = `${e.name}: ${e.message}`; }
   }
@@ -391,24 +424,35 @@ function createAudio(echo) {
     echo.detach();
     stream?.getTracks().forEach(t => t.stop()); stream = null;
     ctx?.close().catch(() => {}); ctx = null; analyser = null;
-    Object.assign(s, { running: false, suspended: false, bands: [0, 0, 0, 0], level: 0, rms: 0, onset: false, label: '' });
+    Object.assign(s, { running: false, suspended: false, bands: [0, 0, 0, 0], level: 0, rms: 0, db: -120, gateOpen: false, onset: false, label: '' });
     norm.fill(0);
   }
+  async function use(deviceId) {
+    s.deviceId = deviceId; localStorage.setItem('mythtrace.wall.mic', deviceId);
+    if (s.running) await start(deviceId);
+  }
+  async function list() { s.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); return s.devices; }
   function resume() { if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); }
   function update(now) {
     s.onset = false;
     if (!analyser) return s;
     s.suspended = ctx.state !== 'running';
+    if (soundValue('split') !== split) layout(soundValue('split'));
     analyser.getFloatFrequencyData(freq); analyser.getFloatTimeDomainData(time);
     let sum = 0; for (let i = 0; i < time.length; i++) sum += time[i] * time[i];
-    s.rms = Math.sqrt(sum / time.length);
+    s.rms = Math.sqrt(sum / time.length); s.db = 20 * Math.log10(s.rms + 1e-9);
+    // noise gate: below the threshold for gateHoldMs the bands fall to zero, so room hum never steers the field
+    if (s.db >= soundValue('gateDb')) { s.gateOpen = true; gateBelow = 0; }
+    else { if (!gateBelow) gateBelow = now; if (now - gateBelow > A.gateHoldMs) s.gateOpen = false; }
+    gateK += ((s.gateOpen ? 1 : 0) - gateK) * (s.gateOpen ? .5 : .08);
+    const gain = soundValue('gain');
     let f = 0;
     bins.forEach(([lo, hi], b) => {
       let e = 0; for (let i = lo; i <= hi; i++) { const m = Math.pow(10, freq[i] / 20); e += m * m; }
       e = Math.sqrt(e / (hi - lo + 1));
       peak[b] = Math.max(e, peak[b] * A.peakDecay);
       floor[b] = e < floor[b] ? e : floor[b] + (e - floor[b]) * A.floorRise;
-      const v = Math.pow(clamp((e - floor[b]) / Math.max(peak[b] - floor[b], floor[b] * 2 + 1e-6)), 1.3);
+      const v = clamp(Math.pow(clamp((e - floor[b]) / Math.max(peak[b] - floor[b], floor[b] * 2 + 1e-6)), 1.3) * gain) * gateK;
       if (b < 2) f += Math.max(0, v - norm[b]);
       norm[b] = v;
       const k = v > s.bands[b] ? A.attack : A.release;
@@ -416,10 +460,10 @@ function createAudio(echo) {
     });
     s.level = clamp(s.bands[0] * .4 + s.bands[1] * .3 + s.bands[2] * .2 + s.bands[3] * .1);
     flux = f; fluxAvg += (flux - fluxAvg) * .04;
-    if (flux > fluxAvg * A.onsetRatio && flux > A.onsetMin && now - lastOnset > A.onsetCooldownMs) { s.onset = true; lastOnset = now; }
+    if (s.gateOpen && flux > fluxAvg * A.onsetRatio && flux > A.onsetMin && now - lastOnset > A.onsetCooldownMs) { s.onset = true; lastOnset = now; }
     return s;
   }
-  return { state: s, start, stop, update, resume };
+  return { state: s, start, stop, update, resume, use, list };
 }
 
 const echo = createEcho(), tracker = createTracker(), audio = createAudio(echo);
@@ -475,11 +519,34 @@ function updateBody(now, dt) {
   const p1 = poses[1];
   const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }), chest = (s1, h1) => ({ x: h1.x + (s1.x - h1.x) * .66, y: h1.y + (s1.y - h1.y) * .66 });
   state.chest2 = p1?.[11] && p1?.[24] ? toScreen(chest(mid(p1[11], p1[12]), mid(p1[23], p1[24]))) : null;
+  updateFaces(poses, dt);
+  if (state.confident && state.faces[0].amt > .8) state.lastFace = JSON.parse(JSON.stringify(state.faces[0]));
   // confidence with hysteresis: a single dropped or phantom pose frame never flips the branches
   const raw = Math.min(vis(0), vis(11), vis(12)) >= Bc.minVisibility;   // head and shoulders are enough, hips are optional
   if (raw) { state.missSince = -1e9; if (state.seenSince < 0) state.seenSince = now; if (now - state.seenSince >= Bc.confirmMs) state.confident = true; }
   else { state.seenSince = -1e9; if (state.missSince < 0) state.missSince = now; if (now - state.missSince >= Bc.loseMs) state.confident = false; }
   updateBranches(now, dt, state.confident);
+}
+
+// Face from the pose itself (points 0–10): no second model, the same 15 Hz as the body.
+function updateFaces(poses, dt) {
+  const F = CONFIG.face, asp = canvas.width / canvas.height, k = Math.min(1, dt * F.smoothPerSec);
+  state.faces.forEach((f, i) => {
+    const p = poses[i], vis = n => p?.[n] ? (p[n].visibility ?? 1) : 0;
+    const ok = p && Math.min(vis(2), vis(5)) >= F.minVisibility;
+    f.amt += ((ok ? 1 : 0) - f.amt) * Math.min(1, dt * 4);
+    if (!ok) return;
+    const S = n => toScreen(p[n]), go = (o, t) => { o.x += (t.x - o.x) * k; o.y += (t.y - o.y) * k; };
+    const eL = S(2), eR = S(5), mouth = Math.min(vis(9), vis(10)) >= F.minVisibility;
+    go(f.eL, eL); go(f.eR, eR);
+    const me = { x: (eL.x + eR.x) / 2, y: (eL.y + eR.y) / 2 }, ed = Math.hypot((eR.x - eL.x) * asp, eR.y - eL.y);
+    const mL = mouth ? S(9) : { x: me.x - (eR.x - eL.x) * .4, y: me.y - ed * .9 }, mR = mouth ? S(10) : { x: me.x + (eR.x - eL.x) * .4, y: me.y - ed * .9 };
+    go(f.mL, mL); go(f.mR, mR);
+    const ears = Math.min(vis(7), vis(8)) >= F.minVisibility;
+    const r = ears ? Math.hypot((S(7).x - S(8).x) * asp, S(7).y - S(8).y) * F.head : ed * 1.5;
+    const hc = ears ? { x: (S(7).x + S(8).x) / 2, y: (S(7).y + S(8).y) / 2 + r * .18 } : { x: me.x, y: me.y + r * .1 };
+    go(f.head, hc); f.head.r += (r - f.head.r) * k;
+  });
 }
 
 // Score branches: what the wall does with presence, a pause and a departure.
@@ -495,7 +562,7 @@ function updateBranches(now, dt, confident) {
     }
   } else if (state.presentSince >= 0) {
     // След: a long presence leaves its last silhouette glowing
-    if (on('trace') && now - state.presentSince > Bc.trace.presentMs) { state.traceUntil = now + Bc.trace.holdMs * (1 + trailK * Bc.trace.trailHold); state.traceSnap = true; }
+    if (on('trace') && now - state.presentSince > Bc.trace.presentMs) { state.traceUntil = now + Bc.trace.holdMs * (1 + trailK * Bc.trace.trailHold); state.traceSnap = true; state.traceFace = state.lastFace; }
     state.presentSince = -1e9; state.absentSince = now;
   }
   const hand = Math.max(...hands.map(h => h.on > .5 ? h.drift : 0));
@@ -580,6 +647,14 @@ function setSceneTune(k, v) {
   if (!Object.keys(own).length) delete tune.live.scenes[n];
   if (k === 'memory') state.memory = v; else if (k === 'ghost') state.ghost = v; else target[k] = v;
 }
+// sound: a preset is the template, sensitivity, gate and split can be moved on top of it
+const soundProfile = () => pick(CONFIG.audio.profiles, tune.live.audio.profile ?? CONFIG.audio.defaultProfile);
+function soundValue(k) { return k in tune.live.audio ? tune.live.audio[k] : soundProfile()[k]; }
+function setSoundTune(k, v) {
+  if (k === 'profile') { tune.live.audio = v === CONFIG.audio.defaultProfile ? {} : { profile: v }; return; }
+  if (near(v, soundProfile()[k])) delete tune.live.audio[k]; else tune.live.audio[k] = v;
+}
+const tuneEmpty = t => !Object.keys(t.scenes).length && !Object.keys(t.branches).length && !Object.keys(t.audio).length;
 function setBranchTune(k, v) {
   if (near(v, pathGet(CONFIG.branches, k))) delete tune.live.branches[k]; else tune.live.branches[k] = v;
   pathSet(BR, k, v);
@@ -595,44 +670,54 @@ function setMirror(v) { state.mirror = v; localStorage.setItem('mythtrace.wall.m
 const tuneActions = {
   save() {
     tune.saved = JSON.parse(JSON.stringify(tune.live));
-    if (Object.keys(tune.saved.scenes).length || Object.keys(tune.saved.branches).length) localStorage.setItem(TUNE_KEY, JSON.stringify(tune.saved));
+    if (!tuneEmpty(tune.saved)) localStorage.setItem(TUNE_KEY, JSON.stringify(tune.saved));
     else localStorage.removeItem(TUNE_KEY);
-    hud(); return 'своя версия сохранена';
+    hud(); return 'own version saved';
   },
   reset(sec) {
-    if (sec === 0) { setCam('res', CONFIG.camera.defaultResolution); setCam('fps', CONFIG.camera.defaultRate); setMirror(true); return 'камера по умолчанию'; }
-    if (sec === 2) { for (const k of Object.keys(tune.live.branches)) pathSet(BR, k, pathGet(CONFIG.branches, k)); tune.live.branches = {}; return 'пороги веток по шаблону · S сохранить'; }
+    if (sec === 0) { setCam('res', CONFIG.camera.defaultResolution); setCam('fps', CONFIG.camera.defaultRate); setMirror(true); return 'camera defaults'; }
+    if (sec === 1) { const pr = tune.live.audio.profile; tune.live.audio = pr ? { profile: pr } : {}; return `sound back to ${soundProfile().name} · S to save`; }
+    if (sec === 3) { for (const k of Object.keys(tune.live.branches)) pathSet(BR, k, pathGet(CONFIG.branches, k)); tune.live.branches = {}; return 'branch thresholds back to template · S to save'; }
     const i = Math.max(0, state.scene); delete tune.live.scenes[sceneName(i)];
     for (const p of CONFIG.panel.scene) setSceneTune(p.key, CONFIG.scenes[i][p.key]);
-    hud(); return `${sceneName(i)} по шаблону · S сохранить`;
+    hud(); return `${sceneName(i)} back to template · S to save`;
   },
   link() {
     const parts = [`scene=${Math.max(0, state.scene)}`], own = tune.live.scenes[sceneName(Math.max(0, state.scene))];
     const pairs = o => Object.entries(o).map(([k, v]) => `${k}:${+(+v).toPrecision(6)}`).join(',');
     if (own) parts.push(`tune=${pairs(own)}`);
     if (Object.keys(tune.live.branches).length) parts.push(`btune=${pairs(tune.live.branches)}`);
+    const { profile, ...au } = tune.live.audio;
+    if (profile) parts.push(`sound=${profile}`);
+    if (Object.keys(au).length) parts.push(`atune=${pairs(au)}`);
     if (!state.mirror) parts.push('mirror=0');
     if (state.cam.res !== CONFIG.camera.defaultResolution) parts.push(`res=${pick(CONFIG.camera.resolutions, state.cam.res).join('x')}`);
     if (state.cam.fps !== CONFIG.camera.defaultRate) parts.push(`fps=${pick(CONFIG.camera.rates, state.cam.fps)}`);
     return `${location.origin}${location.pathname}?${parts.join('&')}`;
   },
   status() {
-    if (tuneDirty()) return 'есть правки без сохранения · S сохранить';
-    return Object.keys(tune.saved.scenes).length || Object.keys(tune.saved.branches).length ? 'своя версия сохранена' : 'всё по шаблонам';
+    if (tuneDirty()) return 'unsaved changes · S to save';
+    return tuneEmpty(tune.saved) ? 'all templates' : 'own version saved';
   },
 };
 function panelSections() {
   const i = Math.max(0, state.scene), sc = CONFIG.scenes[i], t = tracker.state;
   const look = k => k === 'memory' ? state.memory : k === 'ghost' ? state.ghost : target[k];
   return [
-    { title: 'камера', info: () => { const st = tracker.state.settings; return st ? `${st.width}×${st.height} · ${Math.round(st.frameRate || 0)} к/с` : tracker.state.active ? 'запуск' : 'выкл · C включить'; }, rows: [
-      { name: 'устройство', kind: 'select', options: () => t.devices.map((d, n) => ({ value: d.deviceId, label: short(d.label) || `камера ${n + 1}` })), get: () => t.deviceId, set: v => tracker.use(v) },
-      { name: 'разрешение', kind: 'select', options: () => CONFIG.camera.resolutions.map((r, n) => ({ value: n, label: r.join('×') })), get: () => state.cam.res, set: v => setCam('res', +v), template: () => CONFIG.camera.defaultResolution, reset: () => setCam('res', CONFIG.camera.defaultResolution) },
-      { name: 'частота', kind: 'select', options: () => CONFIG.camera.rates.map((r, n) => ({ value: n, label: `${r} к/с` })), get: () => state.cam.fps, set: v => setCam('fps', +v), template: () => CONFIG.camera.defaultRate, reset: () => setCam('fps', CONFIG.camera.defaultRate) },
-      { name: 'зеркало', kind: 'toggle', get: () => state.mirror, set: v => setMirror(v), template: () => true, reset: () => setMirror(true) },
+    { title: 'camera', info: () => { const st = tracker.state.settings; return st ? `${st.width}×${st.height} · ${Math.round(st.frameRate || 0)} fps` : tracker.state.active ? 'starting' : 'off · C to start'; }, rows: [
+      { name: 'device', kind: 'select', options: () => t.devices.map((d, n) => ({ value: d.deviceId, label: short(d.label) || `camera ${n + 1}` })), get: () => t.deviceId, set: v => tracker.use(v) },
+      { name: 'resolution', kind: 'select', options: () => CONFIG.camera.resolutions.map((r, n) => ({ value: n, label: r.join('×') })), get: () => state.cam.res, set: v => setCam('res', +v), template: () => CONFIG.camera.defaultResolution, reset: () => setCam('res', CONFIG.camera.defaultResolution) },
+      { name: 'frame rate', kind: 'select', options: () => CONFIG.camera.rates.map((r, n) => ({ value: n, label: `${r} fps` })), get: () => state.cam.fps, set: v => setCam('fps', +v), template: () => CONFIG.camera.defaultRate, reset: () => setCam('fps', CONFIG.camera.defaultRate) },
+      { name: 'mirror', kind: 'toggle', get: () => state.mirror, set: v => setMirror(v), template: () => true, reset: () => setMirror(true) },
     ] },
-    { title: `сцена ${i + 1} · ${sc.name}`, rows: CONFIG.panel.scene.map(p => ({ ...p, kind: 'range', get: () => look(p.key), template: () => sc[p.key], set: v => setSceneTune(p.key, v), reset: () => setSceneTune(p.key, sc[p.key]) })) },
-    { title: 'пороги веток · все сцены', rows: CONFIG.panel.branches.map(p => ({ ...p, kind: 'range', get: () => pathGet(BR, p.key), template: () => pathGet(CONFIG.branches, p.key), set: v => setBranchTune(p.key, v), reset: () => setBranchTune(p.key, pathGet(CONFIG.branches, p.key)) })) },
+    { title: 'sound', info: () => { const a = audio.state; return a.running ? `${Math.round(a.db)} dB · gate ${a.gateOpen ? 'open' : 'closed'}` : 'off · A to start'; }, rows: [
+      { name: 'microphone', kind: 'select', options: () => audio.state.devices.map((d, n) => ({ value: d.deviceId, label: short(d.label) || `microphone ${n + 1}` })), get: () => audio.state.deviceId, set: v => audio.use(v) },
+      { name: 'preset', kind: 'select', options: () => CONFIG.audio.profiles.map((pr, n) => ({ value: n, label: pr.name })), get: () => tune.live.audio.profile ?? CONFIG.audio.defaultProfile, set: v => setSoundTune('profile', +v), template: () => CONFIG.audio.defaultProfile, reset: () => setSoundTune('profile', CONFIG.audio.defaultProfile) },
+      { name: 'level', kind: 'meter', get: () => { const [lo, hi] = CONFIG.audio.meterDb, k = db => clamp((db - lo) / (hi - lo)); return { level: audio.state.running ? k(audio.state.db) : 0, mark: k(soundValue('gateDb')), bands: audio.state.bands, open: audio.state.gateOpen }; } },
+      ...CONFIG.panel.audio.map(p => ({ ...p, kind: 'range', get: () => soundValue(p.key), template: () => soundProfile()[p.key], set: v => setSoundTune(p.key, v), reset: () => setSoundTune(p.key, soundProfile()[p.key]) })),
+    ] },
+    { title: `scene ${i + 1} · ${sc.name}`, focus: true, rows: CONFIG.panel.scene.map(p => ({ ...p, kind: 'range', get: () => look(p.key), template: () => sc[p.key], set: v => setSceneTune(p.key, v), reset: () => setSceneTune(p.key, sc[p.key]) })) },
+    { title: 'branch thresholds · all scenes', rows: CONFIG.panel.branches.map(p => ({ ...p, kind: 'range', get: () => pathGet(BR, p.key), template: () => pathGet(CONFIG.branches, p.key), set: v => setBranchTune(p.key, v), reset: () => setBranchTune(p.key, pathGet(CONFIG.branches, p.key)) })) },
   ];
 }
 
@@ -648,6 +733,21 @@ function demoSound(now) {
   return demo;
 }
 
+// ───────────────────────── overlaps
+// Layers earlier in CONFIG.mix.order duck the later ones by their own presence, eased, so a burning heart
+// quiets sparks and echo silhouettes instead of all of them piling up at full strength.
+function mixLayers(ev, dt) {
+  const M = CONFIG.mix, pres = { heart: state.heart, thread: state.thread, echo: ev ? clamp(ev.amount) : 0,
+    sparks: Math.min(1, state.sparks.length / 6), trace: state.trace, rings: Math.min(1, state.rings.reduce((n, r) => n + r.amp, 0) / 2) };
+  let top = 0;
+  for (const k of M.order) {
+    const want = 1 - M.duck * top;
+    state.mixK[k] += (want - state.mixK[k]) * Math.min(1, dt * M.easePerSec);
+    top = Math.max(top, pres[k]);
+  }
+}
+const edgeFade = (x, y) => clamp(Math.min(x, 1 - x, y, 1 - y) / CONFIG.mix.edge);
+
 // ───────────────────────── loop
 const emit = new Float32Array(24), ring = new Float32Array(16);
 let lastT = performance.now(), frames = 0, fpsAt = lastT;
@@ -661,6 +761,7 @@ function frame(now) {
   echo.update(now);
   const ev = echo.visual(now);
   updateBody(now, dt);
+  mixLayers(ev, dt);
   if (state.drift && now - state.driftAt > (state.driftMs || CONFIG.chapterMs)) { state.driftAt = now; setScene((Math.max(0, state.scene) + 1) % CONFIG.scenes.length, now); }
   target.memory = state.memory; target.ghost = state.ghost;
   const ease = 1 - Math.exp(-dt * 3000 / CONFIG.sceneFadeMs);
@@ -688,7 +789,7 @@ function frame(now) {
   }
   ring.fill(0);
   state.rings = state.rings.filter(r => (now - r.born) / 1000 < R.ringLife);
-  state.rings.forEach((r, i) => { const age = (now - r.born) / 1000; ring.set([r.x, r.y, age * look.ringSpeed, r.amp * (1 - age / R.ringLife)], 4 * i); });
+  state.rings.forEach((r, i) => { const age = (now - r.born) / 1000; ring.set([r.x, r.y, age * look.ringSpeed, r.amp * (1 - age / R.ringLife) * state.mixK.rings], 4 * i); });
 
   // mask upload
   const ms = tracker.state; let fresh = 0;
@@ -733,7 +834,7 @@ function frame(now) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, ev.mask.w, ev.mask.h, 0, gl.RED, gl.UNSIGNED_BYTE, ev.mask.bytes);
   }
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, echoTex); gl.uniform1i(u.uEchoMask, 3);
-  gl.uniform1f(u.uEchoAmt, ev ? ev.amount * CONFIG.echo.ink / .35 : 0);
+  gl.uniform1f(u.uEchoAmt, ev ? ev.amount * CONFIG.echo.ink / .35 * state.mixK.echo : 0);
   gl.uniform2f(u.uEchoShift, ev ? ev.shift[0] : 0, ev ? ev.shift[1] : 0); gl.uniform1f(u.uEchoScale, ev ? ev.scale : 1);
   gl.uniform1f(u.uSwirl, R.handSwirl); gl.uniform1f(u.uEdgeInk, look.edgeInk * (1 + state.calm * (BR.calm.inkMul - 1))); gl.uniform1f(u.uMotionInk, look.motionInk); gl.uniform1f(u.uVoid, R.bodyVoid);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -759,11 +860,17 @@ function frame(now) {
   gl.uniform4fv(v.uHeartTrail, state.heartTrail.flatMap((p, i) => { const off = Math.hypot(p.x - T.x, p.y - T.y) > .01; return [p.x, p.y, hs * (1 + .12 * (i + 1)), off ? state.heart * H.trailAmt[i] * Math.min(1, trailK) : 0]; }));
   gl.uniform1f(v.uLine, pick(FX.line, state.line).w); gl.uniform1f(v.uThreadSag, Bc.thread.sag); gl.uniform1f(v.uThreadWobble, Bc.thread.wobble);
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, traceTex); gl.uniform1i(v.uTraceMask, 3);
-  gl.uniform3f(v.uHeartCore, ...hex(H.core)); gl.uniform1f(v.uHeartBpm, H.bpm); gl.uniform3f(v.uHeartFlame, ...hex(H.flame)); gl.uniform1f(v.uTrace, state.trace);
+  gl.uniform3f(v.uHeartCore, ...hex(H.core)); gl.uniform1f(v.uHeartBpm, H.bpm); gl.uniform3f(v.uHeartFlame, ...hex(H.flame)); gl.uniform1f(v.uTrace, state.trace * state.mixK.trace);
   const sp = new Float32Array(64), st = new Float32Array(64), tail = -Bc.sparks.streakSec * trailK;
-  state.sparks.forEach((k, i) => { if (i < 16) { sp.set([k.x, k.y, 0, 1 - k.age / k.life], i * 4); st.set([k.vx * tail, k.vy * tail, 0, 0], i * 4); } });
+  state.sparks.forEach((k, i) => { if (i < 16) { sp.set([k.x, k.y, 0, (1 - k.age / k.life) * state.mixK.sparks * edgeFade(k.x, k.y)], i * 4); st.set([k.vx * tail, k.vy * tail, 0, 0], i * 4); } });
   gl.uniform4fv(v.uSpark, sp); gl.uniform4fv(v.uSparkT, st); const c2 = state.chest2 || T;
-  gl.uniform4f(v.uThread, T.x, T.y, c2.x, c2.y); gl.uniform1f(v.uThreadAmt, state.thread);
+  gl.uniform4f(v.uThread, T.x, T.y, c2.x, c2.y); gl.uniform1f(v.uThreadAmt, state.thread * state.mixK.thread);
+  // faces: two live, the third is the trace face cooling with the trace
+  const Fc = CONFIG.face, fu = new Float32Array(36), voice = audio.state.running ? clamp(snd.bands[1] * .7 + snd.bands[2] * .7) : 0;
+  const putFace = (f, slot, amt) => { if (!f) return; fu.set([f.eL.x, f.eL.y, f.eR.x, f.eR.y, f.mL.x, f.mL.y, f.mR.x, f.mR.y, f.head.x, f.head.y, f.head.r, amt], slot * 12); };
+  state.faces.forEach((f, i) => putFace(f, i, f.amt * Fc.amount * (ms.active ? state.body : 0)));
+  putFace(state.traceFace, 2, state.trace * state.mixK.trace * Fc.amount);
+  gl.uniform4fv(v.uFace, fu); gl.uniform3f(v.uFaceOpen, voice * Fc.mouthOpen, (state.faces[1].amt > .5 ? voice : 0) * Fc.mouthOpen, 0); gl.uniform1f(v.uFaceEye, Fc.eye);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   meter(snd);
 }
@@ -773,21 +880,21 @@ const bars = [...document.querySelectorAll('#meter i')];
 function meter(snd) { bars.forEach((b, i) => { b.style.transform = `scaleY(${.12 + snd.bands[i] * .88})`; b.style.background = snd.running ? 'var(--ink)' : 'var(--dim)'; }); }
 function hud() {
   const t = tracker.state, a = audio.state;
-  const cam = t.error ? `<span class="err">C камера · ${t.error}</span>` : t.active ? `<span class="on">C камера · ${t.loading ? 'модель грузится' : t.poses.length ? `тело ×${t.poses.length}` : 'жду тело'}</span> · ${short(t.label)}` : 'C камера · выкл · указатель рисует';
-  const mic = a.error ? `<span class="err">A звук · ${a.error}</span>` : a.running ? `<span class="on">A звук · ${a.suspended ? 'нажми любую клавишу' : 'слышу'}</span> · ${short(a.label)}` : 'A звук · выкл';
+  const cam = t.error ? `<span class="err">C camera · ${t.error}</span>` : t.active ? `<span class="on">C camera · ${t.loading ? 'loading model' : t.poses.length ? `body ×${t.poses.length}` : 'waiting for a body'}</span> · ${short(t.label)}` : 'C camera · off · the pointer draws';
+  const mic = a.error ? `<span class="err">A sound · ${a.error}</span>` : a.running ? `<span class="on">A sound · ${a.suspended ? 'press any key' : a.gateOpen ? 'hearing' : 'below gate'}</span> · ${short(a.label)} · ${soundProfile().name}` : 'A sound · off';
   $('st-cam').innerHTML = cam;
   const es = echo.state;
-  $('st-echo').innerHTML = es.error ? `<span class="err">E эхо · ${es.error}</span>` : `<span class="${es.mode === 'off' ? '' : 'on'}">E эхо · ${echo.label()}</span> · R степень · −/+ громкость ${Math.round(es.volume * 100)}%`;
+  $('st-echo').innerHTML = es.error ? `<span class="err">E echo · ${es.error}</span>` : `<span class="${es.mode === 'off' ? '' : 'on'}">E echo · ${echo.label()}</span> · R degree · −/+ volume ${Math.round(es.volume * 100)}%`;
   $('st-mic').innerHTML = `${mic} <span id="meter">${bars.map(() => '<i></i>').join('')}</span>`;
   bars.splice(0, bars.length, ...document.querySelectorAll('#meter i'));
   const P = CONFIG.palettes[state.palette];
-  $('st-scenes').innerHTML = CONFIG.scenes.map((sc, i) => `<span class="${i === state.scene ? 'on' : ''}">${i + 1} ${sc.name}${sceneOwn(i) ? '*' : ''}</span>`).join(' · ') + (state.drift ? ' · <span class="on">0 дрейф</span>' : ' · 0 дрейф');
-  $('st-look').textContent = `P ${P.name} · [ ] память ${Math.round((state.memory - R.memory.min) / (R.memory.max - R.memory.min) * 100)}% · G призрак ${state.ghost > .01 ? 'вкл' : 'выкл'} · V камера · M зеркало${panel ? ` · ⇧ настройки${panel.open ? ' открыты' : ''}` : ''}`;
+  $('st-scenes').innerHTML = CONFIG.scenes.map((sc, i) => `<span class="${i === state.scene ? 'on' : ''}">${i + 1} ${sc.name}${sceneOwn(i) ? '*' : ''}</span>`).join(' · ') + (state.drift ? ' · <span class="on">0 drift</span>' : ' · 0 drift');
+  $('st-look').textContent = `P ${P.name} · [ ] memory ${Math.round((state.memory - R.memory.min) / (R.memory.max - R.memory.min) * 100)}% · G ghost ${state.ghost > .01 ? 'on' : 'off'} · V camera · M mirror${panel ? ` · ⇧ settings${panel.open ? ' open' : ''}` : ''}`;
   const Bc = BR, FX = CONFIG.effects;
   const lit = { heart: state.heart > .02, calm: state.calm > .05, trace: state.trace > .02, meet: state.meetQueue.length > 0, sparks: state.sparks.length > 0, thread: state.thread > .05, voice: performance.now() - state.voiceAt < 1500 };
-  $('st-fx').innerHTML = `U сдвиг ${pick(FX.chroma, state.chroma).name} · L шлейф ${pick(FX.trail, state.trail).name} · T линии ${pick(FX.line, state.line).name} · <span class="${state.branches ? 'on' : ''}">B ветки</span> ` +
-    (state.branches ? BRANCH_KEYS.map((k, i) => `<span class="${!Bc[k].on || state.branchOff.has(k) ? 'off' : lit[k] ? 'on' : ''}">⇧${i + 1} ${Bc[k].name}</span>`).join(' · ') : 'выкл');
-  $('st-fps').textContent = `${state.fps.toFixed(0)} fps · Q ${pick(CONFIG.quality, state.quality).name} · ${simW}×${simH}${halfFloat ? '' : ' · 8 бит'}${state.errors.length ? ' · ' + state.errors.join('; ') : ''} · F экран · H скрыть · X выкл`;
+  $('st-fx').innerHTML = `U chroma ${pick(FX.chroma, state.chroma).name} · L trail ${pick(FX.trail, state.trail).name} · T lines ${pick(FX.line, state.line).name} · <span class="${state.branches ? 'on' : ''}">B branches</span> ` +
+    (state.branches ? BRANCH_KEYS.map((k, i) => `<span class="${!Bc[k].on || state.branchOff.has(k) ? 'off' : lit[k] ? 'on' : ''}">⇧${i + 1} ${Bc[k].name}</span>`).join(' · ') : 'off');
+  $('st-fps').textContent = `${state.fps.toFixed(0)} fps · Q ${pick(CONFIG.quality, state.quality).name} · ${simW}×${simH}${halfFloat ? '' : ' · 8 bit'}${state.errors.length ? ' · ' + state.errors.join('; ') : ''} · F fullscreen · H hide · X all off`;
 }
 const short = s => (s || '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i, '').slice(0, 28);
 let idleTimer = 0;
@@ -808,7 +915,7 @@ async function startAll() {
 }
 function stopAll() { tracker.stop(); audio.stop(); state.rings = []; state.kick = 0; hud(); }
 $('start').addEventListener('click', startAll);
-if (createPanel) panel = createPanel({ sections: panelSections, actions: tuneActions, onToggle: open => { if (open) tracker.list().then(() => panel.rebuild()).catch(() => {}); hud(); } });
+if (createPanel) panel = createPanel({ sections: panelSections, actions: tuneActions, onToggle: open => { if (open) Promise.all([tracker.list(), audio.list()]).then(() => panel.rebuild()).catch(() => {}); hud(); } });
 addEventListener('keyup', e => panel?.onKeyUp(e));
 addEventListener('keydown', e => {
   audio.resume(); wake();
@@ -872,6 +979,8 @@ setInterval(hud, 500);
     const r = rows.find(p => p.key === k); if (r && val !== undefined && !Number.isNaN(+val)) fn(k, clamp(+val, r.min, r.max)); });
   pairs(q.get('tune'), CONFIG.panel.scene, setSceneTune);
   pairs(q.get('btune'), CONFIG.panel.branches, setBranchTune);
+  if (q.get('sound')) { const n = CONFIG.audio.profiles.findIndex((pr, i) => pr.name === q.get('sound') || String(i) === q.get('sound')); if (n >= 0) setSoundTune('profile', n); }
+  pairs(q.get('atune'), CONFIG.panel.audio, setSoundTune);
   if (q.get('mirror')) state.mirror = q.get('mirror') !== '0';
   const qres = CONFIG.camera.resolutions.findIndex(r => r.join('x') === q.get('res')); if (qres >= 0) state.cam.res = qres;
   const qfps = CONFIG.camera.rates.indexOf(+q.get('fps')); if (qfps >= 0) state.cam.fps = qfps;
