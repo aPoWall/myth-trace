@@ -540,14 +540,22 @@ function updateFaces(poses, dt) {
   const F = CONFIG.face, asp = canvas.width / canvas.height, k = Math.min(1, dt * F.smoothPerSec);
   state.faces.forEach((f, i) => {
     const p = poses[i], vis = n => p?.[n] ? (p[n].visibility ?? 1) : 0;
-    const ok = p && Math.min(vis(2), vis(5)) >= F.minVisibility;
+    // body axis: shoulders → nose. A head below the shoulders on screen means a confused pose: the face fades out.
+    const sh = p && p[11] && p[12] && p[0] ? toScreen({ x: (p[11].x + p[12].x) / 2, y: (p[11].y + p[12].y) / 2 }) : null, nose = sh ? toScreen(p[0]) : null;
+    const ax = sh ? { x: (nose.x - sh.x) * asp, y: nose.y - sh.y } : null, al = ax ? Math.hypot(ax.x, ax.y) || 1 : 1;
+    const upright = ax && ax.y / al > F.upright;
+    const ok = p && upright && Math.min(vis(2), vis(5)) >= F.minVisibility;
     f.amt += ((ok ? 1 : 0) - f.amt) * Math.min(1, dt * 4);
     if (!ok) return;
     const S = n => toScreen(p[n]), go = (o, t) => { o.x += (t.x - o.x) * k; o.y += (t.y - o.y) * k; };
-    const eL = S(2), eR = S(5), mouth = Math.min(vis(9), vis(10)) >= F.minVisibility;
+    const eL = S(2), eR = S(5), up = { x: ax.x / al, y: ax.y / al };
+    // mouth must sit below the eye line along the body axis, otherwise it comes from the eyes
+    const below = q => ((q.x - (eL.x + eR.x) / 2) * asp * up.x + (q.y - (eL.y + eR.y) / 2) * up.y) < 0;
+    const mouth = Math.min(vis(9), vis(10)) >= F.minVisibility && below(S(9)) && below(S(10));
     go(f.eL, eL); go(f.eR, eR);
     const me = { x: (eL.x + eR.x) / 2, y: (eL.y + eR.y) / 2 }, ed = Math.hypot((eR.x - eL.x) * asp, eR.y - eL.y);
-    const mL = mouth ? S(9) : { x: me.x - (eR.x - eL.x) * .4, y: me.y - ed * .9 }, mR = mouth ? S(10) : { x: me.x + (eR.x - eL.x) * .4, y: me.y - ed * .9 };
+    const md = { x: me.x - up.x * ed * .9 / asp, y: me.y - up.y * ed * .9 };   // fallback mouth: below the eyes along the body axis
+    const mL = mouth ? S(9) : { x: md.x - (eR.x - eL.x) * .4, y: md.y - (eR.y - eL.y) * .4 }, mR = mouth ? S(10) : { x: md.x + (eR.x - eL.x) * .4, y: md.y + (eR.y - eL.y) * .4 };
     go(f.mL, mL); go(f.mR, mR);
     const ears = Math.min(vis(7), vis(8)) >= F.minVisibility;
     const r = ears ? Math.hypot((S(7).x - S(8).x) * asp, S(7).y - S(8).y) * F.head : ed * 1.5;

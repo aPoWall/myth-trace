@@ -151,7 +151,8 @@ export const CONFIG = Object.freeze({
     voice: Object.freeze({ on: true, name: 'voice', level: 0.6, holdMs: 500, cooldownMs: 6000, quiet: 0.25, quietMs: 1500 }),   // a phrase out of a quiet room, steady music does not count
   }),
   // Face: pose points 0–10 (nose, eyes, ears, mouth corners) drawn as thin ink over the silhouette and kept in the trace.
-  face: Object.freeze({ amount: 0.85, minVisibility: 0.5, smoothPerSec: 12, eye: 0.22, mouthOpen: 0.35, head: 0.62 }),
+  face: Object.freeze({ amount: 0.85, minVisibility: 0.5, upright: 0.2,   // upright: shoulders→nose must point at least this much up the screen
+    smoothPerSec: 12, eye: 0.22, mouthOpen: 0.35, head: 0.62 }),
   // Overlaps: layers earlier in `order` duck the later ones, so heart, thread, echo and sparks never pile into one blur.
   // edge: sparks and echo silhouettes fade in this margin of the screen as they fly out.
   mix: Object.freeze({ order: Object.freeze(['heart', 'thread', 'trace', 'echo', 'sparks', 'rings']), duck: 0.5, easePerSec: 3, edge: 0.07 }),
