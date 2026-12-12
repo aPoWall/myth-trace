@@ -1,12 +1,12 @@
 // Echo Wall settings panel: camera choice and fine tuning on top of the scene templates.
 // Opens with a bare Shift tap or Shift+C. The wall passes a section list; the panel only draws rows and routes keys.
-// Row: { name, kind: 'range'|'select'|'toggle'|'meter', get(), set(v), min/max/step/fmt (range), options() (select),
+// Row: { name, kind: 'range'|'select'|'toggle', get(), set(v), min/max/step/fmt (range), options() (select),
 //        template() → template value, reset() }. A row is "changed" when get() differs from template().
 import { CONFIG } from './wall-config.js';
 
 const P = CONFIG.panel;
 const decimals = step => step >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(step) - 1e-9));
-export const fmtValue = (row, v) => row.fmt === 's' ? `${(v / 1000).toFixed(row.step >= 1000 ? 0 : 1)} s` : row.fmt === 'db' ? `${Math.round(v)} dB` : row.fmt === 'hz' ? `${Math.round(v)} Hz` : (+v).toFixed(decimals(row.step));
+export const fmtValue = (row, v) => row.fmt === 's' ? `${(v / 1000).toFixed(row.step >= 1000 ? 0 : 1)} с` : (+v).toFixed(decimals(row.step));
 const same = (row, a, b) => row.kind === 'range' ? Math.abs(a - b) < row.step / 2 : a === b;
 
 export function createPanel({ sections, actions, onToggle }) {
@@ -27,14 +27,14 @@ export function createPanel({ sections, actions, onToggle }) {
       </div>`).join('') + `
       <div class="p-hint" id="p-hint"></div>
       <div class="p-foot">
-        <button type="button" data-act="save">S save</button>
-        <button type="button" data-act="reset">Z template</button>
-        <button type="button" data-act="link">K link</button>
+        <button type="button" data-act="save">S сохранить</button>
+        <button type="button" data-act="reset">Z к шаблону</button>
+        <button type="button" data-act="link">K адрес</button>
         <button type="button" data-act="close">Esc</button>
       </div>
       <div class="p-status" id="p-status"></div>
       <input class="p-link" id="p-link" readonly tabindex="-1" hidden>`;
-    if (sel < 0) { const f = Math.max(0, secs.findIndex(x => x.focus)); sel = secs.slice(0, f).reduce((n, x) => n + x.rows.length, 0); }   // first open: the section marked focus
+    if (sel < 0) sel = Math.max(0, secs[0]?.rows.length ?? 0);   // first open: the first scene row
     sel = Math.min(sel, rows.length - 1);
     sync();
   }
@@ -46,10 +46,8 @@ export function createPanel({ sections, actions, onToggle }) {
         (pos >= 0 ? `<i class="p-tmpl" style="left:${Math.max(0, Math.min(100, pos))}%"></i>` : '') + '</span>';
     } else if (r.kind === 'select') {
       control = `<select tabindex="-1" data-i="${i}">${r.options().map(o => `<option value="${o.value}">${o.label}</option>`).join('')}</select>`;
-    } else if (r.kind === 'meter') {
-      control = '<span class="p-meter"><i></i><b></b></span>';
     } else control = `<button type="button" class="p-toggle" tabindex="-1" data-i="${i}"></button>`;
-    return `<div class="p-row" data-i="${i}"><span class="p-name">${r.name}</span>${control}<span class="p-val"></span><span class="p-mark" title="back to template"></span></div>`;
+    return `<div class="p-row" data-i="${i}"><span class="p-name">${r.name}</span>${control}<span class="p-val"></span><span class="p-mark" title="вернуть к шаблону"></span></div>`;
   }
   // values only: keeps a slider under the mouse alive while the wall changes underneath
   function sync() {
@@ -60,19 +58,14 @@ export function createPanel({ sections, actions, onToggle }) {
       row.classList.toggle('sel', i === sel); row.classList.toggle('changed', ch);
       if (r.kind === 'range') { const inp = row.querySelector('input'); if (!(dragging && document.activeElement === inp)) inp.value = v; row.querySelector('.p-val').textContent = fmtValue(r, v); }
       else if (r.kind === 'select') { const s = row.querySelector('select'); if (document.activeElement !== s) s.value = String(v); row.querySelector('.p-val').textContent = ''; }
-      else if (r.kind === 'meter') {
-        const m = row.querySelector('.p-meter'); m.querySelector('i').style.width = `${v.level * 100}%`; m.querySelector('b').style.left = `${v.mark * 100}%`;
-        m.classList.toggle('open', !!v.open); row.querySelector('.p-val').textContent = v.bands.map(x => '▁▂▃▄▅▆▇█'[Math.min(7, x * 8 | 0)]).join('');
-      }
-      else { row.querySelector('.p-toggle').textContent = v ? 'yes' : 'no'; row.querySelector('.p-val').textContent = ''; }
+      else { row.querySelector('.p-toggle').textContent = v ? 'да' : 'нет'; row.querySelector('.p-val').textContent = ''; }
       row.querySelector('.p-mark').textContent = ch ? '●' : '';
     });
     el.querySelectorAll('.p-info').forEach((n, k) => { const s = sections()[+n.closest('.p-sec').dataset.sec]; if (s?.info) n.textContent = s.info(); });
     const r = rows[sel], hint = el.querySelector('#p-hint');
     if (hint && r) hint.textContent = r.kind === 'range'
-      ? `${r.name} · template ${r.template ? fmtValue(r, r.template()) : '–'} · ←→ step · ⇧←→ ×${P.coarse} · Del template`
-      : r.kind === 'meter' ? 'level · bar = input, tick = noise gate, bars = bass, low mid, mid, high'
-      : `${r.name} · ←→ choose${r.template ? ' · Del default' : ''}`;
+      ? `${r.name} · шаблон ${r.template ? fmtValue(r, r.template()) : '–'} · ←→ шаг · ⇧←→ ×${P.coarse} · Del к шаблону`
+      : `${r.name} · ←→ выбрать${r.template ? ' · Del по умолчанию' : ''}`;
     const st = el.querySelector('#p-status');
     if (st) st.textContent = performance.now() - statusAt < 4000 && status ? status : actions.status();
   }
@@ -84,7 +77,6 @@ export function createPanel({ sections, actions, onToggle }) {
   }
   function step(dir, coarse) {
     const r = rows[sel]; if (!r) return;
-    if (r.kind === 'meter') return;
     if (r.kind === 'range') {
       const n = Math.round((r.get() - r.min) / r.step) + dir * (coarse ? P.coarse : 1);
       r.set(Math.max(r.min, Math.min(r.max, +(r.min + n * r.step).toFixed(6))));
@@ -102,7 +94,7 @@ export function createPanel({ sections, actions, onToggle }) {
     if (name === 'link') {
       const url = actions.link(), inp = el.querySelector('#p-link');
       inp.hidden = false; inp.value = url; inp.select();
-      navigator.clipboard?.writeText(url).then(() => say('link copied'), () => say('link below, copy it by hand'));
+      navigator.clipboard?.writeText(url).then(() => say('адрес скопирован'), () => say('адрес ниже, скопируй вручную'));
     }
   }
 
@@ -130,10 +122,9 @@ export function createPanel({ sections, actions, onToggle }) {
     if (!open) return false;
     if (e.target.closest?.('#panel') && e.target.matches('select') && !e.code.startsWith('Arrow')) return true;
     const c = e.code;
-    const move = d => { do sel = (sel + d + rows.length) % rows.length; while (rows[sel].kind === 'meter'); sync(); scrollSel(); };
     if (c === 'Escape') show(false);
-    else if (c === 'ArrowDown') move(1);
-    else if (c === 'ArrowUp') move(-1);
+    else if (c === 'ArrowDown') { sel = (sel + 1) % rows.length; sync(); scrollSel(); }
+    else if (c === 'ArrowUp') { sel = (sel - 1 + rows.length) % rows.length; sync(); scrollSel(); }
     else if (c === 'ArrowRight' || c === 'ArrowLeft') step(c === 'ArrowRight' ? 1 : -1, e.shiftKey);
     else if (c === 'Backspace' || c === 'Delete') { rows[sel]?.reset?.(); build(); }
     else if (c === 'KeyS') act('save');
