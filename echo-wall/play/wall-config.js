@@ -2,7 +2,13 @@
 // Self-contained: this file owns every Echo Wall constant; MythTrace config.js stays untouched.
 
 export const CONFIG = Object.freeze({
-  camera: Object.freeze({ width: 1280, height: 720, frameRate: 30 }),
+  // The settings panel picks from these lists; the browser gets them as ideal values and may round to what the camera offers.
+  camera: Object.freeze({
+    resolutions: Object.freeze([[640, 360], [1280, 720], [1920, 1080]]),
+    rates: Object.freeze([15, 24, 30, 60]),
+    defaultResolution: 1,
+    defaultRate: 2,
+  }),
   tracking: Object.freeze({
     visionBundle: './vendor/mediapipe/vision_bundle.mjs',
     wasmRoot: './vendor/mediapipe/wasm',
@@ -133,6 +139,46 @@ export const CONFIG = Object.freeze({
     voice: Object.freeze({ on: true, name: 'голос', level: 0.6, holdMs: 500, cooldownMs: 6000 }),
   }),
   hud: Object.freeze({ idleMs: 3500 }),
+  // Settings panel (Shift tap or Shift+C): fine tuning on top of the scene templates.
+  // Scene rows are stored per scene name, branch rows once for all scenes. fmt 's' shows milliseconds as seconds.
+  panel: Object.freeze({
+    tapMs: 350,               // a bare Shift shorter than this opens and closes the panel
+    coarse: 10,               // Shift+arrow moves this many steps
+    scene: Object.freeze([
+      Object.freeze({ key: 'memory', name: 'память', min: 0.95, max: 0.997, step: 0.001 }),
+      Object.freeze({ key: 'flow', name: 'течение', min: 0, max: 0.006, step: 0.0001 }),
+      Object.freeze({ key: 'bassFlow', name: 'бас', min: 0, max: 0.008, step: 0.0001 }),
+      Object.freeze({ key: 'edgeInk', name: 'яркость контура', min: 0, max: 0.6, step: 0.01 }),
+      Object.freeze({ key: 'motionInk', name: 'движение', min: 0, max: 1.2, step: 0.01 }),
+      Object.freeze({ key: 'bloom', name: 'свечение', min: 0, max: 0.8, step: 0.01 }),
+      Object.freeze({ key: 'exposure', name: 'экспозиция', min: 0.5, max: 1.6, step: 0.01 }),
+      Object.freeze({ key: 'grain', name: 'зерно', min: 0, max: 0.2, step: 0.005 }),
+      Object.freeze({ key: 'ghost', name: 'призрак', min: 0, max: 1, step: 0.05 }),
+      Object.freeze({ key: 'wanderers', name: 'число струй', min: 0, max: 9, step: 1 }),
+      Object.freeze({ key: 'ambientFloor', name: 'струи при людях', min: 0, max: 1, step: 0.05 }),
+      Object.freeze({ key: 'ringSpeed', name: 'скорость колец', min: 0.1, max: 1.5, step: 0.05 }),
+    ]),
+    branches: Object.freeze([
+      Object.freeze({ key: 'confirmMs', name: 'тело признано за', min: 0, max: 3000, step: 100, fmt: 's' }),
+      Object.freeze({ key: 'loseMs', name: 'тело потеряно за', min: 200, max: 5000, step: 100, fmt: 's' }),
+      Object.freeze({ key: 'minVisibility', name: 'видимость точек', min: 0.1, max: 0.9, step: 0.05 }),
+      Object.freeze({ key: 'stillSpeed', name: 'неподвижность тела', min: 0.02, max: 0.5, step: 0.01 }),
+      Object.freeze({ key: 'handStill', name: 'неподвижность рук', min: 0.05, max: 1, step: 0.05 }),
+      Object.freeze({ key: 'heart.confidentMs', name: 'сердце · в кадре', min: 0, max: 15000, step: 500, fmt: 's' }),
+      Object.freeze({ key: 'heart.stillMs', name: 'сердце · стоит', min: 0, max: 5000, step: 100, fmt: 's' }),
+      Object.freeze({ key: 'heart.growPerSec', name: 'сердце · рост', min: 0.1, max: 3, step: 0.1 }),
+      Object.freeze({ key: 'heart.size', name: 'сердце · размер', min: 0.2, max: 1, step: 0.05 }),
+      Object.freeze({ key: 'heart.bpm', name: 'сердце · удары', min: 40, max: 140, step: 2 }),
+      Object.freeze({ key: 'meet.absentMs', name: 'встреча · пусто', min: 1000, max: 30000, step: 1000, fmt: 's' }),
+      Object.freeze({ key: 'calm.stillMs', name: 'покой · стоит', min: 2000, max: 40000, step: 1000, fmt: 's' }),
+      Object.freeze({ key: 'trace.presentMs', name: 'след · в кадре', min: 2000, max: 30000, step: 1000, fmt: 's' }),
+      Object.freeze({ key: 'trace.holdMs', name: 'след · держится', min: 1000, max: 20000, step: 500, fmt: 's' }),
+      Object.freeze({ key: 'sparks.handSpeed', name: 'искры · взмах', min: 0.2, max: 1.5, step: 0.05 }),
+      Object.freeze({ key: 'thread.breakDist', name: 'нить · рвётся', min: 0.2, max: 1.5, step: 0.05 }),
+      Object.freeze({ key: 'voice.level', name: 'голос · громкость', min: 0.2, max: 1, step: 0.05 }),
+      Object.freeze({ key: 'voice.cooldownMs', name: 'голос · пауза', min: 1000, max: 20000, step: 500, fmt: 's' }),
+    ]),
+  }),
   chapterMs: 180000,         // auto palette drift when enabled
   paletteFadeMs: 6000,
   palettes: Object.freeze([

@@ -46,6 +46,39 @@
   @keyframes card { 0% { opacity: 0; letter-spacing: .9em; } 18% { opacity: .85; } 70% { opacity: .85; } 100% { opacity: 0; letter-spacing: .5em; } }
   #hud .row span.on { color: var(--ink); }
   #hud .row span.off { opacity: .35; text-decoration: line-through; }
+  /* settings panel: Shift tap or Shift+C */
+  #panel { position: fixed; right: 24px; top: 24px; width: 380px; max-height: calc(100vh - 48px); overflow-y: auto; display: none;
+    font-size: 11px; line-height: 1.5; letter-spacing: .04em; text-transform: uppercase; color: var(--dim);
+    background: rgba(7,8,10,.84); border: 1px solid rgba(225,230,235,.16); padding: 12px 14px 10px; backdrop-filter: blur(6px);
+    scrollbar-width: thin; scrollbar-color: rgba(225,230,235,.25) transparent; }
+  #panel.open { display: block; }
+  body.tuning { cursor: auto; }
+  #panel .p-sec + .p-sec { margin-top: 10px; }
+  #panel .p-head { display: flex; justify-content: space-between; gap: 8px; color: var(--ink); letter-spacing: .12em; padding-bottom: 3px;
+    border-bottom: 1px solid rgba(225,230,235,.14); margin-bottom: 3px; }
+  #panel .p-info { color: var(--dim); letter-spacing: .04em; }
+  #panel .p-row { display: grid; grid-template-columns: 1fr 120px 54px 10px; align-items: center; gap: 8px; padding: 1px 4px; margin: 0 -4px; cursor: default; }
+  #panel .p-row.sel { color: var(--ink); background: rgba(225,230,235,.07); }
+  #panel .p-row.changed .p-name, #panel .p-row.changed .p-val { color: var(--ink); }
+  #panel .p-val { text-align: right; font-variant-numeric: tabular-nums; }
+  #panel .p-mark { color: var(--ink); font-size: 8px; cursor: pointer; }
+  #panel .p-range { position: relative; display: block; height: 16px; }
+  #panel .p-tmpl { position: absolute; top: 3px; width: 1px; height: 10px; background: rgba(225,230,235,.4); pointer-events: none; }
+  #panel input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; background: transparent; cursor: pointer; }
+  #panel input[type=range]::-webkit-slider-runnable-track { height: 1px; background: rgba(225,230,235,.3); }
+  #panel input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 7px; height: 12px; margin-top: -6px; background: var(--ink); border: 0; }
+  #panel input[type=range]::-moz-range-track { height: 1px; background: rgba(225,230,235,.3); }
+  #panel input[type=range]::-moz-range-thumb { width: 7px; height: 12px; background: var(--ink); border: 0; border-radius: 0; }
+  #panel select, #panel .p-toggle { font: inherit; text-transform: uppercase; color: var(--ink); background: transparent; border: 0;
+    border-bottom: 1px solid rgba(225,230,235,.25); padding: 0 0 1px; width: 100%; text-align: left; cursor: pointer; }
+  #panel select option { background: #07080a; color: var(--ink); text-transform: none; }
+  #panel .p-hint { margin-top: 10px; min-height: 1.5em; }
+  #panel .p-foot { display: flex; gap: 6px; margin-top: 6px; }
+  #panel .p-foot button { font: inherit; text-transform: uppercase; letter-spacing: .06em; color: var(--ink); background: transparent;
+    border: 1px solid rgba(225,230,235,.25); padding: 3px 7px; cursor: pointer; }
+  #panel .p-foot button:hover { border-color: var(--ink); }
+  #panel .p-status { margin-top: 6px; color: var(--ink); }
+  #panel .p-link { width: 100%; margin-top: 6px; font: inherit; font-size: 10px; color: var(--ink); background: transparent; border: 1px solid rgba(225,230,235,.2); padding: 3px 5px; }
 </style>
 </head>
 <body>
@@ -54,7 +87,7 @@
 <div id="gate">
   <div>
     <button id="start" type="button">Echo Wall · камера и звук</button>
-    <small>F – полный экран · H – скрыть · X – выключить всё</small>
+    <small>F – полный экран · H – скрыть · ⇧ – настройки · X – выключить всё</small>
   </div>
 </div>
 <div id="card"></div>

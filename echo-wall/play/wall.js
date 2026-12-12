@@ -4,6 +4,8 @@
 // ABSENCE: with no body for a while, three slow emitters keep drawing; with silence the field settles.
 import { CONFIG, clamp } from './wall-config.js';
 import { createEcho } from './wall-echo.js';
+// The settings panel is optional: a copy of the wall without wall-panel.js keeps playing, only Shift does nothing.
+const { createPanel } = await import('./wall-panel.js').catch(() => ({}));
 
 const $ = id => document.getElementById(id);
 const canvas = $('field'), video = $('video');
@@ -13,7 +15,7 @@ const R = CONFIG.render;
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
 
 const state = {
-  memory: R.memory.initial, ghost: R.ghostInitial, mirror: true, scene: -1, sceneAt: -1e9,
+  memory: R.memory.initial, ghost: R.ghostInitial, mirror: localStorage.getItem('mythtrace.wall.mirror') !== '0', scene: -1, sceneAt: -1e9,
   palette: 0, paletteFrom: 0, paletteAt: -1e9, drift: false, driftAt: 0,
   rings: [], kick: 0, body: 0, idle: 1, lastBodyAt: -1e9,
   pointer: { x: .5, y: .5, speed: 0, at: -1e9 }, fps: 0, errors: [],
@@ -23,6 +25,7 @@ const state = {
   branchOff: new Set(JSON.parse(localStorage.getItem('mythtrace.wall.branchoff') || '[]')),
   trail: +(localStorage.getItem('mythtrace.wall.trail') ?? CONFIG.effects.defaultTrail),
   line: +(localStorage.getItem('mythtrace.wall.line') ?? CONFIG.effects.defaultLine),
+  cam: { res: +(localStorage.getItem('mythtrace.wall.camres') ?? CONFIG.camera.defaultResolution), fps: +(localStorage.getItem('mythtrace.wall.camfps') ?? CONFIG.camera.defaultRate) },
   confident: false, seenSince: -1e9, missSince: -1e9, heartTrail: [{ x: .5, y: .5 }, { x: .5, y: .5 }], traceSnap: false,
   // score branches
   presentSince: -1e9, stillSince: -1e9, absentSince: 0, torso: { x: .5, y: .5, h: .3, speed: 1 },
@@ -31,6 +34,15 @@ const state = {
 };
 const pick = (list, i) => list[clamp(i | 0, 0, list.length - 1)];
 const BRANCH_KEYS = Object.keys(CONFIG.branches).filter(k => CONFIG.branches[k]?.name);   // Shift+1…7 in this order
+// Branch thresholds live in a working copy: CONFIG stays the template, the settings panel edits BR.
+const BR = JSON.parse(JSON.stringify(CONFIG.branches));
+const pathGet = (o, k) => k.split('.').reduce((a, x) => a?.[x], o);
+const pathSet = (o, k, v) => { const ks = k.split('.'), last = ks.pop(); ks.reduce((a, x) => a[x], o)[last] = v; };
+// Own versions: scene rows per scene name, branch rows once. `live` is what plays, `saved` what survives a reload.
+const TUNE_KEY = 'mythtrace.wall.tune';
+const tune = { saved: { scenes: {}, branches: {}, ...JSON.parse(localStorage.getItem(TUNE_KEY) || '{}') } };
+tune.live = JSON.parse(JSON.stringify(tune.saved));
+for (const [k, v] of Object.entries(tune.live.branches)) if (pathGet(BR, k) !== undefined) pathSet(BR, k, v);
 
 // Live look: scene numbers ease toward their target every frame.
 const LOOK_KEYS = ['memory', 'flow', 'bassFlow', 'edgeInk', 'motionInk', 'bloom', 'exposure', 'grain', 'ghost', 'wanderers', 'ambientFloor', 'ringSpeed'];
@@ -285,23 +297,24 @@ addEventListener('resize', resize); resize();
 // ───────────────────────── tracking
 function createTracker() {
   let worker = null, stream = null, ready = false, busy = false, last = 0, generation = 0;
-  const s = { active: false, loading: false, error: '', label: '', poses: [], mask: null, maskNew: false, lastSeen: -1e9, devices: [], deviceId: localStorage.getItem('mythtrace.wall.camera') || '' };
+  const s = { active: false, loading: false, error: '', label: '', settings: null, poses: [], mask: null, maskNew: false, lastSeen: -1e9, devices: [], deviceId: localStorage.getItem('mythtrace.wall.camera') || '' };
   function stop() {
     generation++; stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
     worker?.terminate(); worker = null; ready = false; busy = false;
-    Object.assign(s, { active: false, loading: false, poses: [], mask: null, maskNew: false, label: '' });
+    Object.assign(s, { active: false, loading: false, poses: [], mask: null, maskNew: false, label: '', settings: null });
   }
   async function start(deviceId = s.deviceId) {
     stop(); const token = generation; s.loading = true; s.error = '';
     try {
-      const want = { width: CONFIG.camera.width, height: CONFIG.camera.height, frameRate: CONFIG.camera.frameRate };
+      const [cw, ch] = pick(CONFIG.camera.resolutions, state.cam.res), fps = pick(CONFIG.camera.rates, state.cam.fps);
+      const want = { width: { ideal: cw }, height: { ideal: ch }, frameRate: { ideal: fps, max: fps } };   // max lets the browser drop frames down to the chosen rate
       if (deviceId) want.deviceId = { exact: deviceId };
       const next = await navigator.mediaDevices.getUserMedia({ video: want, audio: false })
-        .catch(e => deviceId ? navigator.mediaDevices.getUserMedia({ video: { width: want.width, height: want.height }, audio: false }) : Promise.reject(e));
+        .catch(() => navigator.mediaDevices.getUserMedia({ video: { width: want.width, height: want.height }, audio: false }));
       if (token !== generation) { next.getTracks().forEach(t => t.stop()); return; }
       stream = next; video.srcObject = stream; await video.play();
       const track = stream.getVideoTracks()[0];
-      s.label = track.label; s.deviceId = track.getSettings().deviceId || '';
+      s.label = track.label; s.settings = track.getSettings(); s.deviceId = s.settings.deviceId || '';
       s.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
       track.onended = () => { stop(); s.error = 'камера отключилась'; };
       s.active = true;
@@ -337,7 +350,16 @@ function createTracker() {
       .then(bitmap => { if (token !== generation || !worker) { bitmap.close(); return; } worker.postMessage({ type: 'frame', timestamp: now, bitmap }, [bitmap]); })
       .catch(e => { busy = false; s.error = e.message; });
   }
-  return { state: s, start, stop, sample, cycle };
+  // panel: pick a camera by id; restarts only when the camera is running
+  async function use(deviceId) {
+    s.deviceId = deviceId; localStorage.setItem('mythtrace.wall.camera', deviceId);
+    if (s.active || s.loading) await start(deviceId);
+  }
+  async function list() {
+    s.devices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    return s.devices;
+  }
+  return { state: s, start, stop, sample, cycle, use, list };
 }
 
 // ───────────────────────── room sound (analysis only, never routed to speakers)
@@ -433,7 +455,7 @@ function updateBody(now, dt) {
       h.drift += (Math.hypot(h.x - ox, h.y - oy) / Math.max(dt, 1e-3) - h.drift) * Math.min(1, dt * 4);
     } else { h.on = Math.max(0, h.on - dt * 2); h.speed *= .9; h.drift *= .9; }
   }
-  const p0 = poses[0], Bc = CONFIG.branches, vis = i => p0?.[i] ? (p0[i].visibility ?? 1) : 0;
+  const p0 = poses[0], Bc = BR, vis = i => p0?.[i] ? (p0[i].visibility ?? 1) : 0;
   const hipsSeen = Math.min(vis(23), vis(24)) >= Bc.minVisibility;
   if (p0?.[11] && p0?.[24]) {
     const c = toScreen({ x: (p0[11].x + p0[12].x + p0[23].x + p0[24].x) / 4, y: (p0[11].y + p0[12].y + p0[23].y + p0[24].y) / 4 });
@@ -462,7 +484,7 @@ function updateBody(now, dt) {
 
 // Score branches: what the wall does with presence, a pause and a departure.
 function updateBranches(now, dt, confident) {
-  const Bc = CONFIG.branches, on = k => state.branches && Bc[k].on && !state.branchOff.has(k), t = state.torso;
+  const Bc = BR, on = k => state.branches && Bc[k].on && !state.branchOff.has(k), t = state.torso;
   const trailK = pick(CONFIG.effects.trail, state.trail).k;
   if (confident) {
     if (state.presentSince < 0) {
@@ -535,15 +557,83 @@ function setPalette(i, now = performance.now()) {
 function setScene(i, now = performance.now()) {
   const sc = CONFIG.scenes[i]; if (!sc) return;
   state.scene = i; state.sceneAt = now;
-  for (const k of LOOK_KEYS) if (k in sc) target[k] = sc[k];
-  state.memory = sc.memory; state.ghost = sc.ghost;
+  for (const k of LOOK_KEYS) if (k in sc) target[k] = sceneValue(i, k);
+  state.memory = sceneValue(i, 'memory'); state.ghost = sceneValue(i, 'ghost');
   setPalette(sc.palette, now);
   if (state.demo) echo.setMode('off', now);
   else if (typeof sc.echo === 'number') { echo.setMode('on', now); echo.state.degree = sc.echo; }
   else echo.setMode(sc.echo, now);
   if (!state.demo) localStorage.setItem('mythtrace.wall.scene', String(i));
+  panel?.rebuild();
   const card = $('card'); card.textContent = sc.name; card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
   hud();
+}
+
+// ───────────────────────── own versions on top of the templates
+let panel = null;
+const sceneName = i => CONFIG.scenes[i]?.name;
+const near = (a, b) => Math.abs(a - b) < 1e-9;
+function sceneValue(i, k) { const own = tune.live.scenes[sceneName(i)]; return own && k in own ? own[k] : CONFIG.scenes[i][k]; }
+function setSceneTune(k, v) {
+  const i = Math.max(0, state.scene), n = sceneName(i), own = tune.live.scenes[n] ||= {};
+  if (near(v, CONFIG.scenes[i][k])) delete own[k]; else own[k] = v;
+  if (!Object.keys(own).length) delete tune.live.scenes[n];
+  if (k === 'memory') state.memory = v; else if (k === 'ghost') state.ghost = v; else target[k] = v;
+}
+function setBranchTune(k, v) {
+  if (near(v, pathGet(CONFIG.branches, k))) delete tune.live.branches[k]; else tune.live.branches[k] = v;
+  pathSet(BR, k, v);
+}
+const canon = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+const tuneDirty = () => canon(tune.live) !== canon(tune.saved);
+const sceneOwn = i => !!tune.live.scenes[sceneName(i)];
+function setCam(key, v) {
+  state.cam[key] = v; localStorage.setItem(key === 'res' ? 'mythtrace.wall.camres' : 'mythtrace.wall.camfps', String(v));
+  if (tracker.state.active) tracker.start();
+}
+function setMirror(v) { state.mirror = v; localStorage.setItem('mythtrace.wall.mirror', v ? '1' : '0'); }
+const tuneActions = {
+  save() {
+    tune.saved = JSON.parse(JSON.stringify(tune.live));
+    if (Object.keys(tune.saved.scenes).length || Object.keys(tune.saved.branches).length) localStorage.setItem(TUNE_KEY, JSON.stringify(tune.saved));
+    else localStorage.removeItem(TUNE_KEY);
+    hud(); return 'своя версия сохранена';
+  },
+  reset(sec) {
+    if (sec === 0) { setCam('res', CONFIG.camera.defaultResolution); setCam('fps', CONFIG.camera.defaultRate); setMirror(true); return 'камера по умолчанию'; }
+    if (sec === 2) { for (const k of Object.keys(tune.live.branches)) pathSet(BR, k, pathGet(CONFIG.branches, k)); tune.live.branches = {}; return 'пороги веток по шаблону · S сохранить'; }
+    const i = Math.max(0, state.scene); delete tune.live.scenes[sceneName(i)];
+    for (const p of CONFIG.panel.scene) setSceneTune(p.key, CONFIG.scenes[i][p.key]);
+    hud(); return `${sceneName(i)} по шаблону · S сохранить`;
+  },
+  link() {
+    const parts = [`scene=${Math.max(0, state.scene)}`], own = tune.live.scenes[sceneName(Math.max(0, state.scene))];
+    const pairs = o => Object.entries(o).map(([k, v]) => `${k}:${+(+v).toPrecision(6)}`).join(',');
+    if (own) parts.push(`tune=${pairs(own)}`);
+    if (Object.keys(tune.live.branches).length) parts.push(`btune=${pairs(tune.live.branches)}`);
+    if (!state.mirror) parts.push('mirror=0');
+    if (state.cam.res !== CONFIG.camera.defaultResolution) parts.push(`res=${pick(CONFIG.camera.resolutions, state.cam.res).join('x')}`);
+    if (state.cam.fps !== CONFIG.camera.defaultRate) parts.push(`fps=${pick(CONFIG.camera.rates, state.cam.fps)}`);
+    return `${location.origin}${location.pathname}?${parts.join('&')}`;
+  },
+  status() {
+    if (tuneDirty()) return 'есть правки без сохранения · S сохранить';
+    return Object.keys(tune.saved.scenes).length || Object.keys(tune.saved.branches).length ? 'своя версия сохранена' : 'всё по шаблонам';
+  },
+};
+function panelSections() {
+  const i = Math.max(0, state.scene), sc = CONFIG.scenes[i], t = tracker.state;
+  const look = k => k === 'memory' ? state.memory : k === 'ghost' ? state.ghost : target[k];
+  return [
+    { title: 'камера', info: () => { const st = tracker.state.settings; return st ? `${st.width}×${st.height} · ${Math.round(st.frameRate || 0)} к/с` : tracker.state.active ? 'запуск' : 'выкл · C включить'; }, rows: [
+      { name: 'устройство', kind: 'select', options: () => t.devices.map((d, n) => ({ value: d.deviceId, label: short(d.label) || `камера ${n + 1}` })), get: () => t.deviceId, set: v => tracker.use(v) },
+      { name: 'разрешение', kind: 'select', options: () => CONFIG.camera.resolutions.map((r, n) => ({ value: n, label: r.join('×') })), get: () => state.cam.res, set: v => setCam('res', +v), template: () => CONFIG.camera.defaultResolution, reset: () => setCam('res', CONFIG.camera.defaultResolution) },
+      { name: 'частота', kind: 'select', options: () => CONFIG.camera.rates.map((r, n) => ({ value: n, label: `${r} к/с` })), get: () => state.cam.fps, set: v => setCam('fps', +v), template: () => CONFIG.camera.defaultRate, reset: () => setCam('fps', CONFIG.camera.defaultRate) },
+      { name: 'зеркало', kind: 'toggle', get: () => state.mirror, set: v => setMirror(v), template: () => true, reset: () => setMirror(true) },
+    ] },
+    { title: `сцена ${i + 1} · ${sc.name}`, rows: CONFIG.panel.scene.map(p => ({ ...p, kind: 'range', get: () => look(p.key), template: () => sc[p.key], set: v => setSceneTune(p.key, v), reset: () => setSceneTune(p.key, sc[p.key]) })) },
+    { title: 'пороги веток · все сцены', rows: CONFIG.panel.branches.map(p => ({ ...p, kind: 'range', get: () => pathGet(BR, p.key), template: () => pathGet(CONFIG.branches, p.key), set: v => setBranchTune(p.key, v), reset: () => setBranchTune(p.key, pathGet(CONFIG.branches, p.key)) })) },
+  ];
 }
 
 // Demo pulse for the landing page: a slow breathing groove, no microphone involved.
@@ -636,7 +726,7 @@ function frame(now) {
   gl.uniform4f(u.uBands, ...snd.bands);
   gl.uniform3f(u.uA, ...pal.a); gl.uniform3f(u.uB, ...pal.b); gl.uniform3f(u.uC, ...pal.c);
   gl.uniform4fv(u.uEmit, emit);
-  const calmK = 1 - state.calm * (1 - CONFIG.branches.calm.flowMul);
+  const calmK = 1 - state.calm * (1 - BR.calm.flowMul);
   gl.uniform1f(u.uFlow, look.flow * calmK); gl.uniform1f(u.uBassFlow, look.bassFlow * calmK); gl.uniform1f(u.uPush, R.bodyPush);
   if (ev && ev.mask !== echoShown) {
     echoShown = ev.mask; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, echoTex);
@@ -645,7 +735,7 @@ function frame(now) {
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, echoTex); gl.uniform1i(u.uEchoMask, 3);
   gl.uniform1f(u.uEchoAmt, ev ? ev.amount * CONFIG.echo.ink / .35 : 0);
   gl.uniform2f(u.uEchoShift, ev ? ev.shift[0] : 0, ev ? ev.shift[1] : 0); gl.uniform1f(u.uEchoScale, ev ? ev.scale : 1);
-  gl.uniform1f(u.uSwirl, R.handSwirl); gl.uniform1f(u.uEdgeInk, look.edgeInk * (1 + state.calm * (CONFIG.branches.calm.inkMul - 1))); gl.uniform1f(u.uMotionInk, look.motionInk); gl.uniform1f(u.uVoid, R.bodyVoid);
+  gl.uniform1f(u.uSwirl, R.handSwirl); gl.uniform1f(u.uEdgeInk, look.edgeInk * (1 + state.calm * (BR.calm.inkMul - 1))); gl.uniform1f(u.uMotionInk, look.motionInk); gl.uniform1f(u.uVoid, R.bodyVoid);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.generateMipmap(gl.TEXTURE_2D);
   ping ^= 1;
@@ -662,9 +752,9 @@ function frame(now) {
   gl.uniform1f(v.uBody, body); gl.uniform1f(v.uHasVideo, hasVideo ? 1 : 0);
   gl.uniform4f(v.uBands, ...snd.bands);
   gl.uniform3f(v.uBg, ...pal.bg); gl.uniform3f(v.uA, ...pal.a); gl.uniform3f(v.uB, ...pal.b); gl.uniform3f(v.uC, ...pal.c); gl.uniform4fv(v.uRing, ring);
-  const FX = CONFIG.effects, ch = pick(FX.chroma, state.chroma), H = CONFIG.branches.heart, T = state.torso;
+  const FX = CONFIG.effects, ch = pick(FX.chroma, state.chroma), H = BR.heart, T = state.torso;
   gl.uniform1f(v.uChroma, ch.base + ch.bass * snd.bands[0]);
-  const hs = T.h * H.size * (.55 + .45 * state.heart), trailK = pick(FX.trail, state.trail).k, Bc = CONFIG.branches;
+  const hs = T.h * H.size * (.55 + .45 * state.heart), trailK = pick(FX.trail, state.trail).k, Bc = BR;
   gl.uniform4f(v.uHeart, T.x, T.y, hs, state.heart);
   gl.uniform4fv(v.uHeartTrail, state.heartTrail.flatMap((p, i) => { const off = Math.hypot(p.x - T.x, p.y - T.y) > .01; return [p.x, p.y, hs * (1 + .12 * (i + 1)), off ? state.heart * H.trailAmt[i] * Math.min(1, trailK) : 0]; }));
   gl.uniform1f(v.uLine, pick(FX.line, state.line).w); gl.uniform1f(v.uThreadSag, Bc.thread.sag); gl.uniform1f(v.uThreadWobble, Bc.thread.wobble);
@@ -691,9 +781,9 @@ function hud() {
   $('st-mic').innerHTML = `${mic} <span id="meter">${bars.map(() => '<i></i>').join('')}</span>`;
   bars.splice(0, bars.length, ...document.querySelectorAll('#meter i'));
   const P = CONFIG.palettes[state.palette];
-  $('st-scenes').innerHTML = CONFIG.scenes.map((sc, i) => `<span class="${i === state.scene ? 'on' : ''}">${i + 1} ${sc.name}</span>`).join(' · ') + (state.drift ? ' · <span class="on">0 дрейф</span>' : ' · 0 дрейф');
-  $('st-look').textContent = `P ${P.name} · [ ] память ${Math.round((state.memory - R.memory.min) / (R.memory.max - R.memory.min) * 100)}% · G призрак ${state.ghost > .01 ? 'вкл' : 'выкл'} · V камера · M зеркало`;
-  const Bc = CONFIG.branches, FX = CONFIG.effects;
+  $('st-scenes').innerHTML = CONFIG.scenes.map((sc, i) => `<span class="${i === state.scene ? 'on' : ''}">${i + 1} ${sc.name}${sceneOwn(i) ? '*' : ''}</span>`).join(' · ') + (state.drift ? ' · <span class="on">0 дрейф</span>' : ' · 0 дрейф');
+  $('st-look').textContent = `P ${P.name} · [ ] память ${Math.round((state.memory - R.memory.min) / (R.memory.max - R.memory.min) * 100)}% · G призрак ${state.ghost > .01 ? 'вкл' : 'выкл'} · V камера · M зеркало${panel ? ` · ⇧ настройки${panel.open ? ' открыты' : ''}` : ''}`;
+  const Bc = BR, FX = CONFIG.effects;
   const lit = { heart: state.heart > .02, calm: state.calm > .05, trace: state.trace > .02, meet: state.meetQueue.length > 0, sparks: state.sparks.length > 0, thread: state.thread > .05, voice: performance.now() - state.voiceAt < 1500 };
   $('st-fx').innerHTML = `U сдвиг ${pick(FX.chroma, state.chroma).name} · L шлейф ${pick(FX.trail, state.trail).name} · T линии ${pick(FX.line, state.line).name} · <span class="${state.branches ? 'on' : ''}">B ветки</span> ` +
     (state.branches ? BRANCH_KEYS.map((k, i) => `<span class="${!Bc[k].on || state.branchOff.has(k) ? 'off' : lit[k] ? 'on' : ''}">⇧${i + 1} ${Bc[k].name}</span>`).join(' · ') : 'выкл');
@@ -703,6 +793,7 @@ const short = s => (s || '').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)/i, '').slic
 let idleTimer = 0;
 function wake() { document.body.classList.remove('idle'); clearTimeout(idleTimer); idleTimer = setTimeout(() => document.body.classList.add('idle'), CONFIG.hud.idleMs); }
 addEventListener('pointermove', e => {
+  if (e.target.closest?.('#panel')) { wake(); return; }
   const x = e.clientX / innerWidth, y = 1 - e.clientY / innerHeight, now = performance.now();
   const sp = Math.hypot(x - state.pointer.x, y - state.pointer.y) / Math.max(.001, (now - state.pointer.at) / 1000);
   state.pointer = { x, y, speed: clamp(sp * .4), at: now }; wake();
@@ -717,8 +808,11 @@ async function startAll() {
 }
 function stopAll() { tracker.stop(); audio.stop(); state.rings = []; state.kick = 0; hud(); }
 $('start').addEventListener('click', startAll);
+if (createPanel) panel = createPanel({ sections: panelSections, actions: tuneActions, onToggle: open => { if (open) tracker.list().then(() => panel.rebuild()).catch(() => {}); hud(); } });
+addEventListener('keyup', e => panel?.onKeyUp(e));
 addEventListener('keydown', e => {
   audio.resume(); wake();
+  if (panel?.onKey(e)) { if (e.key !== 'Shift') { e.preventDefault(); hud(); } return; }
   const c = e.code, now = performance.now();
   if (e.shiftKey && /^Digit[1-9]$/.test(c) && BRANCH_KEYS[+c.slice(5) - 1]) {
     const k = BRANCH_KEYS[+c.slice(5) - 1]; state.branchOff.has(k) ? state.branchOff.delete(k) : state.branchOff.add(k);
@@ -734,10 +828,10 @@ addEventListener('keydown', e => {
   else if (c === 'KeyR') echo.cycleDegree();
   else if (c === 'Minus') echo.setVolume(echo.state.volume - .1);
   else if (c === 'Equal') echo.setVolume(echo.state.volume + .1);
-  else if (c === 'KeyG') state.ghost = state.ghost > .01 ? 0 : 1;
-  else if (c === 'KeyM') state.mirror = !state.mirror;
-  else if (c === 'BracketLeft') state.memory = Math.max(R.memory.min, state.memory - R.memory.step);
-  else if (c === 'BracketRight') state.memory = Math.min(R.memory.max, state.memory + R.memory.step);
+  else if (c === 'KeyG') { const tg = CONFIG.scenes[Math.max(0, state.scene)].ghost; setSceneTune('ghost', state.ghost > .01 ? 0 : tg > .01 ? tg : 1); }
+  else if (c === 'KeyM') setMirror(!state.mirror);
+  else if (c === 'BracketLeft') setSceneTune('memory', +Math.max(R.memory.min, state.memory - R.memory.step).toFixed(4));
+  else if (c === 'BracketRight') setSceneTune('memory', +Math.min(R.memory.max, state.memory + R.memory.step).toFixed(4));
   else if (c === 'KeyF') toggleFullscreen();
   else if (c === 'KeyH') document.body.classList.toggle('clean');
   else if (c === 'KeyQ') { state.quality = (state.quality + 1) % CONFIG.quality.length; localStorage.setItem('mythtrace.wall.quality', state.quality); resize(); }
@@ -773,6 +867,14 @@ setInterval(hud, 500);
   const qi = (key, list) => { const v = q.get(key); if (v == null) return -1; const i = list.findIndex(x => x.name === v); return i >= 0 ? i : clamp(+v | 0, 0, list.length - 1); };
   if (qi('trail', CONFIG.effects.trail) >= 0) state.trail = qi('trail', CONFIG.effects.trail);
   if (qi('line', CONFIG.effects.line) >= 0) state.line = qi('line', CONFIG.effects.line);
+  // ?tune=memory:0.99,flow:0.0012 for the scene, ?btune=heart.size:0.6 for branch thresholds: played, not saved
+  const pairs = (v, rows, fn) => (v || '').split(',').map(x => x.split(':')).forEach(([k, val]) => {
+    const r = rows.find(p => p.key === k); if (r && val !== undefined && !Number.isNaN(+val)) fn(k, clamp(+val, r.min, r.max)); });
+  pairs(q.get('tune'), CONFIG.panel.scene, setSceneTune);
+  pairs(q.get('btune'), CONFIG.panel.branches, setBranchTune);
+  if (q.get('mirror')) state.mirror = q.get('mirror') !== '0';
+  const qres = CONFIG.camera.resolutions.findIndex(r => r.join('x') === q.get('res')); if (qres >= 0) state.cam.res = qres;
+  const qfps = CONFIG.camera.rates.indexOf(+q.get('fps')); if (qfps >= 0) state.cam.fps = qfps;
   if (['off', 'auto', 'on'].includes(q.get('echo'))) echo.setMode(q.get('echo'));
   if (q.get('degree')) echo.setDegree(+q.get('degree') - 1);   // 1 Отражение · 2 Дрейф · 3 Распад, holds in echo=on
   const want = (q.get('cam') || '').toLowerCase();
@@ -788,5 +890,5 @@ setInterval(hud, 500);
   }
 })();
 
-window.__wall = { state, tracker, audio, echo, config: CONFIG };
+window.__wall = { state, tracker, audio, echo, config: CONFIG, tune, BR, panel, look, target };
 wake(); hud(); requestAnimationFrame(frame);
