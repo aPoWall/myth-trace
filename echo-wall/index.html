@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050609">
 <title>Echo Wall · Myth Trace / a projected wall that answers the room</title>
-<meta name="description" content="Echo Wall by Alexander Povaliaev, a work in the Myth Trace series. A camera reads the body, a microphone listens to the room. Ink moves with the music, a bass hit sends out a ring, and seconds later the wall plays back what it heard together with the silhouette of that moment. Runs in one browser tab, camera and sound stay on the machine.">
+<meta name="description" content="Echo Wall by Alexander Povaliaev, a work in the Myth Trace series. A camera reads the body, a microphone listens to the room. Ink moves with the music, a bass hit sends out a ring, and seconds later the wall plays back what it heard with the silhouette of that moment. One browser tab, one projector, camera and sound stay on the machine.">
 <link rel="canonical" href="https://apowall.github.io/myth-trace/echo-wall/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://apowall.github.io/myth-trace/echo-wall/">
@@ -27,569 +27,249 @@
 <link rel="preload" href="fonts/plex-mono-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/plex-mono-medium.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  /* Type and tokens follow Myth Trace (styles.css, session-home.css): IBM Plex Mono throughout, tight-tracked medium title. */
+  /* Type and tokens follow Myth Trace: IBM Plex Mono throughout, tight-tracked medium title, hairline panels. */
   @font-face { font-family: "IBM Plex Mono"; src: local("IBM Plex Mono"), local("IBMPlexMono"), url(fonts/plex-mono-regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
   @font-face { font-family: "IBM Plex Mono"; src: local("IBM Plex Mono Medium"), local("IBMPlexMono-Medium"), url(fonts/plex-mono-medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
   @font-face { font-family: "IBM Plex Mono"; src: local("IBM Plex Mono Bold"), local("IBMPlexMono-Bold"), url(fonts/plex-mono-bold.woff2) format("woff2"); font-weight: 600 700; font-display: swap; }
-  :root { color-scheme: dark; --bg: #050609; --ink: #e2e7ec; --hi: #f2f4f6; --copy: #c7cdd3; --dim: #89919b; --mute: #747e88;
-    --line: rgba(255,255,255,.14); --hair: rgba(255,255,255,.08); --panel: rgba(5,6,9,.74); --cold: #8fa3b8; --heart: #d4553c; --copper: #c98b5a;
-    --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace; --pad: clamp(18px, 4.2vw, 64px); }
+  :root { color-scheme: dark; --bg: #050609; --ink: #e2e7ec; --hi: #f2f4f6; --copy: #c7cdd3; --dim: #89919b; --mute: #6f7882;
+    --line: rgba(255,255,255,.15); --hair: rgba(255,255,255,.08); --cold: #8fa3b8; --heart: #d4553c;
+    --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace; --pad: clamp(14px, 3vw, 44px); }
   * { box-sizing: border-box; }
-  html { background: var(--bg); color: var(--ink); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body { margin: 0; font-family: var(--mono); font-size: 14px; line-height: 1.6; overflow-x: hidden; }
-  :is(.hero, main, .credits) a { color: inherit; }
-  main :is(img, video) { display: block; max-width: 100%; }
-  :is(.hero, main) button { font: inherit; color: inherit; }
-  :is(.hero, main, .credits) :focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  html { background: var(--bg); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: var(--mono); font-size: 13px; line-height: 1.55; overflow-x: hidden;
+    background: repeating-linear-gradient(90deg, transparent 0 79px, rgba(255,255,255,.025) 79px 80px), repeating-linear-gradient(0deg, transparent 0 79px, rgba(255,255,255,.025) 79px 80px), var(--bg); }
+  :is(.console, main, .credits) a { color: inherit; }
+  :is(.console, main) :is(img, video) { display: block; max-width: 100%; }
+  :is(.console, main) button { font: inherit; color: inherit; }
+  :is(.console, main, .credits) :focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  .up { text-transform: uppercase; letter-spacing: .14em; font-size: 10px; color: var(--mute); }
 
-  /* Live field: the wall itself (?demo=1) behind the hero, woken by the first pointer move. */
-  .field { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 0; opacity: 0; transition: opacity 1.8s; }
-  .poster { position: fixed; inset: 0; z-index: 0; background: #000 url(stage/deep.jpg) 70% center / cover; opacity: .34; transition: opacity 1.8s; }
-  body.awake .field { opacity: .92; } body.awake .poster { opacity: 0; }
-
-  /* Hero */
-  .hero { position: relative; z-index: 2; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; padding: max(22px, env(safe-area-inset-top)) var(--pad) 6vh; pointer-events: none; overflow: hidden; }
-  .hero::before { content: ""; position: absolute; inset: 0; z-index: -1;
-    background:
-      repeating-linear-gradient(90deg, transparent 0 79px, rgba(255,255,255,.035) 79px 80px),
-      repeating-linear-gradient(0deg, transparent 0 79px, rgba(255,255,255,.035) 79px 80px),
-      linear-gradient(104deg, rgba(3,4,7,.9) 0%, rgba(4,6,9,.62) 46%, rgba(7,9,13,.12) 100%); }
-  .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(90deg, transparent calc(50% - .5px), rgba(255,255,255,.06) 50%, transparent calc(50% + .5px)),
-      linear-gradient(0deg, transparent calc(42% - .5px), rgba(255,255,255,.05) 42%, transparent calc(42% + .5px)); }
-  #echo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-  .hero a, .hero button { pointer-events: auto; }
-  .topline { display: flex; justify-content: space-between; gap: 24px; width: min(1240px, 100%); margin: 0 auto; color: var(--mute); font-size: clamp(9px, .78vw, 11px); letter-spacing: .14em; text-transform: uppercase; }
+  /* Console: the first screen is the instrument */
+  .console { min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; padding: max(18px, env(safe-area-inset-top)) var(--pad) 18px; }
+  .topline { display: flex; justify-content: space-between; gap: 18px; font-size: clamp(9px, .75vw, 11px); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
   .topline a { text-decoration: none; } .topline a:hover { color: var(--hi); }
-  .exec { position: absolute; right: var(--pad); top: max(54px, calc(env(safe-area-inset-top) + 40px)); text-align: right; color: rgba(226,231,236,.32); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; line-height: 1.5; font-variant-numeric: tabular-nums; }
-  .composition { flex: 1; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, .62fr); align-items: end; gap: clamp(28px, 6vw, 88px); width: min(1240px, 100%); margin: 0 auto; padding-top: 7vh; }
-  .eyebrow { margin: 0; color: var(--dim); font-size: clamp(11px, 1vw, 14px); letter-spacing: .08em; text-transform: lowercase; }
-  .hero h1 { margin: .1em 0 .2em -.04em; font-weight: 540; font-size: clamp(82px, 12.6vw, 196px); line-height: .76; letter-spacing: -.105em; color: var(--hi); text-transform: uppercase; }
-  .hero h1 span { display: block; }
-  .copy { max-width: 44rem; margin: 0; color: var(--copy); font-size: clamp(13px, 1.12vw, 17px); line-height: 1.6; }
-  .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 760px; margin-top: 26px; }
-  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 16px; border: 1px solid rgba(226,231,236,.72); background: rgba(5,6,9,.5); text-decoration: none; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; transition: background .15s, color .15s; }
+  .deck { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1px; background: var(--line); border: 1px solid var(--line); min-height: 0; }
+  .deck > * { background: var(--bg); min-width: 0; }
+  .stage { position: relative; overflow: hidden; min-height: 420px; background: #000; }
+  .stage iframe, .stage video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  .stage iframe { opacity: 0; transition: opacity 1.2s; }
+  .stage.live iframe { opacity: 1; mix-blend-mode: screen; } .stage.live video { opacity: .82; transition: opacity 1.2s; }
+  .stage .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(5,6,9,.86) 0%, rgba(5,6,9,.25) 34%, transparent 58%), linear-gradient(90deg, rgba(5,6,9,.5), transparent 46%); }
+  .title { position: absolute; left: clamp(16px, 2.6vw, 36px); right: 16px; bottom: clamp(16px, 2.6vw, 34px); pointer-events: none; }
+  .title p { margin: 0; }
+  .eyebrow { color: var(--dim); font-size: clamp(11px, .95vw, 13px); letter-spacing: .08em; }
+  h1 { margin: .08em 0 .16em -.04em; font-weight: 540; font-size: clamp(64px, 9.4vw, 150px); line-height: .76; letter-spacing: -.105em; color: var(--hi); text-transform: uppercase; }
+  .lead { max-width: 36rem; color: var(--copy); font-size: clamp(12px, 1vw, 15px); }
+  .hud-tl { position: absolute; left: 14px; top: 12px; right: 14px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: rgba(226,231,236,.55); font-variant-numeric: tabular-nums; }
+  .hud-tl b { font-weight: 400; color: var(--hi); }
+  .dot { display: inline-block; width: 6px; height: 6px; margin-right: 7px; background: var(--heart); vertical-align: 1px; animation: blink 1.6s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .table { display: flex; flex-direction: column; font-size: 12px; overflow: auto; }
+  .table h2 { margin: 0; padding: 12px 14px; display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--hi); }
+  .table h2 span { font-weight: 400; color: var(--mute); }
+  .grp { padding: 9px 14px 4px; display: flex; justify-content: space-between; }
+  .rows { display: grid; }
+  .rows.two { grid-template-columns: 1fr 1fr; }
+  .rows button { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: baseline; padding: 6px 12px; border: 0; border-top: 1px solid var(--hair); background: transparent; text-align: left; cursor: pointer; white-space: nowrap; }
+  .rows.two button:nth-child(even) { border-left: 1px solid var(--hair); }
+  .rows button:hover { background: rgba(221,229,236,.07); }
+  .rows button[aria-pressed="true"] { background: rgba(221,229,236,.13); box-shadow: inset 2px 0 0 var(--hi); color: var(--hi); }
+  .rows kbd { font: inherit; font-size: 11px; color: var(--cold); }
+  .rows em { font-style: normal; font-size: 10px; color: var(--mute); letter-spacing: .06em; }
+  .rows i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(255,255,255,.2); }
+  .needs { margin: 0; padding: 10px 14px; border-top: 1px solid var(--hair); color: var(--dim); font-size: 11.5px; }
+  .needs b { color: var(--copy); font-weight: 500; }
+  .table .open { margin-top: auto; display: grid; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(226,231,236,.6); background: transparent; text-decoration: none; text-transform: uppercase; letter-spacing: .12em; font-size: 11px; transition: background .15s, color .15s; }
   .btn:hover { background: rgba(221,229,236,.12); }
-  .btn.primary { background: #d6dde4; color: #0a0d12; border-color: #d6dde4; }
-  .btn.primary:hover { background: #f2f4f6; }
-  .btn kbd { font: inherit; color: inherit; opacity: .55; }
-  .status { margin: 16px 0 0; color: var(--dim); font-size: 12px; letter-spacing: .06em; }
-  .status b { font-weight: 400; color: var(--copy); }
-  /* right panel: the score at a glance, like Myth Trace "Session routes" */
-  .score-panel { border: 1px solid rgba(255,255,255,.18); background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-  .score-panel .preview { height: clamp(96px, 16vh, 170px); background: linear-gradient(0deg, rgba(4,6,9,.5), transparent), url(stage/flame.jpg) center 40% / cover; }
-  .score-panel header { display: flex; justify-content: space-between; gap: 14px; padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.16); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
-  .score-panel header b { color: var(--hi); font-weight: 600; } .score-panel header span { color: var(--mute); }
-  .score-panel ul { list-style: none; margin: 0; padding: 0; }
-  .score-panel li + li { border-top: 1px solid var(--hair); }
-  .score-panel a { display: grid; grid-template-columns: 34px 1fr 14px; gap: 2px 10px; align-items: baseline; padding: 10px 14px; text-decoration: none; }
-  .score-panel a:hover, .score-panel a:focus-visible { background: rgba(221,229,236,.08); }
-  .score-panel kbd { font: inherit; font-size: 11px; color: var(--cold); }
-  .score-panel strong { font-size: 13px; font-weight: 600; color: var(--hi); }
-  .score-panel em { grid-column: 2; font-style: normal; color: var(--dim); font-size: 12px; line-height: 1.45; }
-  .score-panel i { grid-row: 1; grid-column: 3; font-style: normal; color: var(--mute); }
-  .scroll-cue { width: min(1240px, 100%); margin: 30px auto 0; display: flex; justify-content: space-between; color: var(--mute); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+  .btn.primary { background: #d6dde4; color: #0a0d12; border-color: #d6dde4; } .btn.primary:hover { background: #f2f4f6; }
+  .btn kbd { font: inherit; opacity: .55; }
+  .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .strip div { background: var(--bg); padding: 10px 14px; font-size: 11.5px; color: var(--dim); }
+  .strip b { display: block; font-weight: 500; color: var(--ink); font-size: 12px; }
 
-  /* Sections */
-  main { position: relative; z-index: 2; background: var(--bg); }
-  section { padding: clamp(72px, 10vw, 128px) var(--pad); border-top: 1px solid var(--line); }
-  .wrap { width: min(1240px, 100%); margin: 0 auto; }
-  .label { display: flex; justify-content: space-between; gap: 18px; margin: 0 0 26px; padding-bottom: 12px; border-bottom: 1px solid var(--hair); color: var(--mute); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
-  h2 { margin: 0 0 22px; font-weight: 540; font-size: clamp(44px, 6.6vw, 96px); line-height: .84; letter-spacing: -.085em; color: var(--hi); text-transform: uppercase; }
-  .lede { max-width: 52rem; margin: 0 0 44px; color: var(--copy); font-size: clamp(13px, 1.08vw, 16px); }
-  h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--hi); letter-spacing: 0; }
-  .grid { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); }
-  .grid > * { background: var(--bg); }
-  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Dashboard */
+  main { padding: 0 var(--pad) clamp(40px, 6vw, 80px); }
+  .dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  .tile { background: var(--bg); padding: 18px 18px 20px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .tile > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--hair); }
+  .tile h3 { margin: 0; font-size: 22px; font-weight: 540; letter-spacing: -.06em; line-height: 1; color: var(--hi); text-transform: uppercase; }
+  .tile p { margin: 0; color: var(--copy); }
+  .c5 { grid-column: span 5; } .c7 { grid-column: span 7; } .c12 { grid-column: span 12; }
   .vid { position: relative; background: #000; overflow: hidden; }
-  .vid video, .vid img { width: 100%; height: auto; aspect-ratio: var(--ar, 16/9); object-fit: cover; }
-  .tags { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols, 1), 1fr); grid-template-rows: repeat(var(--rows, 1), 1fr); pointer-events: none; }
-  .tags span { align-self: start; justify-self: start; margin: 8px 10px; padding: 2px 7px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; background: rgba(5,6,9,.66); }
-
-  /* 01 signals */
-  .signal { padding: 26px 24px 30px; }
-  .signal b { display: block; margin-bottom: 14px; font-size: 11px; font-weight: 400; letter-spacing: .16em; color: var(--cold); }
-  .signal p { margin: 10px 0 0; color: var(--copy); font-size: 13.5px; }
-  .chain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 1px; }
-  .chain div { padding: 18px 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
-  .chain div strong { display: block; color: var(--ink); font-weight: 500; font-size: 13px; }
-
-  /* 02 the score: one stage, seven branches */
-  .score { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
-  .score > * { background: var(--bg); }
-  .stage-box { position: relative; display: flex; flex-direction: column; }
-  .stage-box .vid { flex: none; }
-  .stage-meta { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; padding: 20px 24px 24px; align-content: start; }
-  .stage-meta kbd { font: inherit; font-size: 13px; color: var(--cold); line-height: 1.6; }
-  .stage-meta h3 { font-size: 22px; letter-spacing: -.02em; }
-  .stage-meta p { grid-column: 2; margin: 0; color: var(--copy); }
-  .stage-meta small { grid-column: 2; color: var(--dim); font-size: 12px; line-height: 1.55; }
-  .progress { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(255,255,255,.08); z-index: 1; }
-  .progress i { display: block; height: 100%; width: 0; background: var(--hi); }
-  .branches { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .branches li { flex: 1; } .branches li + li { border-top: 1px solid var(--hair); }
-  .branches button { width: 100%; height: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 2px 12px; align-items: baseline; padding: 13px 20px; border: 0; background: transparent; text-align: left; cursor: pointer; transition: background .15s; }
-  .branches button:hover { background: rgba(221,229,236,.06); }
-  .branches button[aria-pressed="true"] { background: rgba(221,229,236,.11); box-shadow: inset 2px 0 0 var(--hi); }
-  .branches kbd { font: inherit; font-size: 12px; color: var(--cold); }
-  .branches strong { font-weight: 600; color: var(--hi); }
-  .branches span { grid-column: 2 / 4; color: var(--dim); font-size: 12.5px; line-height: 1.45; }
-  .branches em { font-style: normal; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
-  .sub { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 18px; margin: 64px 0 16px; }
-  .sub h3 { font-size: 20px; letter-spacing: -.02em; }
-  .sub small { color: var(--dim); font-size: 12px; }
-  .cap { padding: 16px 20px 22px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
-  .cap kbd { font: inherit; color: var(--cold); font-size: 13px; line-height: 1.55; }
-  .cap p { grid-column: 2; margin: 0; color: var(--copy); font-size: 13px; }
-  .span-all { grid-column: 1 / -1; }
-
-  /* 03 echo */
-  .degrees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .degrees div { padding: 20px 22px 26px; }
-  .degrees div + div { border-left: 1px solid var(--line); }
-  .degrees b { display: block; font-weight: 400; color: var(--cold); font-size: 11px; letter-spacing: .16em; margin-bottom: 6px; }
-  .degrees p { margin: 8px 0 0; color: var(--copy); font-size: 13px; }
-  .note { margin: 22px 0 0; max-width: 56rem; color: var(--dim); font-size: 13px; }
-
-  /* 04 scenes */
-  .scene { position: relative; text-decoration: none; display: block; }
-  .scene .vid video { transition: filter .4s; filter: saturate(.92) brightness(.92); }
-  .scene:hover .vid video, .scene:focus-visible .vid video { filter: none; }
-  .scene .meta { display: grid; grid-template-columns: 22px 1fr; gap: 2px 10px; padding: 12px 16px 18px; }
-  .scene kbd { font: inherit; color: var(--cold); }
-  .scene strong { font-weight: 600; color: var(--hi); }
-  .scene span { grid-column: 2; color: var(--dim); font-size: 12px; line-height: 1.45; }
-  .ver { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; align-content: start; padding: 0 0 20px; text-decoration: none; overflow: hidden; }
-  .ver img { grid-column: 1 / -1; width: 100%; aspect-ratio: 16/9; object-fit: cover; margin-bottom: 14px; filter: saturate(.9) brightness(.88); transition: transform .9s cubic-bezier(.2,.7,.2,1), filter .5s; }
-  .ver:hover img, .ver:focus-visible img { transform: scale(1.04); filter: none; }
-  .ver .n { padding-left: 18px; font-size: 11px; color: var(--cold); letter-spacing: .12em; line-height: 1.9; }
-  .ver strong { font-weight: 600; color: var(--hi); padding-right: 18px; }
-  .ver em { grid-column: 2; font-style: normal; color: var(--dim); font-size: 12.5px; padding-right: 18px; }
-  .ver i { grid-column: 2; font-style: normal; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); margin-top: 6px; }
-  .ver:hover i { color: var(--hi); }
-  .frames { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-  .frames figure { margin: 0; position: relative; overflow: hidden; background: #000; grid-column: span 2; }
-  .frames figure:nth-child(1), .frames figure:nth-child(2) { grid-column: span 3; }
-  .frames img { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
-  .frames figcaption { position: absolute; left: 10px; bottom: 8px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 8px #000; }
-
-  /* 05 concerts */
-  .use { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 56px); padding: 34px 0; border-top: 1px solid var(--hair); }
-  .use:nth-child(even) .vid { order: 2; }
-  .use .n { color: var(--mute); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
-  .use h3 { margin: 8px 0 12px; font-size: clamp(22px, 2.4vw, 32px); font-weight: 540; letter-spacing: -.05em; line-height: 1; }
-  .use p { margin: 0 0 12px; color: var(--copy); font-size: 13.5px; }
-  .use .setup { margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--hair); color: var(--dim); font-size: 12px; }
-  .use .setup code { font: inherit; color: var(--ink); overflow-wrap: anywhere; }
-  .features code, .urls td { overflow-wrap: anywhere; }
-
-  /* 06 features */
-  .features { list-style: none; margin: 0; padding: 0; counter-reset: f; }
-  .features li { display: grid; grid-template-columns: 60px minmax(0, .9fr) minmax(0, 1.4fr); gap: 8px 24px; padding: 22px 0; border-top: 1px solid var(--hair); counter-increment: f; }
-  .features li::before { content: counter(f, decimal-leading-zero); color: var(--cold); font-size: 12px; letter-spacing: .1em; padding-top: 3px; }
-  .features h3 { font-size: 17px; letter-spacing: -.02em; }
-  .features p { margin: 0; color: var(--copy); font-size: 13.5px; }
-
-  /* 07 controls: keyboard map */
-  .kb-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1px; background: var(--line); border: 1px solid var(--line); }
-  .kb-wrap > * { background: var(--bg); }
-  .kb { padding: clamp(14px, 2vw, 26px); display: flex; flex-direction: column; gap: 6px; }
-  .row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
-  .key { position: relative; min-width: 0; aspect-ratio: 1 / .92; display: flex; flex-direction: column; justify-content: space-between; padding: 6px 7px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.015); color: rgba(226,231,236,.28); font-size: 13px; text-align: left; cursor: default; }
-  .key.wide { aspect-ratio: auto; grid-column: span var(--w, 2); }
-  .key > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .key small { font-size: 9px; letter-spacing: .06em; text-transform: lowercase; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .key[data-g] { color: var(--ink); border-color: rgba(226,231,236,.3); cursor: pointer; }
-  .key[data-g]::after { content: ""; position: absolute; right: 6px; top: 7px; width: 5px; height: 5px; background: var(--gc); }
-  .key[data-g] small { color: var(--dim); }
+  .vid video { width: 100%; height: auto; aspect-ratio: var(--ar, 16/9); object-fit: cover; }
+  .tags { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--cols, 1), 1fr); pointer-events: none; }
+  .tags span { align-self: start; justify-self: start; margin: 7px 9px; padding: 2px 6px; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; background: rgba(5,6,9,.7); }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li + li { border-top: 1px solid var(--hair); }
+  .list button { width: 100%; display: grid; grid-template-columns: 30px 110px 1fr; gap: 10px; align-items: baseline; padding: 7px 6px; border: 0; background: transparent; text-align: left; cursor: pointer; }
+  .list button:hover, .list button[aria-pressed="true"] { background: rgba(221,229,236,.08); }
+  .list kbd { font: inherit; color: var(--cold); font-size: 11px; }
+  .list strong { font-weight: 600; color: var(--hi); }
+  .list span { color: var(--dim); font-size: 12px; }
+  .sig { display: grid; grid-template-columns: 70px 1fr; gap: 7px 12px; font-size: 12px; }
+  .sig b { font-weight: 400; color: var(--cold); letter-spacing: .12em; font-size: 10.5px; line-height: 1.8; }
+  .sig span { color: var(--copy); } .sig strong { color: var(--hi); font-weight: 600; }
+  .thumbs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+  .thumbs button { padding: 0; border: 1px solid transparent; background: #000; cursor: pointer; position: relative; }
+  .thumbs button[aria-pressed="true"] { border-color: var(--hi); }
+  .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; filter: saturate(.9) brightness(.85); }
+  .thumbs span { position: absolute; left: 4px; top: 2px; font-size: 10px; color: var(--hi); text-shadow: 0 0 4px #000; }
+  .cap { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--dim); }
+  .cap b { color: var(--hi); font-weight: 600; }
+  .feat { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .feat li { padding: 9px 0 10px; border-top: 1px solid var(--hair); }
+  .feat b { display: block; color: var(--hi); font-weight: 600; font-size: 12.5px; }
+  .feat span { color: var(--dim); font-size: 12px; }
+  .kb { display: flex; flex-direction: column; gap: 4px; }
+  .row { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
+  .key { min-width: 0; height: 38px; padding: 3px 6px; border: 1px solid rgba(255,255,255,.08); background: transparent; color: rgba(226,231,236,.25); font-size: 12px; text-align: left; position: relative; overflow: hidden; white-space: nowrap; cursor: default; }
+  .key.wide { grid-column: span var(--w, 2); }
+  .key[data-g] { color: var(--ink); border-color: rgba(226,231,236,.28); cursor: pointer; }
+  .key[data-g]::after { content: ""; position: absolute; right: 4px; top: 5px; width: 4px; height: 4px; background: var(--gc); }
   [data-g="scene"] { --gc: #e2e7ec; } [data-g="echo"] { --gc: #8fa3b8; } [data-g="score"] { --gc: #d4553c; } [data-g="image"] { --gc: #c98b5a; } [data-g="input"] { --gc: #6fbf9a; }
-  .kb[data-focus] .key[data-g] { opacity: .32; }
-  .kb[data-focus="scene"] .key[data-g="scene"], .kb[data-focus="echo"] .key[data-g="echo"], .kb[data-focus="score"] .key[data-g="score"], .kb[data-focus="image"] .key[data-g="image"], .kb[data-focus="input"] .key[data-g="input"] { opacity: 1; }
-  .key.on, .key[data-g]:hover, .key[data-g]:focus-visible { opacity: 1 !important; background: rgba(226,231,236,.14); border-color: var(--hi); color: var(--hi); }
-  .key.lit { background: var(--hi) !important; color: #0a0d12 !important; }
-  .key.lit small { color: #0a0d12; }
-  .readout { padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 14px; }
-  .readout .big { font-size: clamp(40px, 4vw, 58px); font-weight: 540; letter-spacing: -.08em; line-height: .9; color: var(--hi); min-height: 1em; }
-  .readout .grp { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
-  .readout .grp::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; background: var(--gc, var(--mute)); }
-  .readout p { margin: 0; color: var(--copy); font-size: 13.5px; min-height: 4.8em; }
-  .readout ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .readout ol li { padding: 3px 8px; border: 1px solid var(--hair); font-size: 11px; color: var(--dim); }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-  .legend button { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border: 1px solid var(--hair); background: transparent; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); cursor: pointer; }
-  .legend button::before { content: ""; width: 6px; height: 6px; background: var(--gc); }
-  .legend button:hover, .legend button[aria-pressed="true"] { color: var(--hi); border-color: rgba(226,231,236,.4); }
-  .kb-hint { margin: 12px 0 0; color: var(--mute); font-size: 12px; }
-  .groups { margin-top: 48px; }
-  .groups > div { padding: 18px 20px 20px; }
-  .groups h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 400; color: var(--dim); }
-  .groups h3::before { content: ""; width: 6px; height: 6px; background: var(--gc); }
-  .groups dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 12.5px; }
-  .groups dt { color: var(--hi); white-space: nowrap; } .groups dd { margin: 0; color: var(--copy); }
-  .urls { width: 100%; border-collapse: collapse; margin-top: 48px; font-size: 13px; }
-  .urls th { text-align: left; font-weight: 400; color: var(--mute); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 0 0 10px; border-bottom: 1px solid var(--line); }
-  .urls td { padding: 9px 18px 9px 0; border-bottom: 1px solid var(--hair); vertical-align: top; color: var(--copy); }
-  .urls td:first-child { color: var(--hi); white-space: nowrap; }
+  .key[data-g]:hover, .key[data-g]:focus-visible { background: rgba(226,231,236,.14); border-color: var(--hi); color: var(--hi); }
+  .key.lit { background: var(--hi); color: #0a0d12; }
+  .readout { display: grid; grid-template-columns: 70px 1fr; gap: 2px 14px; align-items: baseline; min-height: 46px; }
+  .readout .k { font-size: 30px; font-weight: 540; letter-spacing: -.08em; color: var(--hi); line-height: 1; grid-row: span 2; }
+  .readout .g { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  .readout .a { color: var(--copy); font-size: 12.5px; }
+  .cta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 24px; }
+  .cta h3 { font-size: clamp(40px, 6vw, 92px); letter-spacing: -.09em; line-height: .8; }
+  .cta .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .credits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 22px var(--pad) max(34px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--mute); font-size: 11px; letter-spacing: .06em; }
 
-  /* 08 process */
-  .log { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
-  .log li { position: relative; padding: 0 0 28px 30px; max-width: 820px; }
-  .log li::before { content: ""; position: absolute; left: -4px; top: 9px; width: 7px; height: 7px; background: var(--ink); }
-  .log li.day::before { background: var(--cold); }
-  .log time { display: block; font-size: 11px; color: var(--cold); letter-spacing: .12em; }
-  .log p { margin: 4px 0 0; color: var(--copy); }
-  .log h4 { margin: 10px 0 18px -30px; padding-left: 30px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); font-weight: 400; }
-
-  /* 09 open */
-  .open { text-align: left; }
-  .open h2 { font-size: clamp(64px, 11vw, 168px); margin-bottom: 26px; }
-  .open .actions { max-width: 900px; }
-  .credits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding: 34px var(--pad) max(46px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--mute); font-size: 11px; letter-spacing: .08em; }
-  .credits a { color: var(--dim); }
-
-  @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chain { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kb-wrap { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .c5, .c7 { grid-column: span 12; } .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 880px) {
-    .composition { grid-template-columns: minmax(0, 1fr); padding-top: 5vh; }
-    .score { grid-template-columns: minmax(0, 1fr); }
-    .use { grid-template-columns: minmax(0, 1fr); } .use:nth-child(even) .vid { order: 0; }
-    .features li { grid-template-columns: 44px minmax(0, 1fr); } .features li p { grid-column: 2; }
-    .degrees { grid-template-columns: minmax(0, 1fr); } .degrees div + div { border-left: 0; border-top: 1px solid var(--line); }
-    .exec { display: none; }
-  }
-  @media (max-width: 620px) {
-    body { font-size: 13px; }
+    .deck { grid-template-columns: minmax(0, 1fr); }
+    .stage { min-height: 0; aspect-ratio: 4 / 5; }
     .topline .opt { display: none; }
-    .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .actions .btn:first-child { grid-column: 1 / -1; }
-    .g4, .g3, .g2, .chain { grid-template-columns: minmax(0, 1fr); }
-    .frames { grid-template-columns: minmax(0, 1fr); } .frames figure, .frames figure:nth-child(n) { grid-column: auto; }
-    .row { gap: 3px; } .kb { gap: 3px; padding: 10px; } .key { padding: 3px 4px; font-size: 11px; } .key small { display: none; } .key[data-g]::after { width: 4px; height: 4px; right: 3px; top: 4px; }
-    .urls td:first-child { white-space: normal; word-break: break-all; }
-    .groups dl { grid-template-columns: minmax(64px, auto) 1fr; }
-    .score-panel em { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ver img, .scene .vid video { transition: none; } }
+  @media (max-width: 560px) {
+    .strip { grid-template-columns: minmax(0, 1fr); }
+    .feat { grid-template-columns: minmax(0, 1fr); }
+    .thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .list button { grid-template-columns: 30px 1fr; } .list span { grid-column: 2; }
+    .row { gap: 2px; } .kb { gap: 2px; } .key { height: 30px; padding: 2px 3px; font-size: 10.5px; }
+    .cta { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 </style>
 </head>
 <body>
-<div class="poster"></div>
-<iframe class="field" data-frame="play/index.html?demo=1" title="Echo Wall live field, drawn by the pointer" tabindex="-1" aria-hidden="true"></iframe>
 
 
-<header class="hero" id="top">
-  <canvas id="echo-canvas" aria-hidden="true"></canvas>
+<section class="console" aria-label="Echo Wall console">
   <nav class="topline" aria-label="Series">
     <a href="../">Myth Trace / Alexander Povaliaev / Live video art</a>
     <span class="opt">Echo Wall · 2026</span>
-    <a href="#controls" class="opt">Controls ↓</a>
     <a href="play/index.html">Open the wall ↗</a>
   </nav>
-  <div class="exec" aria-hidden="true"><span id="exec-line">listening room.sound</span><br><span id="exec-clock">00:00:00.000</span></div>
-  <div class="composition">
-    <div>
-      <p class="eyebrow">camera · body · room sound · echo</p>
-      <h1><span>Echo</span><span>Wall</span></h1>
-      <p class="copy">A projected wall that watches a body and listens to the room. Ink moves with the music, a bass hit sends out a ring, and a few seconds later the wall plays back what it heard, with the silhouette of that moment beside you.</p>
-      <div class="actions">
-        <a class="btn primary" href="play/index.html">Open the wall <kbd>↵</kbd></a>
-        <a class="btn" href="play/index.html?demo=1">Pointer demo</a>
-        <a class="btn" href="#scenes">12 versions ↓</a>
+  <div class="deck">
+    <div class="stage" id="stage">
+      <video id="reel" muted loop playsinline autoplay poster="stage/deep.jpg" src="stage/deep.mp4" aria-label="Recorded Echo Wall: a blue silhouette with echo contours and sparks"></video>
+      <iframe id="field" title="Echo Wall, live. Move the pointer to draw." data-frame="play/index.html?demo=1"></iframe>
+      <div class="shade"></div>
+      <div class="hud-tl" aria-hidden="true"><span><span class="dot"></span><b id="hud-mode">recorded</b> · <span id="hud-scene">deep</span> · <span id="hud-src">dancer, recorded</span></span><span id="hud-fps">— fps</span></div>
+      <div class="title">
+        <p class="eyebrow">camera · body · room sound · echo</p>
+        <h1>Echo<br>Wall</h1>
+        <p class="lead">A projected wall that listens to the room and plays the body back as an echo. It is running now: move the pointer across it.</p>
       </div>
-      <p class="status" id="status"><b>pointer field online</b> · move to wake the wall · camera and mic stay in this browser</p>
     </div>
-    <aside class="score-panel" aria-label="The score at a glance">
-      <div class="preview" role="img" aria-label="Flame scene: orange ink contours around a dancer with sparks"></div>
-      <header><b>The score</b><span>7 branches · ⇧1–7</span></header>
-      <ul>
-        <li><a href="#score" data-pick="heart"><kbd>⇧1</kbd><strong>Heart</strong><em>Hold still. A red heart beats in your chest.</em><i>›</i></a></li>
-        <li><a href="#score" data-pick="meet"><kbd>⇧2</kbd><strong>Meet</strong><em>Enter an empty room. Three rings greet you.</em><i>›</i></a></li>
-        <li><a href="#score" data-pick="calm"><kbd>⇧3</kbd><strong>Calm</strong><em>Twelve still seconds slow the whole field.</em><i>›</i></a></li>
-        <li><a href="#score" data-pick="trace"><kbd>⇧4</kbd><strong>Trace</strong><em>Leave. Your outline stays and cools.</em><i>›</i></a></li>
-        <li><a href="#score" data-pick="sparks"><kbd>⇧5</kbd><strong>Sparks</strong><em>A fast hand throws sparks.</em><i>›</i></a></li>
-        <li><a href="#score" data-pick="thread"><kbd>⇧6</kbd><strong>Thread</strong><em>Two people, one trembling thread.</em><i>›</i></a></li>
-        <li><a href="#score" data-pick="voice"><kbd>⇧7</kbd><strong>Voice</strong><em>Speak up. The echo answers at once.</em><i>›</i></a></li>
-      </ul>
+    <aside class="table" aria-label="Wall controls">
+      <h2>Console <span id="tbl-state">pointer · no camera</span></h2>
+      <div class="grp up"><span>scene</span><span>1–8</span></div>
+      <div class="rows two" id="t-scene"></div>
+      <div class="grp up"><span>palette</span><span>P</span></div>
+      <div class="rows two" id="t-pal"></div>
+      <div class="grp up"><span>image</span><span>[ ] · U · 0</span></div>
+      <div class="rows two" id="t-img"></div>
+      <div class="grp up"><span>score · needs camera</span><span>⇧1–7</span></div>
+      <div class="rows two" id="t-br"></div>
+      <p class="needs"><b>Echo and the branches</b> answer a body and a room: open the wall with camera and microphone.</p>
+      <div class="open">
+        <a class="btn primary" href="play/index.html">Open with camera <kbd>↵</kbd></a>
+        <a class="btn" href="play/index.html?demo=1">Full screen demo</a>
+      </div>
     </aside>
   </div>
-  <div class="scroll-cue" aria-hidden="true"><span>scroll · the work in nine parts</span><span id="cue-echo">pointer echo · 2.4 s</span></div>
-</header>
+  <div class="strip" aria-label="Signals">
+    <div><b>camera</b>pose, locally in the browser</div>
+    <div><b>microphone</b>four bands, automatic gain</div>
+    <div><b>field</b>WebGL2 ink with memory</div>
+    <div><b>echo</b>22-second tape, three degrees</div>
+  </div>
+</section>
 
 <main>
-  <section id="what">
-    <div class="wrap">
-      <p class="label"><span>01 · What it does</span><span>range · event · absence</span></p>
-      <h2>Three signals,<br>one wall</h2>
-      <p class="lede">Echo Wall runs in a browser tab on the laptop that feeds the projector. The camera finds a body, the microphone splits the room into bands, and a WebGL2 field turns both into ink that keeps a memory of the evening. The score decides what the room sees.</p>
-      <div class="grid g3">
-        <div class="signal"><b>RANGE</b><h3>Room sound</h3><p>Bass, low mid, mid and top, each with its own automatic gain. Bass speeds up the flow and the glow, the mids pull ink toward the second colour, the top adds grain. A quiet room and a loud PA both land in range.</p></div>
-        <div class="signal"><b>EVENT</b><h3>The hit</h3><p>A sharp rise in the bass sends a thin ring out from the centre of the body and a short push with a colour split at the edges. Body events from the score fire the same way.</p></div>
-        <div class="signal"><b>ABSENCE</b><h3>The pause</h3><p>With nobody in frame, slow streams wander across the field. In silence the field settles, and the sediment of everything drawn that evening shows faintly in the dark.</p></div>
+  <div class="dash">
+    <article class="tile c5">
+      <header><h3>What it does</h3><span class="up">range · event · absence</span></header>
+      <p>One browser tab on the laptop that feeds the projector. The wall reads a body, hears the room and keeps the evening in ink.</p>
+      <div class="sig">
+        <b>RANGE</b><span>Bass drives the flow, the mids pull ink to the second colour, the top adds grain.</span>
+        <b>EVENT</b><span>A bass hit sends a ring from the body.</span>
+        <b>ABSENCE</b><span>With nobody in frame, slow streams keep the wall moving.</span>
+        <b>ECHO</b><span>Seconds later the wall plays back the room and draws the body from that moment.</span>
       </div>
-      <div class="chain grid" style="border-top:0">
-        <div><strong>camera</strong>MediaPipe Pose, locally</div>
-        <div><strong>microphone</strong>four bands, auto gain</div>
-        <div><strong>field</strong>WebGL2 ink with memory</div>
-        <div><strong>echo</strong>22-second tape, three degrees</div>
-      </div>
-    </div>
-  </section>
+    </article>
 
-  <section id="score">
-    <div class="wrap">
-      <p class="label"><span>02 · The score</span><span>B all · ⇧1–7 one by one · remembered</span></p>
-      <h2>Seven branches</h2>
-      <p class="lede">Each branch is a condition in the room and an answer on the wall. The wall trusts a body after its head and shoulders hold for half a second and lets go after a second and a half of absence, so one dropped frame changes nothing. Pick a branch, or let the score play through.</p>
-      <div class="score">
-        <div class="stage-box">
-          <div class="progress"><i id="score-progress"></i></div>
-          <div class="vid" id="score-vid" style="--ar:16/9"><video id="score-video" muted playsinline preload="none" poster="how/heart.jpg" aria-label="Branch clip"></video><div class="tags" id="score-tags"></div></div>
-          <div class="stage-meta"><kbd id="score-key">⇧1</kbd><h3 id="score-name">Heart</h3><p id="score-act"></p><small id="score-cond"></small></div>
-        </div>
-        <ul class="branches" id="branches"></ul>
-      </div>
+    <article class="tile c7">
+      <header><h3>The score</h3><span class="up">seven branches · ⇧1–7</span></header>
+      <div class="vid" id="b-vid"><video id="b-video" muted loop playsinline preload="none" poster="how/heart.jpg" aria-label="Branch clip"></video><div class="tags" id="b-tags"></div></div>
+      <ul class="list" id="b-list"></ul>
+    </article>
 
-      <div class="sub"><h3>Form of the branches</h3><small>L and T cycle and are remembered</small></div>
-      <div class="grid g2">
-        <figure class="clip" style="margin:0"><div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/trail.jpg" data-src="how/trail.mp4" aria-label="Trail: off, short, long"></video><div class="tags" style="--cols:3"><span>off</span><span>short</span><span>long</span></div></div>
-          <figcaption class="cap"><kbd>L</kbd><p><b>Trail.</b> Spark streaks get longer, a moving heart leaves soft outlines behind it, trace and thread hold longer.</p></figcaption></figure>
-        <figure class="clip" style="margin:0"><div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/line.jpg" data-src="how/line.mp4" aria-label="Line: thin, soft, wide"></video><div class="tags" style="--cols:3"><span>thin</span><span>soft</span><span>wide</span></div></div>
-          <figcaption class="cap"><kbd>T</kbd><p><b>Line.</b> Rings, sparks, thread and the trace outline get thinner or wider.</p></figcaption></figure>
-      </div>
-    </div>
-  </section>
+    <article class="tile c7">
+      <header><h3>Eight scenes</h3><span class="up">one key · 2.5 s blend</span></header>
+      <div class="vid"><video id="s-video" muted loop playsinline preload="none" poster="scenes/mist.jpg" aria-label="Scene clip"></video></div>
+      <div class="cap"><span><b id="s-name">1 Mist</b> · <span id="s-line">bone and grey, long memory</span></span><span>fourteen values per scene</span></div>
+      <div class="thumbs" id="s-thumbs"></div>
+    </article>
 
-  <section id="echo">
-    <div class="wrap">
-      <p class="label"><span>03 · Echo</span><span>E off · auto · always &nbsp; R degree</span></p>
-      <h2>The wall<br>answers</h2>
-      <p class="lede">The wall keeps a 22-second tape of sound and silhouettes. At a random moment it plays a piece of it back and draws the body from that same moment in the second colour. While the echo plays, the tape records silence, so an echo ends and never repeats itself.</p>
-      <div class="grid">
-        <div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/echo.jpg" data-src="how/echo.mp4" aria-label="Echo degrees: reflection, drift, decay"></video><div class="tags" style="--cols:3"><span>I reflection</span><span>II drift</span><span>III decay</span></div></div>
-        <div class="degrees">
-          <div><b>I</b><h3>Reflection</h3><p>A moment from two to six seconds ago returns nearly as it was, softer, with a short tail. Its silhouette comes back in place in a cold colour.</p></div>
-          <div><b>II</b><h3>Drift</h3><p>Pitch shifted by a few semitones, the band wanders, the sound pans side to side and sometimes runs backwards. The silhouette shifts and grows a little.</p></div>
-          <div><b>III</b><h3>Decay</h3><p>The phrase breaks into 18 to 48 grains across time, pitch and stereo. The silhouette jumps through the phrase after the grains.</p></div>
-        </div>
+    <article class="tile c5">
+      <header><h3>Echo</h3><span class="up">E mode · R degree</span></header>
+      <div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/echo.jpg" data-src="how/echo.mp4" aria-label="Echo degrees: reflection, drift, decay"></video><div class="tags" style="--cols:3"><span>reflection</span><span>drift</span><span>decay</span></div></div>
+      <div class="sig">
+        <b>I</b><span><strong>Reflection.</strong> The moment returns nearly as it was.</span>
+        <b>II</b><span><strong>Drift.</strong> Shifted in pitch, wandering in stereo.</span>
+        <b>III</b><span><strong>Decay.</strong> Broken into 18 to 48 grains.</span>
       </div>
-      <p class="note">In auto mode, echo windows of 35 to 90 seconds alternate with silence. − and + set the echo volume. The clips show echo in the always mode; their sound is not recorded.</p>
-    </div>
-  </section>
+      <p>The tape records silence while it plays back, so an echo never repeats itself.</p>
+    </article>
 
-  <section id="scenes">
-    <div class="wrap">
-      <p class="label"><span>04 · Scenes and palettes</span><span>1–8 scenes · 0 drift · P palette</span></p>
-      <h2>Eight scenes<br>instead of sliders</h2>
-      <p class="lede">A scene sets fourteen values at once: palette, memory, flow, bass response, edge and motion ink, glow, exposure, grain, camera ghost, wandering streams, floor light, ring speed and echo. Switching blends all of them over two and a half seconds, so a change lands on the beat without a cut.</p>
-      <div class="grid g4" id="scene-grid">
-        <a class="scene" href="play/index.html?scene=0"><div class="vid"><video muted loop playsinline preload="none" poster="scenes/mist.jpg" data-src="scenes/mist.mp4" aria-label="Mist scene"></video></div><div class="meta"><kbd>1</kbd><strong>Mist</strong><span>Bone and grey, long memory, echo on auto.</span></div></a>
-        <a class="scene" href="play/index.html?scene=1"><div class="vid"><video muted loop playsinline preload="none" poster="scenes/etching.jpg" data-src="scenes/etching.mp4" aria-label="Etching scene"></video></div><div class="meta"><kbd>2</kbd><strong>Etching</strong><span>Camera image inside the silhouette in four tones, dry grain, echo as reflection.</span></div></a>
-        <a class="scene" href="play/index.html?scene=2"><div class="vid"><video muted loop playsinline preload="none" poster="scenes/embers.jpg" data-src="scenes/embers.mp4" aria-label="Embers scene"></video></div><div class="meta"><kbd>3</kbd><strong>Embers</strong><span>Warm ink, strong bass, wider rings, echo as drift.</span></div></a>
-        <a class="scene" href="play/index.html?scene=3"><div class="vid"><video muted loop playsinline preload="none" poster="scenes/deep.jpg" data-src="scenes/deep.mp4" aria-label="Deep scene"></video></div><div class="meta"><kbd>4</kbd><strong>Deep</strong><span>Blue halo, long memory, five streams.</span></div></a>
-        <a class="scene" href="play/index.html?scene=4"><div class="vid"><video muted loop playsinline preload="none" poster="scenes/decay.jpg" data-src="scenes/decay.mp4" aria-label="Decay scene"></video></div><div class="meta"><kbd>5</kbd><strong>Decay</strong><span>Pigment and teal, fast flow, granular echo always on.</span></div></a>
-        <a class="scene" href="play/index.html?scene=5"><div class="vid"><video muted loop playsinline preload="none" poster="scenes/silence.jpg" data-src="scenes/silence.mp4" aria-label="Silence scene"></video></div><div class="meta"><kbd>6</kbd><strong>Silence</strong><span>One stream, echo off. For talking in the room.</span></div></a>
-        <a class="scene" href="play/index.html?scene=6"><div class="vid"><video muted loop playsinline preload="none" poster="scenes/dust.jpg" data-src="scenes/dust.mp4" aria-label="Dust scene"></video></div><div class="meta"><kbd>7</kbd><strong>Dust</strong><span>Cold bone, nine streams, coarse dry grain. The body barely floods the field.</span></div></a>
-        <a class="scene" href="play/index.html?scene=7"><div class="vid"><video muted loop playsinline preload="none" poster="scenes/flame.jpg" data-src="scenes/flame.mp4" aria-label="Flame scene"></video></div><div class="meta"><kbd>8</kbd><strong>Flame</strong><span>Red tongues along the contour, fast flow, short memory, echo as decay.</span></div></a>
-      </div>
+    <article class="tile c7">
+      <header><h3>For live music</h3><span class="up">laptop · camera · mic · projector</span></header>
+      <div class="vid"><video id="u-video" muted loop playsinline preload="none" poster="stage/flame.jpg" aria-label="Stage clip"></video></div>
+      <ul class="list" id="u-list"></ul>
+    </article>
 
-      <div class="sub"><h3>Shape the image</h3><small>each key cycles; Q, U, L, T are remembered</small></div>
-      <div class="grid g2">
-        <figure class="clip span-all" style="margin:0"><div class="vid" style="--ar:64/9"><video muted loop playsinline preload="none" poster="how/palettes.jpg" data-src="how/palettes.mp4" aria-label="Palettes: bone, embers, deep, pigment"></video><div class="tags" style="--cols:4"><span>bone</span><span>embers</span><span>deep</span><span>pigment</span></div></div>
-          <figcaption class="cap"><kbd>P</kbd><p><b>Palette</b> over the current scene.</p></figcaption></figure>
-        <figure class="clip" style="margin:0"><div class="vid" style="--ar:32/9"><video muted loop playsinline preload="none" poster="how/memory.jpg" data-src="how/memory.mp4" aria-label="Memory: short, long"></video><div class="tags" style="--cols:2"><span>short</span><span>long</span></div></div>
-          <figcaption class="cap"><kbd>[ ]</kbd><p><b>Memory.</b> The field forgets faster or keeps layers longer.</p></figcaption></figure>
-        <figure class="clip" style="margin:0"><div class="vid" style="--ar:32/9"><video muted loop playsinline preload="none" poster="how/ghost.jpg" data-src="how/ghost.mp4" aria-label="Ghost: off, on"></video><div class="tags" style="--cols:2"><span>off</span><span>on</span></div></div>
-          <figcaption class="cap"><kbd>G</kbd><p><b>Ghost.</b> The camera image appears inside the silhouette in four tones and never leaves the browser.</p></figcaption></figure>
-        <figure class="clip" style="margin:0"><div class="vid" style="--ar:16/3"><video muted loop playsinline preload="none" poster="how/chroma.jpg" data-src="how/chroma.mp4" aria-label="Colour split: off, thin, strong"></video><div class="tags" style="--cols:3"><span>off</span><span>thin</span><span>strong</span></div></div>
-          <figcaption class="cap"><kbd>U</kbd><p><b>Colour split.</b> On each bass hit the colour channels spread from the centre.</p></figcaption></figure>
-        <figure class="clip" style="margin:0"><div class="vid" style="--ar:32/9"><video muted loop playsinline preload="none" poster="how/quality.jpg" data-src="how/quality.mp4" aria-label="Quality: 540 lines, native times two"></video><div class="tags" style="--cols:2"><span>540</span><span>native×2</span></div></div>
-          <figcaption class="cap"><kbd>Q</kbd><p><b>Quality.</b> Edge crop at 1:1. Left: 960×540 field. Right: 3840×2160 on a 1080p screen.</p></figcaption></figure>
-      </div>
+    <article class="tile c5">
+      <header><h3>One laptop</h3><span class="up">no install</span></header>
+      <ul class="feat">
+        <li><b>Stays local</b><span>Camera and sound never leave the browser.</span></li>
+        <li><b>One link</b><span>Chrome, a camera, a microphone.</span></li>
+        <li><b>60 fps at 1080p</b><span>Measured on the home projector.</span></li>
+        <li><b>Up to native×2</b><span>3840×2160 field on a 1080p screen.</span></li>
+        <li><b>Scenes as templates</b><span>One key moves fourteen values.</span></li>
+        <li><b>Fine tuning</b><span>Shift opens a panel; save your scene.</span></li>
+        <li><b>Steady tracking</b><span>One dropped frame changes nothing.</span></li>
+        <li><b>Versions by link</b><span>Send a link, the wall opens set.</span></li>
+      </ul>
+    </article>
 
-      <div class="sub" id="versions"><h3>Twelve versions</h3><small>each link opens the wall already set: scene, palette, echo</small></div>
-      <div class="grid g3">
-        <a class="ver" href="play/index.html?scene=0&amp;echo=off"><img src="versions/mist-silent.jpg" alt="Mist version: a dancer's silhouette in grey ink" loading="lazy" width="1280" height="720"><span class="n">01</span><strong>Mist</strong><em>Echo stays silent, the body trace melts slowly.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=1&amp;echo=on&amp;degree=1"><img src="versions/etching-reflect.jpg" alt="Etching with reflection echo" loading="lazy" width="1280" height="720"><span class="n">02</span><strong>Etching · Reflection</strong><em>Sharp contour, the room comes back muted.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=2&amp;echo=on&amp;degree=2"><img src="versions/embers-drift.jpg" alt="Embers with drift echo" loading="lazy" width="1280" height="720"><span class="n">03</span><strong>Embers · Drift</strong><em>Bass rocks the field, the echo drops in pitch.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=3&amp;echo=on&amp;degree=3"><img src="versions/deep-decay.jpg" alt="Deep with decay echo" loading="lazy" width="1280" height="720"><span class="n">04</span><strong>Deep · Decay</strong><em>Long memory, the sound breaks into grains.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=4&amp;echo=auto"><img src="versions/decay-auto.jpg" alt="Decay with automatic echo" loading="lazy" width="1280" height="720"><span class="n">05</span><strong>Decay · auto</strong><em>The wall decides when to answer.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=5&amp;echo=off"><img src="versions/silence.jpg" alt="Silence version, nearly empty field" loading="lazy" width="1280" height="720"><span class="n">06</span><strong>Silence</strong><em>Almost empty: a contour and a few streams.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=0&amp;palette=4&amp;echo=on&amp;degree=2"><img src="versions/mist-pigment.jpg" alt="Mist in the pigment palette" loading="lazy" width="1280" height="720"><span class="n">07</span><strong>Mist in Pigment</strong><em>Soft memory, magenta and teal, drift echo.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=1&amp;palette=2&amp;echo=on&amp;degree=3"><img src="versions/etching-embers.jpg" alt="Etching in the embers palette" loading="lazy" width="1280" height="720"><span class="n">08</span><strong>Etching in Embers</strong><em>An engraving in fire, the past body scatters.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=3&amp;palette=1&amp;echo=on&amp;degree=1"><img src="versions/deep-bone.jpg" alt="Deep in the bone palette" loading="lazy" width="1280" height="720"><span class="n">09</span><strong>Deep in Bone</strong><em>Slow flow without colour, reflection echo.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=2&amp;palette=3&amp;echo=auto"><img src="versions/embers-deep.jpg" alt="Embers in the deep palette" loading="lazy" width="1280" height="720"><span class="n">10</span><strong>Embers in Deep</strong><em>Blue heat, the echo keeps its own schedule.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?scene=5&amp;palette=4&amp;echo=on&amp;degree=3"><img src="versions/silence-pigment.jpg" alt="Silence in the pigment palette" loading="lazy" width="1280" height="720"><span class="n">11</span><strong>Silence in Pigment</strong><em>Rare streams and grains of someone's voice.</em><i>open ↗</i></a>
-        <a class="ver" href="play/index.html?drift=1&amp;echo=auto"><img src="versions/drift.jpg" alt="Scene drift version" loading="lazy" width="1280" height="720"><span class="n">12</span><strong>Scene drift</strong><em>Eight scenes in rotation, echo comes and goes.</em><i>open ↗</i></a>
-      </div>
+    <article class="tile c12" id="controls">
+      <header><h3>The keyboard is the console</h3><span class="up">hover or press a key</span></header>
+      <div class="kb" id="kb" aria-label="Echo Wall keyboard map"></div>
+      <div class="readout" aria-live="polite"><span class="k" id="ro-key">↵</span><span class="g" id="ro-grp">input</span><span class="a" id="ro-act">Enter starts camera and sound. Every control on the wall is one key.</span></div>
+    </article>
 
-      <div class="sub"><h3>On the projector</h3><small>XGIMI, 1920×1080, home wall, 11 December</small></div>
-      <div class="frames">
-        <figure><img src="frames/mist.jpg" alt="Mist on the projector" loading="lazy"><figcaption>Mist</figcaption></figure>
-        <figure><img src="frames/embers.jpg" alt="Embers on the projector" loading="lazy"><figcaption>Embers</figcaption></figure>
-        <figure><img src="frames/deep.jpg" alt="Deep on the projector" loading="lazy"><figcaption>Deep</figcaption></figure>
-        <figure><img src="frames/decay.jpg" alt="Decay on the projector" loading="lazy"><figcaption>Decay</figcaption></figure>
-        <figure><img src="frames/etching.jpg" alt="Etching on the projector" loading="lazy"><figcaption>Etching</figcaption></figure>
-      </div>
-    </div>
-  </section>
-
-  <section id="concerts">
-    <div class="wrap">
-      <p class="label"><span>05 · For concerts and live music</span><span>five ways to use it</span></p>
-      <h2>A stage that<br>listens back</h2>
-      <p class="lede">The wall needs a laptop with Chrome, a camera, a microphone and a projector. Everything else is a link and a few keys. These setups follow from what the system does; tune the thresholds on the night.</p>
-      <div class="uses">
-        <article class="use">
-          <div class="vid"><video muted loop playsinline preload="none" poster="stage/flame.jpg" data-src="stage/flame.mp4" aria-label="Flame scene with heart, sparks, meet rings, drift echo and colour split"></video></div>
-          <div><span class="n">01 · Live concert and VJ</span><h3>Scenes on the downbeat</h3>
-            <p>Run the wall from the stage laptop on the venue projector. Number keys change the scene between songs; the 2.5-second blend lets a change land on a downbeat without a cut. B and Shift+1–7 decide which body events the audience sees in each part of the set.</p>
-            <p class="setup">clip: <code>?scene=7&amp;echo=on&amp;degree=2&amp;chroma=1&amp;trail=2</code></p></div>
-        </article>
-        <article class="use">
-          <div class="vid"><video muted loop playsinline preload="none" poster="stage/pigment.jpg" data-src="stage/pigment.mp4" aria-label="Decay scene in pigment with granular echo and strong colour split"></video></div>
-          <div><span class="n">02 · Bass and voice</span><h3>The room plays the field</h3>
-            <p>Point the microphone at the room, not the desk. The kick drives flow and glow; a sharp bass rise fires a ring, and U splits the colour on every hit. A vocalist who holds a loud phrase for half a second pulls the echo forward at once, so a line sung now returns seconds later in the second colour, pitched or broken into grains.</p>
-            <p class="setup">clip: <code>?scene=4&amp;palette=4&amp;echo=on&amp;degree=3&amp;chroma=2</code></p></div>
-        </article>
-        <article class="use">
-          <div class="vid"><video muted loop playsinline preload="none" poster="stage/dust.jpg" data-src="stage/dust.mp4" aria-label="Dust scene with long spark streaks around a dancer"></video></div>
-          <div><span class="n">03 · A dancer's stage</span><h3>Choreography as score</h3>
-            <p>Pose tracking reads one or two bodies. A fast hand throws sparks, two dancers closer than three quarters of the frame share a thread that snaps when they part, an exit after ten seconds leaves a cooling outline. L and T match the length and weight of these forms to the movement.</p>
-            <p class="setup">clip: <code>?scene=6&amp;trail=2&amp;line=2&amp;branches=sparks</code></p></div>
-        </article>
-        <article class="use">
-          <div class="vid"><video muted loop playsinline preload="none" poster="stage/deep.jpg" data-src="stage/deep.mp4" aria-label="Deep scene with a bright blue contour and reflection echo"></video></div>
-          <div><span class="n">04 · Foyer installation</span><h3>The wall runs itself</h3>
-            <p>With scene drift on, the wall changes scene every three minutes and opens echo windows of 35 to 90 seconds between silences. Someone walking into an empty foyer is met with three rings. When the room empties, wandering streams keep the wall alive.</p>
-            <p class="setup">link: <code>play/?drift=1&amp;echo=auto</code></p></div>
-        </article>
-        <article class="use">
-          <div class="vid"><video muted loop playsinline preload="none" poster="scenes/silence.jpg" data-src="scenes/silence.mp4" aria-label="Silence scene with one stream"></video></div>
-          <div><span class="n">05 · After the set</span><h3>Quiet mode</h3>
-            <p>Scene 6 keeps one stream and turns the echo off, so the wall stays present while people talk. Twelve seconds of stillness slow the flow to a quarter. X switches off camera, microphone and echo in one press.</p>
-            <p class="setup">keys: <code>6</code> · <code>⇧3</code> calm · <code>X</code></p></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section id="features">
-    <div class="wrap">
-      <p class="label"><span>06 · Key features</span><span>what you get with one link</span></p>
-      <h2>Built for<br>one laptop</h2>
-      <ol class="features">
-        <li><h3>Camera and sound stay local</h3><p>Pose detection runs in the browser on the MediaPipe Pose lite model; the microphone is analysed with Web Audio. No pixels or audio leave the machine, and there is no server to call.</p></li>
-        <li><h3>Nothing to install</h3><p>Open the link in Chrome and allow camera and microphone. Without a camera the pointer draws; <code>?demo=1</code> runs the field with no permissions at all.</p></li>
-        <li><h3>A projector and one laptop</h3><p>The wall opens as a kiosk window on the second display. On the home XGIMI it holds 60 frames per second at 1920×1080.</p></li>
-        <li><h3>Twelve versions by link</h3><p>Every version is a URL that fixes scene, palette and echo. Send the link and the wall opens configured.</p></li>
-        <li><h3>Templates instead of sliders</h3><p>Eight scenes move fourteen values together. Between songs you press one number, not twenty faders.</p></li>
-        <li><h3>Branches one by one</h3><p>Shift+1–7 toggles a single branch, <code>?branches=heart,sparks</code> sets them by link. The choice survives a reload.</p></li>
-        <li><h3>Steady body tracking</h3><p>A body counts after half a second and is released after a second and a half. On the test dancer the raw pose flickered 24 times in 30 seconds; the branches switched five times, each a real exit.</p></li>
-        <li><h3>Fine tuning on top of templates</h3><p>A short Shift tap opens the settings panel: camera, resolution and frame rate, twelve values of the current scene and eighteen score thresholds. A changed value glows and the template value stays marked on its slider. S saves your version of the scene, K copies a link with your changes.</p></li>
-        <li><h3>Quality up to native×2</h3><p>The field renders at 540, 720 or 1080 lines, or twice as dense as the screen: 3840×2160 on a 1080p projector.</p></li>
-        <li><h3>An echo that never loops</h3><p>The tape writes silence while it plays back, so each echo ends on its own and the wall never answers itself.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <section id="controls">
-    <div class="wrap">
-      <p class="label"><span>07 · Controls</span><span>keyboard on the open wall · H hides the captions</span></p>
-      <h2>The keyboard<br>is the console</h2>
-      <p class="lede">Every control on the wall is one key. Hover a key or press it on your keyboard to see what it does. Hold Shift to see the score; a short Shift tap on the wall opens the settings panel.</p>
-      <div class="kb-wrap">
-        <div class="kb" id="kb" aria-label="Echo Wall keyboard map"></div>
-        <div class="readout" id="readout" aria-live="polite">
-          <span class="grp" id="ro-grp">key map</span>
-          <div class="big" id="ro-key">↵</div>
-          <p id="ro-act">Enter or Space starts camera and sound. Point at any key to read it.</p>
-          <ol id="ro-steps"></ol>
-          <div class="legend" id="legend">
-            <button type="button" data-g="scene" aria-pressed="false">scenes</button>
-            <button type="button" data-g="echo" aria-pressed="false">echo</button>
-            <button type="button" data-g="score" aria-pressed="false">score</button>
-            <button type="button" data-g="image" aria-pressed="false">image</button>
-            <button type="button" data-g="input" aria-pressed="false">input</button>
-          </div>
-        </div>
-      </div>
-      <p class="kb-hint">Dim keys do nothing on the wall. The same map as a list:</p>
-      <div class="grid g3 groups">
-        <div data-g="scene"><h3>Scenes</h3><dl><dt>1–8</dt><dd>scene</dd><dt>0</dt><dd>scenes change on their own</dd><dt>P</dt><dd>next palette</dd><dt>[ ]</dt><dd>shorter or longer memory</dd></dl></div>
-        <div data-g="echo"><h3>Echo</h3><dl><dt>E</dt><dd>echo off · auto · always</dd><dt>R</dt><dd>reflection · drift · decay</dd><dt>− +</dt><dd>echo volume</dd></dl></div>
-        <div data-g="score"><h3>Score</h3><dl><dt>B</dt><dd>all branches on or off</dd><dt>⇧ tap</dt><dd>settings panel (also ⇧C), Esc closes</dd><dt>⇧1–7</dt><dd>heart · meet · calm · trace · sparks · thread · voice</dd><dt>L</dt><dd>trail: off · short · long</dd><dt>T</dt><dd>line: thin · soft · wide</dd></dl></div>
-        <div data-g="image"><h3>Image</h3><dl><dt>Q</dt><dd>quality: 540 · 720 · 1080 · native×2</dd><dt>U</dt><dd>colour split: off · thin · strong</dd><dt>G</dt><dd>camera ghost inside the silhouette</dd><dt>M</dt><dd>mirror, remembered</dd><dt>F</dt><dd>full screen</dd><dt>H</dt><dd>hide captions</dd></dl></div>
-        <div data-g="input"><h3>Input</h3><dl><dt>↵ · Space</dt><dd>start camera and sound</dd><dt>C · A</dt><dd>camera · microphone on or off</dd><dt>V</dt><dd>next camera</dd><dt>X</dt><dd>stop camera, microphone and echo</dd></dl></div>
-        <div><h3 style="--gc:var(--mute)">On this page</h3><dl><dt>↵</dt><dd>open the wall</dd><dt>⇧</dt><dd>show the score on the map</dd><dt>Esc</dt><dd>closes the panel on the wall</dd></dl></div>
-      </div>
-      <div class="sub"><h3>Settings panel</h3><small>short Shift tap or Shift+C · Esc closes · keyboard or mouse</small></div>
-      <div class="grid g3 groups" style="margin-top:0">
-        <div data-g="score"><h3>Inside the panel</h3><dl><dt>↑ ↓</dt><dd>row</dd><dt>← →</dt><dd>one step</dd><dt>⇧← →</dt><dd>ten steps</dd><dt>Del</dt><dd>row back to the template</dd><dt>Z</dt><dd>whole section back to the template</dd><dt>S</dt><dd>save your version of the scene</dd><dt>K</dt><dd>copy a link with your changes</dd></dl></div>
-        <div data-g="input"><h3>Camera</h3><dl><dt>device</dt><dd>list by name</dd><dt>resolution</dt><dd>640×360 · 1280×720 · 1920×1080</dd><dt>frame rate</dt><dd>15 · 24 · 30 · 60 fps</dd><dt>mirror</dt><dd>on or off</dd></dl><p class="note" style="margin-top:12px">The actual camera size and rate show on the right.</p></div>
-        <div data-g="scene"><h3>Scene · 12 values</h3><p class="note" style="margin-top:0">memory · flow · bass · edge brightness · motion · glow · exposure · grain · ghost · streams · streams with people · ring speed. A scene with your own version reads <b>1 Mist*</b> in the captions.</p></div>
-        <div data-g="score" class="span-all"><h3>Score thresholds · 18 values, shared by all scenes</h3><p class="note" style="margin-top:0">body confirmed after · body lost after · point visibility · body stillness · hand stillness · heart: in frame, still, growth, size, beats · meet: empty for · calm: still for · trace: in frame, holds · sparks: swing · thread: breaks at · voice: level, pause. A changed row glows and gets a dot ●; a thin mark on the slider shows the template value.</p></div>
-      </div>
-      <table class="urls">
-        <thead><tr><th>URL parameter</th><th>What it sets</th></tr></thead>
-        <tbody>
-          <tr><td>?scene=0…7</td><td>scene, counted from zero: 0 Mist … 7 Flame</td></tr>
-          <tr><td>?palette=1…4</td><td>palette: Bone, Embers, Deep, Pigment</td></tr>
-          <tr><td>?echo=off|auto|on</td><td>echo mode</td></tr>
-          <tr><td>?degree=1…3</td><td>echo degree in mode on: Reflection, Drift, Decay</td></tr>
-          <tr><td>?drift=1</td><td>scenes change on their own</td></tr>
-          <tr><td>?quality=540|720|1080|native</td><td>field resolution; native means native×2</td></tr>
-          <tr><td>?chroma=0…2</td><td>colour split: off, thin, strong</td></tr>
-          <tr><td>?trail=0…2 · ?line=0…2</td><td>trail length and line width of the branches</td></tr>
-          <tr><td>?branches=0|1</td><td>all branches off or on</td></tr>
-          <tr><td>?branches=heart,sparks</td><td>only these: heart, meet, calm, trace, sparks, thread, voice</td></tr>
-          <tr><td>?cam=fuji</td><td>pick a camera by part of its name</td></tr>
-          <tr><td>?go=1 · ?auto=1</td><td>start without the button · start if access was already given</td></tr>
-          <tr><td>?clean=1</td><td>no captions</td></tr>
-          <tr><td>?demo=1</td><td>no camera and no sound, the pointer draws</td></tr>
-          <tr><td>?tune=memory:0.996,bloom:0.74</td><td>scene values on top of ?scene=, not saved. Keys: memory flow bassFlow edgeInk motionInk bloom exposure grain ghost wanderers ambientFloor ringSpeed</td></tr>
-          <tr><td>?btune=heart.size:0.6</td><td>score thresholds, dotted keys: confirmMs loseMs minVisibility stillSpeed handStill heart.confidentMs heart.stillMs heart.growPerSec heart.size heart.bpm meet.absentMs calm.stillMs trace.presentMs trace.holdMs sparks.handSpeed thread.breakDist voice.level voice.cooldownMs</td></tr>
-          <tr><td>?mirror=0 · ?res=1920x1080 · ?fps=24</td><td>mirror off, camera resolution, camera frame rate</td></tr>
-        </tbody>
-      </table>
-      <p class="note">The wall needs desktop Chrome with a camera and a microphone. The echo plays through the output selected in the system. On-wall captions are still in Russian.</p>
-    </div>
-  </section>
-
-  <section id="process">
-    <div class="wrap">
-      <p class="label"><span>08 · Process</span><span>log of the build, voice notes to code</span></p>
-      <h2>Two days,<br>one wall</h2>
-      <ol class="log">
-        <li class="day"><h4>11 December 2026</h4><time>21:20</time><p>Voice note: the third monitor goes to the wall through the XGIMI projector, music plays from a separate speaker. Wanted: a background that sees me through the camera and breathes with the sound in the room.</p></li>
-        <li><time>21:25</time><p>First browser test with a test camera: pink glare and blots instead of lines. The ink was stronger than the decay.</p></li>
-        <li><time>21:27</time><p>A dancer video replaces the camera, a track replaces the microphone. Movement flooded the screen white. A compressor goes into the field: bright ink burns out faster, motion is written only with a new mask frame. Veins and membranes appear.</p></li>
-        <li><time>21:31</time><p>The wall reaches the XGIMI as a separate Chrome kiosk, 60 fps at 1920×1080. In the dark room the body stands alone, so wandering streams now live next to it.</p></li>
-        <li><time>21:40</time><p>Echo: listen and repeat after a random delay, with different degrees of distortion, silent at times. A 22-second tape, three degrees, echo and silence windows, the past silhouette in a second colour.</p></li>
-        <li><time>21:55</time><p>Six scenes instead of sliders, the name Echo Wall, a Mac launcher, the first page.</p></li>
-        <li><time>22:30</time><p>The live field in the header did not fit the browser check budget. A projector frame takes its place, the field wakes with the first pointer move and renders at half resolution, 30 fps.</p></li>
-        <li><time>22:52</time><p>Bass rings move out of the field into the display layer as thin lines; wandering streams get a brightness floor, so a pause without sound or body still reads.</p></li>
-        <li><time>23:20</time><p>Without hardware WebGL, or when the visitor asks for less motion, the page keeps the projector frame.</p></li>
-        <li><time>00:40</time><p>Twelve walls, each at its own address with scene, palette and echo.</p></li>
-        <li><time>01:40</time><p>Every version reshot full frame at 1920×1080. The capture waits for the field to gain colour and fires at the echo peak or on a bass hit; of five candidates the most contrasting stays.</p></li>
-        <li class="day"><h4>12 December 2026</h4><time>05:40</time><p>The score arrives as branches: heart, meet, calm, trace, sparks, thread, voice. Q steps quality from 540 lines to native, U splits colour on the bass, B turns all branches off.</p></li>
-        <li><time>06:05</time><p>The heart lights a second after the body stops, reaches full brightness in a second, fades over three, and beats at 66. A fourth quality step renders twice as dense as the screen. Two new scenes, Dust and Flame.</p></li>
-        <li><time>06:25</time><p>The branches trust a body with a delay: half a second to notice, a second and a half to let go. Sparks fly as streaks, the thread sags, a moving heart leaves two soft outlines. L sets trail, T sets line, Shift with a digit toggles one branch. Head and shoulders are now enough, so the heart also lights for someone sitting at a desk.</p></li>
-        <li><time>07:30</time><p>Sixteen five-second clips, one per key, shot in the browser on the dancer, a still figure and two people side by side. Second public address next to Myth Trace.</p></li>
-        <li><time>11:40</time><p>This page in English, in Myth Trace type: a live hero where your pointer comes back as an echo, the score as a player, eight scene loops and four stage presets shot headless, a keyboard map of every control, uses for concerts.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <section id="open" class="open">
-    <div class="wrap">
-      <p class="label"><span>09 · Open the wall</span><span>chrome · camera · microphone</span></p>
-      <h2>Open<br>the wall</h2>
-      <p class="lede">Allow camera and microphone, step back from the screen, press Enter. Without a camera, the pointer draws.</p>
-      <div class="actions">
-        <a class="btn primary" href="play/index.html">Open the wall <kbd>↵</kbd></a>
-        <a class="btn" href="play/index.html?demo=1">Pointer demo</a>
-        <a class="btn" href="play/index.html?drift=1&amp;echo=auto">Foyer mode</a>
-      </div>
-    </div>
-  </section>
+    <article class="tile c12 cta">
+      <h3>Open<br>the wall</h3>
+      <div class="btns"><a class="btn primary" href="play/index.html">Open with camera <kbd>↵</kbd></a><a class="btn" href="play/index.html?drift=1&amp;echo=auto">Foyer mode</a><a class="btn" href="../">Myth Trace ↗</a></div>
+    </article>
+  </div>
 </main>
 <footer class="credits">
   <span>Echo Wall · Alexander Povaliaev · a work in the <a href="../">Myth Trace</a> series</span>
@@ -600,206 +280,120 @@
 <script>
 (() => {
   const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hardwareGl = (() => { try { return !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); } catch { return false; } })();
+  const $ = id => document.getElementById(id);
+  const SCENES = [['mist', 'Mist', 'bone and grey, long memory'], ['etching', 'Etching', 'camera ghost, dry grain'], ['embers', 'Embers', 'warm ink, strong bass'], ['deep', 'Deep', 'blue halo, five streams'],
+    ['decay', 'Decay', 'pigment, granular echo'], ['silence', 'Silence', 'one stream, echo off'], ['dust', 'Dust', 'nine streams, coarse grain'], ['flame', 'Flame', 'red tongues, short memory']];
+  const REEL = { mist: 'scenes/mist.mp4', etching: 'scenes/etching.mp4', embers: 'scenes/embers.mp4', deep: 'stage/deep.mp4', decay: 'stage/pigment.mp4', silence: 'scenes/silence.mp4', dust: 'stage/dust.mp4', flame: 'stage/flame.mp4' };
+  let reelScene = 'deep';
+  const setReel = name => { if (name === reelScene || !REEL[name]) return; reelScene = name; reel.poster = REEL[name].replace('.mp4', '.jpg'); if (!quiet) { reel.src = REEL[name]; reel.play().catch(() => {}); } };
+  const PALS = [['Bone', '#e1e6eb', '#8fa3b8'], ['Embers', '#e8e2d6', '#c2462e'], ['Deep', '#9fd3ff', '#3a5cff'], ['Pigment', '#e6dcf2', '#b23a8c']];
 
-  /* Live wall behind the hero: wakes on the first pointer move. Software WebGL and reduced motion keep the still frame. */
-  const field = document.querySelector('iframe[data-frame]');
-  let fieldWin = null;
-  const wake = () => {
-    if (!field || field.src) return;
+  /* Live wall starts at once on hardware WebGL; the recorded reel plays until it is ready, or instead of it. */
+  const hardwareGl = (() => { try { return !!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); } catch { return false; } })();
+  const stage = $('stage'), field = $('field'), reel = $('reel');
+  let W = null;
+  if (quiet) { reel.removeAttribute('autoplay'); reel.pause(); }
+  if (hardwareGl && !quiet) {
     field.src = field.dataset.frame;
     field.addEventListener('load', () => {
-      document.body.classList.add('awake');
-      document.getElementById('status').innerHTML = '<b>live wall online</b> · your pointer draws · scenes drift every 22 s';
-      try { fieldWin = field.contentWindow; fieldWin.addEventListener('pointermove', e => feed(e.clientX, e.clientY), { passive: true });
-        fieldWin.addEventListener('pointerdown', e => ring(e.clientX, e.clientY), { passive: true }); } catch {}
+      const t0 = performance.now();
+      const ready = setInterval(() => { try { W = field.contentWindow.__wall; } catch {}
+        if (W && W.state) { clearInterval(ready); stage.classList.add('live'); $('hud-mode').textContent = 'live'; $('hud-src').textContent = 'pointer live over a recorded dancer'; telemetry(); setInterval(telemetry, 500); }
+        else if (performance.now() - t0 > 8000) clearInterval(ready); }, 200);
     }, { once: true });
-  };
-  if (hardwareGl && !quiet) { addEventListener('pointermove', wake, { passive: true, once: true }); addEventListener('touchstart', wake, { passive: true, once: true }); }
-
-  /* Hero composition: a breathing silhouette, rings on a 66 bpm pulse, and the pointer path played back as an echo. */
-  const cv = document.getElementById('echo-canvas'), cx = cv.getContext('2d'), hero = document.querySelector('.hero');
-  let W = 0, H = 0, dpr = 1, running = true;
-  const trail = [], rings = [], ECHO_S = 2.4;
-  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = hero.clientWidth; H = hero.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-  size(); addEventListener('resize', size);
-  const local = (x, y) => { const r = cv.getBoundingClientRect(); return [x - r.left, y - r.top]; };
-  function feed(x, y) { const [a, b] = local(x, y); if (b < 0 || b > H) return; trail.push({ x: a, y: b, t: performance.now() / 1000 }); }
-  function ring(x, y, kind) { const [a, b] = local(x, y); rings.push({ x: a, y: b, t: performance.now() / 1000, kind: kind || 'hit' }); }
-  addEventListener('pointermove', e => feed(e.clientX, e.clientY), { passive: true });
-  addEventListener('pointerdown', e => { if (!e.target.closest('a,button')) ring(e.clientX, e.clientY); }, { passive: true });
-  // silhouette: head and shoulders as a closed curve, slow noise on the radius
-  const body = (t, k) => {
-    const pts = [], n = 120, cxp = W * (W > 880 ? .57 : .66), cyp = H * (W > 880 ? .5 : .4), s = Math.min(W, H) * (W > 880 ? .34 : .3);
-    for (let i = 0; i <= n; i++) {
-      const a = i / n * Math.PI * 2;
-      let x = Math.cos(a), y = Math.sin(a);
-      // head circle on top, shoulders widen below
-      const lower = Math.max(0, y);
-      x *= .55 + lower * lower * 1.45; y = y < 0 ? y * .78 : y * 1.25;
-      const w = Math.sin(a * 3 + t * .7 + k) * .025 + Math.sin(a * 7 - t * 1.1 + k * 2) * .012;
-      pts.push([cxp + x * s * (1 + w), cyp - s * .35 + y * s * (1 + w)]);
-    }
-    return { pts, cxp, cyp: cyp + s * .55, s };
-  };
-  const path = pts => { cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); };
-  let lastBeat = 0;
-  function frame(now) {
-    const t = now / 1000;
-    cx.clearRect(0, 0, W, H);
-    const awake = document.body.classList.contains('awake');
-    const b = body(t, 0);
-    // 66 bpm pulse from the chest
-    if (t - lastBeat > 60 / 66) { lastBeat = t; rings.push({ x: b.cxp, y: b.cyp - b.s * .1, t, kind: 'beat' }); }
-    const beat = Math.exp(-(t - lastBeat) * 6);
-    // echo copies of the silhouette: drift right and up, cold colour
-    for (let k = 3; k >= 1; k--) {
-      const e = body(t - k * .9, k);
-      cx.save(); cx.translate(k * 26, -k * 10); path(e.pts);
-      cx.strokeStyle = `rgba(143,163,184,${(awake ? .16 : .26) / k})`; cx.lineWidth = 1; cx.stroke(); cx.restore();
-    }
-    path(b.pts); cx.strokeStyle = `rgba(226,231,236,${awake ? .28 : .5})`; cx.lineWidth = 1.2 + beat * .8; cx.stroke();
-    // heart glow
-    const g = cx.createRadialGradient(b.cxp, b.cyp - b.s * .1, 0, b.cxp, b.cyp - b.s * .1, b.s * (.18 + beat * .05));
-    g.addColorStop(0, `rgba(212,85,60,${.22 + beat * .3})`); g.addColorStop(1, 'rgba(212,85,60,0)');
-    cx.fillStyle = g; cx.fillRect(b.cxp - b.s, b.cyp - b.s, b.s * 2, b.s * 2);
-    // rings
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const r = rings[i], age = t - r.t, life = r.kind === 'beat' ? 3.2 : 2.4;
-      if (age > life) { rings.splice(i, 1); continue; }
-      const rad = (r.kind === 'beat' ? b.s * .2 : 8) + age * (r.kind === 'beat' ? b.s * .55 : 180);
-      cx.beginPath(); cx.arc(r.x, r.y, rad, 0, Math.PI * 2);
-      cx.strokeStyle = r.kind === 'echo' ? `rgba(143,163,184,${.5 * (1 - age / life)})` : `rgba(226,231,236,${(r.kind === 'beat' ? .2 : .55) * (1 - age / life)})`;
-      cx.lineWidth = 1; cx.stroke();
-    }
-    // pointer ink now, and the same path ECHO_S seconds later, shifted and cold
-    while (trail.length && t - trail[0].t > ECHO_S + 2.2) trail.shift();
-    const live = trail.filter(p => t - p.t < 1.4), back = trail.filter(p => t - p.t > ECHO_S && t - p.t < ECHO_S + 2.2);
-    const draw = (arr, dx, dy, col, w, life) => { for (let i = 1; i < arr.length; i++) { const p = arr[i], q = arr[i - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) > 160) continue;
-      const a = 1 - Math.min(1, (t - p.t - (life ? ECHO_S : 0)) / (life ? 2.2 : 1.4)); cx.beginPath(); cx.moveTo(q.x + dx, q.y + dy); cx.lineTo(p.x + dx, p.y + dy); cx.strokeStyle = col(a); cx.lineWidth = w; cx.stroke(); } };
-    draw(live, 0, 0, a => `rgba(242,244,246,${a * .8})`, 1.5, false);
-    draw(back, 22, -14, a => `rgba(143,163,184,${a * .75})`, 1.2, true);
-    if (back.length) { const p = back[back.length - 1]; if (!p.rung && Math.random() < .04) { p.rung = 1; rings.push({ x: p.x + 22, y: p.y - 14, t, kind: 'echo' }); } }
-    if (running && !quiet) requestAnimationFrame(frame);
   }
-  if (quiet) frame(1000); else requestAnimationFrame(frame);
-  // pause the canvas and hide the live wall while the hero is off screen
-  new IntersectionObserver(([e]) => {
-    running = e.isIntersecting;
-    if (field) field.style.visibility = running ? '' : 'hidden';
-    if (running && !quiet) requestAnimationFrame(frame);
-  }, { threshold: 0 }).observe(hero);
-  // service line like Myth Trace: a running clock
-  const clock = document.getElementById('exec-clock'), line = document.getElementById('exec-line');
-  const lines = ['listening room.sound', 'tracking body.contour', 'writing tape · 22 s', 'echo window · open'];
-  let li = 0; setInterval(() => { line.textContent = lines[li = (li + 1) % lines.length]; }, 3400);
-  const tick = () => { const d = new Date(); clock.textContent = d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0'); if (!quiet) setTimeout(tick, 47); };
-  tick();
+  const key = code => { try { field.contentWindow.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); } catch {} };
+  function telemetry() { if (!W) return; const s = W.state; setReel(SCENES[s.scene]?.[0]);
+    $('hud-scene').textContent = (SCENES[s.scene]?.[1] || '').toLowerCase() + (s.drift ? ' · drift' : '');
+    $('hud-fps').textContent = `${Math.round(s.fps || 0)} fps · ${(PALS[s.palette]?.[0] || '').toLowerCase()}`; sync(); }
 
-  /* Clips play only while on screen; reduced motion keeps posters, a click plays or pauses. */
-  const load = v => { if (!v.src && v.dataset.src) v.src = v.dataset.src; };
-  const clips = [...document.querySelectorAll('video[data-src]')];
-  clips.forEach(v => v.addEventListener('click', e => { e.preventDefault(); load(v); v.paused ? v.play().catch(() => {}) : v.pause(); }));
-  if (!quiet && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { load(v); v.play().catch(() => {}); } else if (v.src) v.pause(); }), { rootMargin: '160px 0px', threshold: .12 });
-    clips.forEach(v => io.observe(v));
+  /* Console table */
+  const btn = (k, label, em, extra) => `<button type="button" ${extra}><kbd>${k}</kbd><span>${label}</span><em>${em}</em></button>`;
+  $('t-scene').innerHTML = SCENES.map((s, i) => btn(i + 1, s[1], '', `data-scene="${i}" aria-pressed="false"`)).join('');
+  $('t-pal').innerHTML = PALS.map((p, i) => btn('P', `<i style="background:linear-gradient(135deg,${p[1]} 50%,${p[2]} 50%)"></i>${p[0]}`, '', `data-pal="${i}" aria-pressed="false"`)).join('');
+  $('t-img').innerHTML = btn('[', 'Short memory', '', 'data-mem="min"') + btn(']', 'Long memory', '', 'data-mem="max"') +
+    btn('U', 'Colour split', '<span id="u-st">off</span>', 'data-chroma aria-pressed="false"') + btn('0', 'Drift', '<span id="d-st">on</span>', 'data-drift aria-pressed="true"');
+  function sync() {
+    if (!W) return; const s = W.state;
+    document.querySelectorAll('[data-scene]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.scene === s.scene));
+    document.querySelectorAll('[data-pal]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.pal === s.palette));
+    $('u-st').textContent = ['off', 'thin', 'strong'][s.chroma || 0]; document.querySelector('[data-chroma]').setAttribute('aria-pressed', !!s.chroma);
+    $('d-st').textContent = s.drift ? 'on' : 'off'; document.querySelector('[data-drift]').setAttribute('aria-pressed', !!s.drift);
   }
+  document.querySelector('.table').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.br) { const t = document.querySelector(`#b-list button[data-i="${b.dataset.br}"]`); t.click(); t.closest('.tile').scrollIntoView({ behavior: quiet ? 'auto' : 'smooth', block: 'center' }); return; }
+    if (!W) { location.href = 'play/index.html?demo=1' + (b.dataset.scene ? '&scene=' + b.dataset.scene : ''); return; }
+    const s = W.state;
+    if (b.dataset.scene) { key('Digit' + (+b.dataset.scene + 1)); s.drift = false; }
+    else if (b.dataset.pal) { for (let n = 0; n < 4 && s.palette !== +b.dataset.pal; n++) key('KeyP'); }
+    else if (b.dataset.mem) { const R = W.config.render.memory; s.memory = b.dataset.mem === 'min' ? R.min : R.max; }
+    else if (b.hasAttribute('data-chroma')) key('KeyU');
+    else if (b.hasAttribute('data-drift')) key('Digit0');
+    telemetry();
+  });
 
-  /* The score: one stage, seven branches, plays through until the visitor picks one. */
-  const B = [
-    { id: 'heart', key: '⇧1', name: 'Heart', act: 'Stand and hold still → a red heart lights up in your chest and beats at 66 bpm.', cond: 'Body in frame for 3 s and still for 0.5 s. Full brightness in a second, fades over three once you move.' },
-    { id: 'meet', key: '⇧2', name: 'Meet', act: 'Walk into an empty room → three rings spread from your chest.', cond: 'Nobody in frame for the previous 8 s.' },
-    { id: 'calm', key: '⇧3', name: 'Calm', act: 'Hold still for twelve seconds → the flow slows to a quarter and the contour thickens.', cond: 'Left: the same field without calm. Right: with calm.', ar: '32/9', tags: ['without calm', 'calm'] },
-    { id: 'trace', key: '⇧4', name: 'Trace', act: 'Stay, then leave → your last silhouette remains as a thin line and cools.', cond: 'Present for longer than 10 s. The line holds 7 s, longer with a long trail.' },
-    { id: 'sparks', key: '⇧5', name: 'Sparks', act: 'Swing a hand fast → sparks fly off the wrist along the gesture.', cond: 'The hand has settled in frame and the wrist passes the speed threshold. At most every 0.12 s.' },
-    { id: 'thread', key: '⇧6', name: 'Thread', act: 'Stand as two → a thread sags and trembles between you and snaps when you part.', cond: 'Two bodies in frame, closer than three quarters of the screen width.' },
-    { id: 'voice', key: '⇧7', name: 'Voice', act: 'Say something loud → the echo answers at once.', cond: 'Level above the threshold for 0.5 s, echo not off. At most every 6 s.' },
-  ];
-  const ul = document.getElementById('branches'), sv = document.getElementById('score-video'), svBox = document.getElementById('score-vid'), tags = document.getElementById('score-tags'), prog = document.getElementById('score-progress');
-  ul.innerHTML = B.map((b, i) => `<li><button type="button" data-i="${i}" aria-pressed="false"><kbd>${b.key}</kbd><strong>${b.name}</strong><em>${b.id}</em><span>${b.act.split(' → ')[0]}</span></button></li>`).join('');
-  let cur = -1, held = false, scoreSeen = false;
-  const show = (i, play) => {
-    cur = i; const b = B[i];
-    ul.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', j === i));
-    document.getElementById('score-key').textContent = b.key; document.getElementById('score-name').textContent = b.name;
-    document.getElementById('score-act').textContent = b.act; document.getElementById('score-cond').textContent = b.cond;
-    svBox.style.setProperty('--ar', b.ar || '16/9');
-    tags.style.setProperty('--cols', (b.tags || []).length || 1); tags.innerHTML = (b.tags || []).map(x => `<span>${x}</span>`).join('');
-    sv.poster = `how/${b.id}.jpg`; sv.setAttribute('aria-label', `${b.name}: ${b.act}`);
-    sv.loop = held;
-    if (play && !quiet) { sv.src = `how/${b.id}.mp4`; sv.play().catch(() => {}); } else { sv.removeAttribute('src'); sv.load(); }
-  };
-  ul.addEventListener('click', e => { const btn = e.target.closest('button'); if (!btn) return; held = true; show(+btn.dataset.i, true); });
-  sv.addEventListener('ended', () => { if (!held) show((cur + 1) % B.length, true); });
-  sv.addEventListener('timeupdate', () => { prog.style.width = sv.duration ? (sv.currentTime / sv.duration * 100).toFixed(1) + '%' : 0; });
-  sv.addEventListener('click', () => { if (!sv.src) { show(cur, true); return; } sv.paused ? sv.play().catch(() => {}) : sv.pause(); });
-  show(0, false);
-  new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!scoreSeen) { scoreSeen = true; show(cur, true); } else if (!quiet && sv.src) sv.play().catch(() => {}); } else sv.pause(); }, { threshold: .25 }).observe(sv);
-  document.querySelectorAll('[data-pick]').forEach(a => a.addEventListener('click', () => { held = true; scoreSeen = true; show(B.findIndex(b => b.id === a.dataset.pick), true); }));
+  /* Clips play only on screen; reduced motion keeps posters */
+  const io = !quiet && 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { const v = e.target;
+    if (e.isIntersecting) { if (!v.src && v.dataset.src) v.src = v.dataset.src; if (v.src) v.play().catch(() => {}); } else v.pause(); }), { rootMargin: '120px 0px', threshold: .15 }) : null;
+  const watch = v => io && io.observe(v);
+  document.querySelectorAll('video[data-src]').forEach(watch);
+  new IntersectionObserver(([e]) => { field.style.visibility = e.isIntersecting ? '' : 'hidden';
+    if (!quiet) e.isIntersecting ? reel.play().catch(() => {}) : reel.pause(); }).observe(stage);
 
-  /* Keyboard map */
-  const K = {
-    Digit1: ['scene', 'Scene 1 · Mist', ['bone and grey', 'long memory', 'echo auto']], Digit2: ['scene', 'Scene 2 · Etching', ['camera ghost', 'dry grain', 'reflection']],
-    Digit3: ['scene', 'Scene 3 · Embers', ['warm ink', 'strong bass', 'drift']], Digit4: ['scene', 'Scene 4 · Deep', ['blue halo', 'five streams']],
-    Digit5: ['scene', 'Scene 5 · Decay', ['pigment', 'fast flow', 'grains']], Digit6: ['scene', 'Scene 6 · Silence', ['one stream', 'echo off']],
-    Digit7: ['scene', 'Scene 7 · Dust', ['nine streams', 'coarse grain']], Digit8: ['scene', 'Scene 8 · Flame', ['red tongues', 'short memory', 'decay']],
-    Digit0: ['scene', 'Scenes change on their own, every three minutes.', ['on', 'off']],
-    Minus: ['echo', 'Echo volume down.', []], Equal: ['echo', 'Echo volume up.', []],
-    KeyQ: ['image', 'Quality of the field.', ['540', '720', '1080', 'native×2']], KeyE: ['echo', 'Echo mode.', ['off', 'auto', 'always']],
-    KeyR: ['echo', 'Echo degree.', ['reflection', 'drift', 'decay']], KeyT: ['score', 'Line width of rings, sparks, thread and trace.', ['thin', 'soft', 'wide']],
-    KeyU: ['image', 'Colour split on each bass hit.', ['off', 'thin', 'strong']], KeyP: ['scene', 'Next palette over the current scene.', ['bone', 'embers', 'deep', 'pigment']],
-    BracketLeft: ['scene', 'Shorter memory: the field forgets faster.', []], BracketRight: ['scene', 'Longer memory: the field keeps layers.', []],
-    KeyA: ['input', 'Microphone on or off.', []], KeyF: ['image', 'Full screen.', []], KeyG: ['image', 'Camera image inside the silhouette, four tones.', ['off', 'on']],
-    KeyH: ['image', 'Hide or show the captions.', []], KeyL: ['score', 'Trail of the branch forms.', ['off', 'short', 'long']],
-    KeyX: ['input', 'Stop camera, microphone and echo at once.', []], KeyC: ['input', 'Camera on or off.', []], KeyV: ['input', 'Next camera.', []],
-    KeyB: ['score', 'All score branches on or off.', ['on', 'off']], KeyM: ['image', 'Mirror the image. Remembered.', []], Escape: ['score', 'Close the settings panel.', []],
-    Enter: ['input', 'Start camera and sound.', []], Space: ['input', 'Start camera and sound.', []], Shift: ['score', 'Tap alone: settings panel on the wall (also Shift+C, Esc closes). Hold with a digit: one score branch on or off.', ['tap · panel', '⇧1 heart', '⇧2 meet', '⇧3 calm', '⇧4 trace', '⇧5 sparks', '⇧6 thread', '⇧7 voice']],
+  /* Switchers: one clip per tile, rows pick what it shows */
+  const swap = (video, s) => { video.poster = s.replace('.mp4', '.jpg'); video.dataset.src = s; if (video.getAttribute('src') && !quiet) { video.src = s; video.play().catch(() => {}); } };
+  const switcher = (video, list, items, render, src, onPick) => {
+    list.innerHTML = items.map((it, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === 0}">${render(it)}</button></li>`).join('');
+    const pick = i => { list.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i)); swap(video, src(items[i])); onPick && onPick(items[i]); };
+    list.addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); });
+    list.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); });
+    pick(0); watch(video);
   };
-  const SH = { Digit1: 'Heart', Digit2: 'Meet', Digit3: 'Calm', Digit4: 'Trace', Digit5: 'Sparks', Digit6: 'Thread', Digit7: 'Voice' };
-  const short = { Digit1: 'mist', Digit2: 'etching', Digit3: 'embers', Digit4: 'deep', Digit5: 'decay', Digit6: 'silence', Digit7: 'dust', Digit8: 'flame', Digit0: 'drift', Minus: 'vol −', Equal: 'vol +',
-    KeyQ: 'quality', KeyE: 'echo', KeyR: 'degree', KeyT: 'line', KeyU: 'split', KeyP: 'palette', BracketLeft: 'memory', BracketRight: 'memory', KeyA: 'mic', KeyF: 'full', KeyG: 'ghost', KeyH: 'captions',
-    KeyL: 'trail', KeyX: 'stop', KeyC: 'camera', KeyV: 'next cam', KeyB: 'branches', KeyM: 'mirror', Escape: 'close', Enter: 'start', Space: 'start', Shift: 'panel' };
-  const label = { Minus: '−', Equal: '+', BracketLeft: '[', BracketRight: ']', Enter: '↵', Space: 'space', Shift: '⇧ shift', Escape: 'esc', Digit0: '0' };
-  const rows = [
-    ['Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
-    [['Tab', 1], 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],
-    [['Caps', 1], 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', ['Enter', 3]],
-    [['Shift', 2], 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', ['Space', 4]],
-  ];
-  const kb = document.getElementById('kb');
-  kb.innerHTML = rows.map(r => { const n = r.reduce((s, k) => s + (Array.isArray(k) ? k[1] : 1), 0);
-    return `<div class="row" style="--n:${n}">` + r.map(k => { const [code, w] = Array.isArray(k) ? k : [k, 1]; const d = K[code];
-      const txt = label[code] || code.replace(/^(Key|Digit)/, '');
-      return `<button type="button" class="key${w > 1 ? ' wide' : ''}" style="${w > 1 ? `--w:${w}` : ''}" data-code="${code}"${d ? ` data-g="${d[0]}"` : ' tabindex="-1" aria-hidden="true"'}><span>${txt}</span><small data-s>${short[code] || ''}</small></button>`; }).join('') + '</div>'; }).join('');
-  const ro = { grp: document.getElementById('ro-grp'), key: document.getElementById('ro-key'), act: document.getElementById('ro-act'), steps: document.getElementById('ro-steps'), box: document.getElementById('readout') };
-  let shift = false;
-  const read = code => {
-    let d = K[code]; if (!d) return;
-    let act = d[1], steps = d[2], txt = label[code] || code.replace(/^(Key|Digit)/, '');
-    if (shift && SH[code]) { act = `Score branch: ${SH[code]}, on or off for this wall. Remembered.`; steps = []; txt = '⇧' + txt; d = ['score']; }
-    ro.box.style.setProperty('--gc', getComputedStyle(kb.querySelector(`[data-code="${code}"]`)).getPropertyValue('--gc'));
-    ro.grp.textContent = d[0]; ro.key.textContent = txt; ro.act.textContent = act;
-    ro.steps.innerHTML = steps.map(s => `<li>${s}</li>`).join('');
-  };
-  const setShift = on => { shift = on; kb.querySelectorAll('[data-code^="Digit"]').forEach(k => { const c = k.dataset.code; if (!SH[c]) return;
-    k.dataset.g = on ? 'score' : 'scene'; k.querySelector('[data-s]').textContent = on ? SH[c].toLowerCase() : short[c]; });
-    kb.querySelector('[data-code="Shift"]').classList.toggle('lit', on); };
+  const BR = [['⇧1', 'Heart', 'Hold still: a red heart beats in your chest.', 'heart'], ['⇧2', 'Meet', 'Enter an empty room: three rings greet you.', 'meet'],
+    ['⇧3', 'Calm', 'Twelve still seconds slow the field.', 'calm', ['without', 'calm']], ['⇧4', 'Trace', 'Leave: your outline stays and cools.', 'trace'],
+    ['⇧5', 'Sparks', 'A fast hand throws sparks.', 'sparks'], ['⇧6', 'Thread', 'Two people share a trembling thread.', 'thread'], ['⇧7', 'Voice', 'Speak up: the echo answers at once.', 'voice']];
+  $('t-br').innerHTML = BR.map((b, i) => btn(b[0], b[1], '', `data-br="${i}"`)).join('');
+  switcher($('b-video'), $('b-list'), BR, b => `<kbd>${b[0]}</kbd><strong>${b[1]}</strong><span>${b[2]}</span>`, b => `how/${b[3]}.mp4`,
+    b => { const t = $('b-tags'); t.style.setProperty('--cols', b[4] ? 2 : 1); t.innerHTML = (b[4] || []).map(x => `<span>${x}</span>`).join(''); $('b-vid').style.setProperty('--ar', b[4] ? '32/9' : '16/9'); });
+  const USES = [['01', 'Concert, VJ', 'Change scenes between songs; the blend lands on the downbeat.', 'flame'], ['02', 'Bass, voice', 'The kick drives the ink; a sung line returns as an echo.', 'pigment'],
+    ['03', 'Dancer', 'Sparks, thread and trace follow the choreography.', 'dust'], ['04', 'Foyer', 'Scene drift and auto echo run the wall for hours.', 'deep']];
+  switcher($('u-video'), $('u-list'), USES, u => `<kbd>${u[0]}</kbd><strong>${u[1]}</strong><span>${u[2]}</span>`, u => `stage/${u[3]}.mp4`);
+  const th = $('s-thumbs'), sv = $('s-video');
+  th.innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}" aria-label="${s[1]}"><img src="scenes/${s[0]}.jpg" alt="" loading="lazy" width="640" height="360"><span>${i + 1}</span></button>`).join('');
+  const pickScene = i => { th.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === i)); const s = SCENES[i];
+    swap(sv, `scenes/${s[0]}.mp4`); $('s-name').textContent = `${i + 1} ${s[1]}`; $('s-line').textContent = s[2]; };
+  th.addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b) pickScene(+b.dataset.i); });
+  th.addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickScene(+b.dataset.i); });
+  pickScene(0); watch(sv);
+
+  /* Compact keyboard map */
+  const K = { Escape: ['score', 'Close the settings panel.'], Digit1: ['scene', 'Scene 1 · Mist'], Digit2: ['scene', 'Scene 2 · Etching'], Digit3: ['scene', 'Scene 3 · Embers'], Digit4: ['scene', 'Scene 4 · Deep'],
+    Digit5: ['scene', 'Scene 5 · Decay'], Digit6: ['scene', 'Scene 6 · Silence'], Digit7: ['scene', 'Scene 7 · Dust'], Digit8: ['scene', 'Scene 8 · Flame'], Digit0: ['scene', 'Scenes change on their own.'],
+    Minus: ['echo', 'Echo volume down.'], Equal: ['echo', 'Echo volume up.'], KeyQ: ['image', 'Quality: 540 · 720 · 1080 · native×2.'], KeyE: ['echo', 'Echo: off · auto · always.'],
+    KeyR: ['echo', 'Echo degree: reflection · drift · decay.'], KeyT: ['score', 'Line width of the branch forms.'], KeyU: ['image', 'Colour split on each bass hit.'], KeyP: ['scene', 'Next palette.'],
+    BracketLeft: ['scene', 'Shorter memory.'], BracketRight: ['scene', 'Longer memory.'], KeyA: ['input', 'Microphone on or off.'], KeyF: ['image', 'Full screen.'], KeyG: ['image', 'Camera ghost inside the silhouette.'],
+    KeyH: ['image', 'Hide the captions.'], KeyL: ['score', 'Trail of the branch forms.'], KeyX: ['input', 'Stop camera, microphone and echo.'], KeyC: ['input', 'Camera on or off.'], KeyV: ['input', 'Next camera.'],
+    KeyB: ['score', 'All seven branches on or off.'], KeyM: ['image', 'Mirror.'], Enter: ['input', 'Start camera and sound.'], Space: ['input', 'Start camera and sound.'],
+    Shift: ['score', 'Tap: settings panel. With a digit: one branch on or off.'] };
+  const lab = { Escape: 'esc', Minus: '−', Equal: '+', BracketLeft: '[', BracketRight: ']', Enter: '↵', Space: 'space', Shift: '⇧' };
+  const rows = [['Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
+    ['Tab', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],
+    ['Caps', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', ['Enter', 3]],
+    [['Shift', 2], 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', ['Space', 4]]];
+  const kb = $('kb');
+  kb.innerHTML = rows.map(r => `<div class="row">` + r.map(k => { const [c, w] = Array.isArray(k) ? k : [k, 1]; const d = K[c];
+    return `<button type="button" class="key${w > 1 ? ' wide' : ''}" style="${w > 1 ? `--w:${w}` : ''}" data-code="${c}"${d ? ` data-g="${d[0]}"` : ' tabindex="-1" aria-hidden="true"'}>${lab[c] || c.replace(/^(Key|Digit)/, '')}</button>`; }).join('') + '</div>').join('');
+  const read = c => { const d = K[c]; if (!d) return; $('ro-key').textContent = lab[c] || c.replace(/^(Key|Digit)/, ''); $('ro-grp').textContent = d[0]; $('ro-act').textContent = d[1]; };
   kb.addEventListener('pointerover', e => { const k = e.target.closest('.key[data-g]'); if (k) read(k.dataset.code); });
   kb.addEventListener('focusin', e => { const k = e.target.closest('.key[data-g]'); if (k) read(k.dataset.code); });
-  kb.addEventListener('click', e => { const k = e.target.closest('.key[data-g]'); if (!k) return; if (k.dataset.code === 'Shift') { setShift(!shift); read('Shift'); } else read(k.dataset.code); });
-  document.getElementById('legend').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    const on = b.getAttribute('aria-pressed') !== 'true'; document.querySelectorAll('#legend button').forEach(x => x.setAttribute('aria-pressed', 'false'));
-    if (on) { b.setAttribute('aria-pressed', 'true'); kb.dataset.focus = b.dataset.g; } else delete kb.dataset.focus; });
-  const ctl = document.getElementById('controls'); let ctlSeen = false;
-  new IntersectionObserver(([e]) => { ctlSeen = e.isIntersecting; }, { threshold: .2 }).observe(ctl);
+  let kbSeen = false; new IntersectionObserver(([e]) => { kbSeen = e.isIntersecting; }, { threshold: .3 }).observe(kb);
   addEventListener('keydown', e => {
-    if (e.target.closest && e.target.closest('input,textarea')) return;
-    if (e.key === 'Shift' && ctlSeen) { setShift(true); read('Shift'); }
-    if (ctlSeen) { const k = kb.querySelector(`[data-code="${e.code}"]`) || (e.code.startsWith('Shift') && kb.querySelector('[data-code="Shift"]'));
-      if (k && k.dataset.g) { k.classList.add('lit'); read(k.dataset.code); setTimeout(() => k.dataset.code !== 'Shift' && k.classList.remove('lit'), 260); } }
-    if (e.code === 'Enter' && !ctlSeen && !e.target.closest('a,button')) location.href = 'play/index.html';
+    if (kbSeen) { const k = kb.querySelector(`[data-code="${e.code}"]`) || (e.key === 'Shift' && kb.querySelector('[data-code="Shift"]'));
+      if (k && k.dataset.g) { k.classList.add('lit'); read(k.dataset.code); setTimeout(() => k.classList.remove('lit'), 240); } return; }
+    if (e.code === 'Enter' && !(e.target.closest && e.target.closest('a,button'))) location.href = 'play/index.html';
+    else if (W && /^Digit[0-8]$/.test(e.code) && !e.shiftKey) { key(e.code); if (e.code !== 'Digit0') W.state.drift = false; telemetry(); }
   });
-  addEventListener('keyup', e => { if (e.key === 'Shift' && shift) setShift(false); });
 })();
 </script>
 </body>
